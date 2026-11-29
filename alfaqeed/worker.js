@@ -92,8 +92,7 @@ async function notify(env, c) {
   const prev = await env.WA.get('tg_out');
   await env.WA.put('tg_out', prev ? prev + '\n\n— — —\n\n' + msg : msg);
   // تنبيه واتساب للأرقام المحددة (المفتاح alert_phones في مخزن الحملات)، يرسله «واتسابي» خلال دقيقة
-  const phones = (await env.CAMPAIGNS.get('alert_phones', 'json')) || [];
-  await Promise.all(phones.slice(0, 10).map((ph, i) => env.WA.put('wa_out:sadaqa-' + c.id + '-' + i, JSON.stringify({ phone: String(ph), text: msg }))));
+  // أُوقفت رسائل «واتسابي» للأرقام الثلاثة (29 نوفمبر): القروب وتيليجرام يكفيان
 }
 
 // إرسال «طلب يحتاج اعتماد» إلى قروب لجنة التنمية عبر خادم الواتساب (evo.wasl.uk) — السر WA_API_KEY
@@ -436,7 +435,10 @@ async function admin(req, env, action, ip, ctx) {
     c.updated = new Date().toISOString();
     const notifyApproved = c._notifyApproved; delete c._notifyApproved;
     await env.CAMPAIGNS.put(key, JSON.stringify(c));
-    if (notifyApproved) await approvedRequester(env, c).catch(() => {});
+    if (notifyApproved) {
+      await approvedRequester(env, c).catch(() => {});
+      if (!c.test) ctx.waitUntil(groupSend(env, ['🚀 *أُطلق المشروع*', '━━━━━━━━━━', '*العزيز:* ' + c.name + (c.suffix ? ' ' + c.suffix : ''), '*المشروع:* ' + (PROJECT_NAMES[c.project] || c.project) + (c.goal ? ' — ' + c.goal + ' ريال' : ''), '*أطلقه:* ' + me.name, '━━━━━━━━━━', 'رابط التبرع (ينشره مقدّم الطلب، والنشر الرسمي عند ٨٠٪):', c.link].join('\n'), 'أُطلق — ' + c.name).catch(() => {}));
+    }
     return json({ ok: true });
   }
   // الذكرى السنوية: تسجيل التذكير، أو تجديد الحملة لعام جديد
@@ -456,8 +458,7 @@ async function sendAlert(env, msg, tag) {
   if (!env.WA) return;
   const prev = await env.WA.get('tg_out');
   await env.WA.put('tg_out', prev ? prev + '\n\n— — —\n\n' + msg : msg);
-  const phones = (await env.CAMPAIGNS.get('alert_phones', 'json')) || [];
-  await Promise.all(phones.slice(0, 10).map((ph, i) => env.WA.put('wa_out:sadaqa-' + tag + '-' + i, JSON.stringify({ phone: String(ph), text: msg }))));
+  // أُوقفت رسائل «واتسابي» للأرقام الثلاثة (29 نوفمبر): القروب وتيليجرام يكفيان
 }
 
 // كل ساعة: تنبيه مرة واحدة لكل حملة انتهت مدتها ولم تُغلق
