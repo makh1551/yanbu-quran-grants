@@ -183,7 +183,7 @@ function draw() {
   $('kPending').textContent = ar(items.filter((c) => c.status === 'pending').length);
   $('kTotal').textContent = ar(total);
   $('kAvg').textContent = ar(live.length ? Math.round(donors / live.length) : 0);
-  $('byProject').innerHTML = Object.entries(PROJECTS).map(([k, p]) => {
+  $('byProject').innerHTML = Object.entries(PROJECTS).filter(([k]) => k !== 'student').map(([k, p]) => {
     const cs = live.filter((c) => c.project === k), t = cs.reduce((s, c) => s + SUM(c), 0);
     return '<div><b>' + p.name + '</b><span>' + ar(cs.length) + ' مشروع · ' + ar(t) + ' ريال · ' + p.countLabel + ': ' + ar(Math.floor(t / p.unit)) + '</span></div>';
   }).join('');
@@ -227,7 +227,7 @@ function draw() {
     const late = (c.status === 'pending' && !c.verifiedAt && hrs(c.created) > 24) ? 'مضى أكثر من يوم دون اعتماد.' :
       (c.status === 'pending' && c.verifiedAt && hrs(c.verifiedAt) > 24) ? 'معتمد منذ أكثر من يوم وما زال بلا رابط متجر.' :
       (c.status === 'active' && !c.link) ? 'مشروع جارٍ بلا رابط متجر: مدته تُحسب ولا يصل الأسرة رابط التبرع.' : '';
-    const sug = (c.suggest || []).map((s) => '<button class="chip sg" type="button" data-u="https://store.yq.org.sa/p/' + esc(s.id) + '">اربط: ' + esc(s.name) + ' (#' + esc(s.id) + ')</button>').join('');
+    const sug = (c.suggest || []).map((s) => '<button class="chip sg" type="button" data-u="https://store.yq.org.sa/p/' + esc(s.id) + '" title="' + esc(s.name) + '">اربط #' + esc(s.id) + '</button>').join('');
     const logH = (c.log || []).slice().reverse().map((l) => '<li><span dir="ltr">' + esc((l.t || '').slice(0, 16).replace('T', ' ')) + '</span> — <b>' + esc(l.by) + '</b>: ' + esc(l.a) + '</li>').join('');
     const fam = esc(waLink(msg, '966' + String(c.phone).slice(1)));
     return '<div class="req' + (late ? ' late' : '') + '" data-id="' + esc(c.id) + '">' +
@@ -240,11 +240,11 @@ function draw() {
       (OFF(c) ? '<div class="alert" style="background:#e9f7ec;color:#1f6b33">بلغ ' + ar(pct) + '٪ — انشره رسميًا ثم «تم النشر الرسمي»</div>' : '') +
       (ph === 'active' && half && goal && pct < 50 && !(left !== null && left <= 3) ? '<div class="alert">مضى نصف المدة والمجموع ' + ar(pct) + '٪ فقط؛ أرسل لمقدّم الطلب تذكير منتصف المدة.</div>' : '') +
       (ph === 'active' && left !== null && left <= 3 ? '<div class="alert">بقيت ' + ar(left) + ' أيام على النهاية؛ أرسل للأسرة تذكير النشر الأخير.</div>' : '') +
-      (c.status !== 'pending' && c.live ? '<div class="alert" style="background:#f4faf5;color:#24532c">المتجر: <b>' + ar(c.live) + '</b>' + (goal ? ' من ' + ar(goal) + ' ريال (' + ar(pct) + '٪)' : ' ريال') + '</div>' : '') +
+      (c.status !== 'pending' && c.live && !OFF(c) ? '<div class="alert" style="background:#f4faf5;color:#24532c">المتجر: <b>' + ar(c.live) + '</b>' + (goal ? ' من ' + ar(goal) + ' ريال (' + ar(pct) + '٪)' : ' ريال') + '</div>' : '') +
       // الإجراء الأساسي للخطوة الحالية فقط
       (c.status === 'pending' && !c.verifiedAt && isC ? '<div class="acts"><button class="chip hot verify" type="button">اعتمد الطلب</button><a class="chip" style="text-decoration:none" target="_blank" rel="noopener" href="' + esc(waLink('السلام عليكم ' + c.requester + '، معكم جمعية تحفيظ القرآن بينبع بخصوص طلب الصدقة الجارية عن ' + who + '.', '966' + String(c.phone).slice(1))) + '">تواصل مع مقدّم الطلب</a></div>' : '') +
       ((c.status === 'pending' && c.verifiedAt) || (c.status === 'active' && !c.link) ? isS && c.status !== 'rejected' && c.status !== 'closed' ? '<div class="grid" style="margin-top:8px"><div class="full"><label>رابط المشروع في المتجر</label><input class="lk" dir="ltr" placeholder="https://store.yq.org.sa/p/…" value="' + esc(c.link) + '"></div></div>' + (sug ? '<div class="acts">' + sug + '</div>' : '') +
-        '<div class="acts">' + (c.status === 'pending' ? '<button class="chip hot launch" type="button"' + (!c.verifiedAt && !isA ? ' disabled title="بانتظار اعتماد اللجنة"' : '') + '>احفظ الرابط وأطلق المشروع</button>' : '<button class="chip savelink" type="button">حفظ الرابط</button>') + (gen ? '<a class="chip" style="text-decoration:none" target="_blank" rel="noopener" href="' + esc(gen) + '">صمّم صور المتجر</a>' : '') + '</div>' : '' : '') +
+        '<div class="acts">' + (c.status === 'pending' ? '<button class="chip hot launch" type="button"' + (!c.verifiedAt && !isA ? ' disabled title="بانتظار اعتماد اللجنة"' : '') + '>أطلق المشروع</button>' : '<button class="chip savelink" type="button">حفظ الرابط</button>') + (gen ? '<a class="chip" style="text-decoration:none" target="_blank" rel="noopener" href="' + esc(gen) + '">صمّم صور المتجر</a>' : '') + '</div>' : '' : '') +
       '<div class="acts">' +
       (c.link && !c.familySentAt && (isC || isS) ? '<a class="chip hot fam" style="text-decoration:none" target="_blank" rel="noopener" href="' + fam + '">أرسل للأسرة</a>' : '') +
       (OFF(c) && isC ? '<button class="chip hot official" type="button">تم النشر الرسمي</button>' : '') +
@@ -257,7 +257,7 @@ function draw() {
       '<span><em>مقدّم الطلب:</em> ' + esc(c.requester) + '</span><span><em>الجوال:</em> <a dir="ltr" href="tel:' + esc(c.phone) + '">' + esc(c.phone) + '</a></span>' +
       '<span><em>التذكير:</em> ' + (c.remind ? 'نعم' : 'لا') + ((c.year || 1) > 1 ? ' · العام ' + ar(c.year) : '') + '</span><span><em>المتبرعون:</em> ' + ar(c.donors || 0) + '</span></div>' +
       (!((c.status === 'pending' && c.verifiedAt) || (c.status === 'active' && !c.link)) ? isS && c.status !== 'rejected' && c.status !== 'closed' ? '<div class="grid" style="margin-top:8px"><div class="full"><label>رابط المشروع في المتجر</label><input class="lk" dir="ltr" placeholder="https://store.yq.org.sa/p/…" value="' + esc(c.link) + '"></div></div>' + (sug ? '<div class="acts">' + sug + '</div>' : '') +
-        '<div class="acts">' + (c.status === 'pending' ? '<button class="chip hot launch" type="button"' + (!c.verifiedAt && !isA ? ' disabled title="بانتظار اعتماد اللجنة"' : '') + '>احفظ الرابط وأطلق المشروع</button>' : '<button class="chip savelink" type="button">حفظ الرابط</button>') + (gen ? '<a class="chip" style="text-decoration:none" target="_blank" rel="noopener" href="' + esc(gen) + '">صمّم صور المتجر</a>' : '') + '</div>' : '' : '') +
+        '<div class="acts">' + (c.status === 'pending' ? '<button class="chip hot launch" type="button"' + (!c.verifiedAt && !isA ? ' disabled title="بانتظار اعتماد اللجنة"' : '') + '>أطلق المشروع</button>' : '<button class="chip savelink" type="button">حفظ الرابط</button>') + (gen ? '<a class="chip" style="text-decoration:none" target="_blank" rel="noopener" href="' + esc(gen) + '">صمّم صور المتجر</a>' : '') + '</div>' : '' : '') +
       // تعديل بيانات الطلب
       (isC ? '<details class="more edit"><summary>تعديل بيانات الطلب</summary><div class="grid">' +
         '<div class="full"><label>اسم العزيز</label><input class="eName" value="' + esc(c.name) + '"></div>' +
