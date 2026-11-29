@@ -406,7 +406,7 @@ const post = async (p, b) => { const r = await fetch('/api/login/' + p, { method
 $('gateForm').addEventListener('submit', async (e) => {
   e.preventDefault(); $('gateErr').hidden = true;
   try {
-    if (!$('byCode').hidden) { code = $('code').value.trim(); await load(); sessionStorage.setItem('adm', code); return; }
+    if (!$('byCode').hidden) { code = $('code').value.trim(); await load(); try { const j = await api('mksess', {}); code = j.token; localStorage.setItem('admTok', code); } catch (x) { sessionStorage.setItem('adm', code); } return; }
     const phone = latinDigits($('ph').value).replace(/\D/g, '');
     if (STAGE === 'phone') {
       const j = await post('start', { phone });
@@ -419,7 +419,7 @@ $('gateForm').addEventListener('submit', async (e) => {
     }
   } catch (x) { $('gateErr').textContent = x.message; $('gateErr').hidden = false; }
 });
-if (code) load().catch(() => { sessionStorage.removeItem('adm'); try { localStorage.removeItem('admTok'); } catch (x) {} });
+if (code) load().catch((x) => { if (/رمز الدخول/.test(x && x.message || '')) { sessionStorage.removeItem('adm'); try { localStorage.removeItem('admTok'); } catch (y) {} location.reload(); } });
 </script>
 </body>
 </html>

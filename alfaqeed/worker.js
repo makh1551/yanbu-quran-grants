@@ -335,7 +335,7 @@ async function whoIs(req, env) {
   if (env.ADMIN_CODE && code === env.ADMIN_CODE) return { id: 'root', name: 'المشرف العام', role: 'admin' };
   const us = (await env.CAMPAIGNS.get('admin_users', 'json')) || [];
   let u = null;
-  if (/^[a-z0-9]{32}$/.test(code)) { const s = await env.CAMPAIGNS.get('sess:' + code, 'json'); if (s) u = us.find((x) => x.id === s.uid); }
+  if (/^[a-z0-9]{32}$/.test(code)) { const s = await env.CAMPAIGNS.get('sess:' + code, 'json'); if (s && s.uid === 'root') return { id: 'root', name: 'المشرف العام', role: 'admin' }; if (s) u = us.find((x) => x.id === s.uid); }
   else u = us.find((x) => x.code && x.code === code);
   return u ? { id: u.id, name: u.name, role: u.role } : null;
 }
@@ -368,7 +368,7 @@ async function login(req, env, step, ip) {
     }
     await env.CAMPAIGNS.delete('otp:' + phone);
     const a = 'abcdefghijklmnopqrstuvwxyz0123456789', tok = [...crypto.getRandomValues(new Uint8Array(32))].map((x) => a[x % 36]).join('');
-    await env.CAMPAIGNS.put('sess:' + tok, JSON.stringify({ uid: u.id, at: new Date().toISOString() }), { expirationTtl: 30 * 86400 });
+    await env.CAMPAIGNS.put('sess:' + tok, JSON.stringify({ uid: u.id, at: new Date().toISOString() }), { expirationTtl: 60 * 86400 });
     return json({ ok: true, token: tok, name: u.name });
   }
   return json({ error: 'غير موجود' }, 404);
@@ -384,6 +384,8 @@ async function admin(req, env, action, ip, ctx) {
   }
   // الاستقرار: الصحة والأعطال للجميع، والنسخ الاحتياطية للمشرف
   if (action === 'ops' && req.method === 'GET') return json({ health: await env.CAMPAIGNS.get('health', 'json'), errs: (await env.CAMPAIGNS.get('errs', 'json')) || [] });
+  // جلسة ٦٠ يومًا لمن دخل برمز المشرف، حتى لا يُطلب الرمز كل مرة
+  if (action === 'mksess') { const a = 'abcdefghijklmnopqrstuvwxyz0123456789', tok = [...crypto.getRandomValues(new Uint8Array(32))].map((x) => a[x % 36]).join(''); await env.CAMPAIGNS.put('sess:' + tok, JSON.stringify({ uid: me.id, at: new Date().toISOString() }), { expirationTtl: 60 * 86400 }); return json({ token: tok }); }
   if (action === 'tasmim_ticket') { const t = newKey() + newKey(); await env.CAMPAIGNS.put('tkt:' + t, JSON.stringify({ by: me.name }), { expirationTtl: 120 }); return json({ t }); }
   if (action === 'health_now') return json({ health: await health(env, false) });
   if (action === 'retry' || action === 'err_del') {
