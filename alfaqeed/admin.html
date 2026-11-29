@@ -296,7 +296,7 @@ function draw() {
       (c.officialAt && isC ? '<button class="chip unofficial" type="button">إلغاء «نُشر رسميًا»</button>' : '') +
       '<a class="chip" style="text-decoration:none" target="_blank" rel="noopener" href="' + esc(ahl) + '">صفحة الأسرة</a>' +
       (c.status !== 'pending' ? '<a class="chip" style="text-decoration:none" target="_blank" rel="noopener" href="' + esc(url) + '">صفحة المتبرعين</a>' : '') +
-      (isA ? '<button class="chip del" type="button">حذف</button>' : '') + '</div>' +
+      (ME.role === 'admin' ? '<button class="chip del" type="button">حذف</button>' : '') + '</div>' +
       (logH ? '<details class="log"><summary>سجل الطلب (' + ar((c.log || []).length) + ')</summary><ul>' + logH + '</ul></details>' : '') +
       '</details></div>';
   }).join('');
