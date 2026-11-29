@@ -208,7 +208,7 @@ function draw() {
     const midMsg = 'السلام عليكم ' + c.requester + '،\nمضى نصف مدة مشروع الصدقة الجارية عن ' + who + '، وبلغ المجموع ' + ar(sum) + ' ريال من ' + ar(goal) + ' (' + ar(pct) + '٪).\nنذكّركم بأن نشر المشروع عبر قنواتكم الخاصة، وعند بلوغه ٨٠٪ تنشره الجمعية في قنواتها الرسمية لاستكماله بإذن الله.\nرابط التبرع:\n' + (c.link || '') + '\n\nتقبّل الله منكم.';
     const gen = ['halaqa', 'mushaf', 'waqf'].includes(c.project) ? GEN + '?track=' + c.project + '&name=' + encodeURIComponent(c.name) + (c.link ? '&link=' + encodeURIComponent(c.link) : '') : '';
     const st = Object.entries(STATUS).map(([k, v]) => '<option value="' + k + '"' + (k === c.status ? ' selected' : '') + '>' + v + '</option>').join('');
-    const R = ME.role, isA = R === 'admin', isC = R === 'admin' || R === 'committee', isS = R === 'admin' || R === 'store' || R === 'committee';
+    const isA = true, isC = true, isS = true; // الصلاحيات واحدة للجميع؛ للمشرف وحده: لوحة الحلقات والملخص والمستخدمون
     const hrs = (t) => t ? (Date.now() - new Date(t).getTime()) / 36e5 : 0;
     // المعالج: الخطوات ومن المسؤول عن التالية
     const W = [

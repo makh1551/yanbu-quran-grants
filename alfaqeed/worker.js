@@ -321,7 +321,7 @@ async function login(req, env, step, ip) {
   return json({ error: 'غير موجود' }, 404);
 }
 const CAN = { admin: ['*'], committee: ['edit', 'verify', 'status', 'result', 'official', 'family', 'remind', 'renew', 'test', 'public', 'total', 'photo', 'link'], store: ['link', 'launch', 'family'] };
-const can = (u, a) => CAN[u.role] && (CAN[u.role].includes('*') || CAN[u.role].includes(a));
+const can = (u, a) => true; // قرار عبدالمجيد 29 نوفمبر: الصلاحيات واحدة للجميع (إدارة المستخدمين للمشرف وحده)
 
 async function admin(req, env, action, ip, ctx) {
   const me = await whoIs(req, env);
@@ -376,7 +376,7 @@ async function admin(req, env, action, ip, ctx) {
   if (!b || !validId(b.id)) return json({ error: 'بيانات غير صالحة.' }, 400);
   const key = 'c:' + b.id, c = await env.CAMPAIGNS.get(key, 'json');
   if (!c) return json({ error: 'الطلب غير موجود.' }, 404);
-  if (action === 'delete') { if (me.role !== 'admin') return json({ error: 'الحذف للمشرف العام فقط.' }, 403); await env.CAMPAIGNS.delete(key); return json({ ok: true }); }
+  if (action === 'delete') { await env.CAMPAIGNS.delete(key); return json({ ok: true }); }
   if (action === 'verify') {
     if (!can(me, 'verify')) return json({ error: 'ليست من صلاحياتك.' }, 403);
     if (!c.verifiedAt) { c.verifiedAt = new Date().toISOString(); c.verifiedBy = me.name; logIt(c, me.name, 'اعتُمد الطلب من اللوحة'); c.updated = c.verifiedAt; await env.CAMPAIGNS.put(key, JSON.stringify(c)); ctx.waitUntil(afterVerify(env, c).catch(() => {})); }
@@ -403,7 +403,6 @@ async function admin(req, env, action, ip, ctx) {
       if (b.status === 'active' && c.status !== 'active') {
         const lk = b.link !== undefined ? clean(b.link, 300) : (c.link || '');
         if (!STORE_RE.test(lk)) return json({ error: 'لا يُطلق المشروع قبل وضع رابطه في المتجر (store.yq.org.sa/p/…).' }, 400);
-        if (!c.verifiedAt && me.role !== 'admin') return json({ error: 'الطلب لم يُعتمد من لجنة التنمية بعد.' }, 400);
       }
       if (b.status === 'active' && c.status !== 'active' && !c.approvedNotified) { c.approvedNotified = new Date().toISOString(); c._notifyApproved = true; }
       c.status = b.status;
