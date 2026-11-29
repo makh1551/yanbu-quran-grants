@@ -150,9 +150,10 @@ async function requesterMsg(env, c, text, link) {
 }
 async function approvedRequester(env, c) {
   const to = ksaPhone(c.phone); if (!to) return;
-  const link = c.link || OFFICIAL_SITE;
-  if (await waOfficial(env, to, reqTitle(c), 'تم اعتماد طلبكم وإطلاق المشروع، فانشروا رابطه للتبرع عبر قنواتكم الخاصة.', link).catch(() => false)) return;
-  await smsTo(env, to, 'جمعية تحفيظ ينبع: اعتُمد مشروعكم، انشروا رابطه: ' + link);
+  // صفحة الأسرة فيها رابط التبرع والنصوص والصور الجاهزة، فتُرسل هي عند الإطلاق (لا حاجة لزر «أرسل للأسرة»)
+  const link = c.key ? OFFICIAL_SITE + '/ahl/' + c.id + '/' + c.key : (c.link || OFFICIAL_SITE);
+  if (await waOfficial(env, to, reqTitle(c), 'تم اعتماد طلبكم وإطلاق المشروع. صفحتكم الخاصة فيها رابط التبرع ونصوص وصور جاهزة، فانشروه عبر قنواتكم الخاصة.', link).catch(() => false)) return true;
+  return smsTo(env, to, 'جمعية تحفيظ ينبع: أُطلق مشروعكم، صفحتكم ورابط التبرع: ' + link);
 }
 async function groupNotify(env, c) {
   if (!env.WA_API_KEY || c.test) return;
@@ -223,6 +224,15 @@ async function afterVerify(env, c) {
   await toStore(env, c, ['طلب معتمد بانتظار رابط المتجر — صدقة لعزيز عليك', 'العزيز: ' + who, 'المشروع: ' + (PROJECT_NAMES[c.project] || c.project) + (c.qty ? ' — ' + c.qty + ' ' + (UNITS[c.project] || '') + ' — ' + c.goal + ' ريال' : ''), '', 'صمّم الصور، وضع رابط المتجر وأطلقه من بطاقة الطلب:', gen].join('\n'), 'store-' + c.id);
 }
 
+// توحيد الاسم: يُنقل «رحمه/رحمها الله (تعالى)» و«(متوفي/متوفاة)» من الاسم إلى خانة الدعاء
+function normName(name, suffix) {
+  let n = String(name || ''), s = suffix || '';
+  if (/رحمها\s*الله/.test(n) || /متوفا[ةه]/.test(n)) s = 'رحمها الله';
+  else if (/رحمه\s*الله/.test(n) || /متوف[يى]/.test(n)) s = s || 'رحمه الله';
+  n = n.replace(/[(\[]?\s*(متوف[يى]|متوفا[ةه])\s*[)\]]?/g, ' ').replace(/رحمه?ا?\s*الله(\s*تعال[ىي])?/g, ' ').replace(/^\s*(الأستاذة?|الاستاذة?)\s*[:：]?\s*/, '').replace(/\s+/g, ' ').trim();
+  return { name: n, suffix: s };
+}
+
 async function createRequest(req, env, ip, ctx) {
   const b = await readBody(req);
   if (!b) return json({ error: 'بيانات الطلب غير صالحة.' }, 400);
@@ -237,7 +247,7 @@ async function createRequest(req, env, ip, ctx) {
     } else if (await limited(env, 'nots:' + ip, 2)) return json({ error: 'تجاوزت عدد الطلبات المسموح به مؤقتًا.' }, 429);
   } // مصيدة الروبوتات
   const c = {
-    name: clean(b.name, 60), suffix: SUFFIXES.includes(b.suffix) || b.suffix === '' ? b.suffix : SUFFIXES[0], project: b.project,
+    ...normName(clean(b.name, 60), SUFFIXES.includes(b.suffix) || b.suffix === '' ? b.suffix : SUFFIXES[0]), project: b.project,
     requester: clean(b.requester, 60), relation: clean(b.relation, 30), phone: digits(b.phone), remind: b.remind === true, commit: b.commit === true,
   };
   if (c.name.split(' ').length < 2) return json({ error: 'اكتب الاسم ثلاثيًا.' }, 400);
@@ -529,7 +539,7 @@ async function admin(req, env, action, ip, ctx) {
     await env.CAMPAIGNS.put(key, JSON.stringify(c));
     if (thank) { const tot = liveTotal(c, await storeLive(c.link)); ctx.waitUntil(requesterMsg(env, c, 'اكتمل المشروع بحمد الله، وبلغت الحصيلة ' + tot + ' ريال' + (c.result ? '، والنتيجة: ' + c.result : '') + '. جزاكم الله خيرًا، وتجدون البيان والشهادة في صفحتكم.', OFFICIAL_SITE + '/ahl/' + c.id + '/' + c.key).catch(() => {})); }
     if (notifyApproved) {
-      await approvedRequester(env, c).catch(() => {});
+      if (await approvedRequester(env, c).catch(() => false)) { c.familySentAt = new Date().toISOString(); logIt(c, 'النظام', 'أُرسلت صفحة الأسرة ورابط التبرع لمقدّم الطلب (رقم الجمعية)'); await env.CAMPAIGNS.put(key, JSON.stringify(c)); }
       if (!c.test) ctx.waitUntil(groupSend(env, ['🚀 *أُطلق المشروع*', '━━━━━━━━━━', '*العزيز:* ' + c.name + (c.suffix ? ' ' + c.suffix : ''), '*المشروع:* ' + (PROJECT_NAMES[c.project] || c.project) + (c.goal ? ' — ' + c.goal + ' ريال' : ''), '*أطلقه:* ' + me.name, '━━━━━━━━━━', 'رابط التبرع (ينشره مقدّم الطلب، والنشر الرسمي عند ٨٠٪):', c.link].join('\n'), 'أُطلق — ' + c.name).catch(() => {}));
     }
     return json({ ok: true });
@@ -670,6 +680,26 @@ async function health(env, notify) {
   return out;
 }
 const ar0 = (n) => String(n);
+// المواعيد اليومية: ١٠ ص للقروب (ما ينتظر الاعتماد)، ١٢ ظ لفريق روابط المتجر (ما ينتظر الرابط) من رقم الجمعية
+async function dailyQueue(env, h) {
+  const all = []; let cursor;
+  do { const l = await env.CAMPAIGNS.list({ prefix: 'c:', cursor }); all.push(...(await Promise.all(l.keys.map((k) => env.CAMPAIGNS.get(k.name, 'json')))).filter((c) => c && !c.test)); cursor = l.list_complete ? null : l.cursor; } while (cursor);
+  const who = (c) => c.name + (c.suffix ? ' ' + c.suffix : '');
+  if (h === 7) {
+    const w = all.filter((c) => c.status === 'pending' && !c.verifiedAt);
+    if (w.length) await groupSend(env, ['🗓️ *طلبات تنتظر الاعتماد اليوم*', '━━━━━━━━━━', ...w.map((c, i) => (i + 1) + '. ' + who(c) + ' — ' + (PROJECT_NAMES[c.project] || c.project) + '\n' + OFFICIAL_SITE + '/ok/' + c.id + '/' + c.okKey)].join('\n'), 'موعد الاعتماد اليومي');
+  } else {
+    const w = all.filter((c) => (c.status === 'pending' && c.verifiedAt && !c.link) || (c.status === 'active' && !c.link));
+    if (!w.length) return;
+    const us = await usersOf(env, 'store');
+    for (const u of us.slice(0, 5)) {
+      const to = ksaPhone(u.phone); if (!to) continue;
+      const txt = w.length + ' ' + (w.length === 1 ? 'طلب' : 'طلبات') + ' بانتظار رابط المتجر: ' + w.map(who).join('، ') + '. افتحها في المتجر وضع روابطها من اللوحة.';
+      if (!(await waOfficial(env, to, 'صدقة لعزيز عليك — روابط المتجر', txt, OFFICIAL_SITE + '/admin').catch(() => false))) await smsTo(env, to, 'جمعية تحفيظ ينبع: ' + txt.slice(0, 120) + ' ' + OFFICIAL_SITE + '/admin');
+    }
+  }
+}
+
 // سطر المبادرة في التقرير اليومي للتبرعات (عامل واتسابي يقرأ daily_extra_sadaqa من مخزنه)
 async function dailyLine(env) {
   const all = []; let cursor;
@@ -684,6 +714,7 @@ async function hourly(env) {
   await endSweep(env);
   const h = new Date().getUTCHours();
   if (h === 20) await dailyLine(env).catch(() => {});
+  if (h === 7 || h === 9) await dailyQueue(env, h).catch(() => {});
   if (h === 23) await backup(env).catch(() => {});
   if (h === 4) await health(env, true).catch(() => {});
 }
@@ -705,6 +736,8 @@ async function weekly(env) {
     '*تنتظر النشر الرسمي:* ' + off,
     '*انتهت مدتها وتنتظر التخصيص:* ' + ended.length,
     '*اكتملت (مغلقة):* ' + n((c) => c.status === 'closed'),
+    '*متأخرة (اعتماد أو رابط أكثر من يوم):* ' + n((c) => (c.status === 'pending' && !c.verifiedAt && Date.now() - new Date(c.created).getTime() > 864e5) || (c.status === 'pending' && c.verifiedAt && Date.now() - new Date(c.verifiedAt).getTime() > 864e5) || (c.status === 'active' && !c.link)),
+    ...(ended.length ? ['', '🧾 *للإغلاق في مراجعة اليوم:*', ...ended.map((c) => '• ' + c.name + ' — ' + OFFICIAL_SITE + '/admin#c-' + c.id)] : []),
     '*إجمالي المجموع:* ' + Math.round(sum) + ' ريال', '━━━━━━━━━━', 'اللوحة:', 'https://sadaqa.yanbuquran.app/admin'].join('\n');
   await groupSend(env, text, 'الملخص الأسبوعي');
   const prev = await env.WA.get('tg_out'); await env.WA.put('tg_out', (prev ? prev + '\n\n— — —\n\n' : '') + text.replace(/\*/g, ''));
