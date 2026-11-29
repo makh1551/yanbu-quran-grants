@@ -678,7 +678,7 @@ function modelMessage(c) {
   const k = KIND_OF(c.suffix), f = /ها الله|فيها$/.test(c.suffix || ''), g = (t) => f ? t.replace(/باسمه/g, 'باسمها').replace(/ له /g, ' لها ') : t;
   return ['صدقةٌ جارية عن ' + c.name + (c.suffix ? ' ' + c.suffix : ''), g(MODEL_LINE[c.project] || MODEL_LINE.halaqa),
     k === 'dead' ? 'قال ﷺ: «إذا مات الإنسان انقطع عمله إلا من ثلاث: صدقةٍ جارية، أو علمٍ يُنتفع به، أو ولدٍ صالحٍ يدعو له» رواه مسلم.' : 'قال ﷺ: «خيركم من تعلّم القرآن وعلّمه» رواه البخاري.',
-    g('شارك ولو بالقليل، وادعُ له ' + MODEL_DUA[k] + '.'), 'رابط المساهمة:', c.link || OFFICIAL_SITE, '', 'ولمن أراد صدقةً جارية باسم عزيزٍ عليه، قدّم طلبك من هنا:', 'https://sadaqa.yanbuquran.app/talab?src=model'].join('\n');
+    g('شارك ولو بالقليل، وادعُ له ' + MODEL_DUA[k] + '.'), 'رابط المساهمة:', c.link || OFFICIAL_SITE, '', 'ولمن أراد صدقةً جارية باسم عزيزٍ عليه، يقدّم طلبه من هنا:', 'https://sadaqa.yanbuquran.app/talab?src=model'].join('\n');
 }
 async function sendAlert(env, msg, tag) {
   if (!env.WA) return;

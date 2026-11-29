@@ -41,7 +41,7 @@ function modelMessage(name, suffix, project, link) {
     k === 'dead' ? 'قال ﷺ: «إذا مات الإنسان انقطع عمله إلا من ثلاث: صدقةٍ جارية، أو علمٍ يُنتفع به، أو ولدٍ صالحٍ يدعو له» رواه مسلم.' : 'قال ﷺ: «خيركم من تعلّم القرآن وعلّمه» رواه البخاري.',
     g('شارك ولو بالقليل، وادعُ له ' + MODEL_DUA[k] + '.'),
     'رابط المساهمة:', link || SITE, '',
-    'ولمن أراد صدقةً جارية باسم عزيزٍ عليه، قدّم طلبك من هنا:', 'https://sadaqa.yanbuquran.app/talab?src=model'].join('\n');
+    'ولمن أراد صدقةً جارية باسم عزيزٍ عليه، يقدّم طلبه من هنا:', 'https://sadaqa.yanbuquran.app/talab?src=model'].join('\n');
 }
 function mournerMessage(name, suffix, projectKey, url) {
   const p = PROJECTS[projectKey] || PROJECTS.mushaf;
