@@ -105,8 +105,8 @@ async function notify(env, c) {
     'اعتماد الطلب (من القروب أو هنا):',
     'https://sadaqa.yanbuquran.app/ok/' + c.id + '/' + c.okKey,
     '',
-    'تصاميم صور المتجر:',
-    'https://tasmim.yanbuquran.app/?track=' + c.project + '&name=' + encodeURIComponent(c.name),
+    'تصميم صور المتجر من بطاقة الطلب في اللوحة:',
+    'https://sadaqa.yanbuquran.app/admin#c-' + c.id,
   ].filter((x, i) => x !== '' || i > 6).join('\n');
   const prev = await env.WA.get('tg_out');
   await env.WA.put('tg_out', prev ? prev + '\n\n— — —\n\n' + msg : msg);
@@ -141,6 +141,12 @@ async function smsRequester(env, c) {
   const to = ksaPhone(c.phone); if (!to) return;
   if (await waOfficial(env, to, reqTitle(c), 'تم استلام طلبكم، وسيُراجع ويُعتمد قريبًا بإذن الله.', OFFICIAL_SITE).catch(() => false)) return;
   await smsTo(env, to, 'جمعية تحفيظ القرآن بينبع: استلمنا طلبكم، وسيُعتمد قريباً');
+}
+// رسالة عامة لمقدّم الطلب من رقم الجمعية الرسمي، وعند تعذّره رسالة نصية
+async function requesterMsg(env, c, text, link) {
+  const to = ksaPhone(c.phone); if (!to) return false;
+  if (await waOfficial(env, to, reqTitle(c), text, link || OFFICIAL_SITE).catch(() => false)) return true;
+  return smsTo(env, to, 'جمعية تحفيظ ينبع: ' + text.slice(0, 120) + ' ' + (link || OFFICIAL_SITE));
 }
 async function approvedRequester(env, c) {
   const to = ksaPhone(c.phone); if (!to) return;
@@ -212,9 +218,9 @@ async function toStore(env, c, msg, tag) {
 async function afterVerify(env, c) {
   if (c.test) return;
   const who = c.name + (c.suffix ? ' ' + c.suffix : '');
-  const gen = 'https://tasmim.yanbuquran.app/?track=' + c.project + '&name=' + encodeURIComponent(c.name);
+  const gen = 'https://sadaqa.yanbuquran.app/admin#c-' + c.id;
   await groupSend(env, ['✅ *اعتُمد الطلب*', '━━━━━━━━━━', '*العزيز:* ' + who, '*المشروع:* ' + (PROJECT_NAMES[c.project] || c.project), '*اعتمده:* ' + (c.verifiedBy || ''), '━━━━━━━━━━', 'الخطوة التالية: فتح المشروع في المتجر ووضع رابطه (فريق روابط المتجر).'].join('\n'), 'اعتُمد — ' + c.name).catch(() => {});
-  await toStore(env, c, ['طلب معتمد بانتظار رابط المتجر — صدقة لعزيز عليك', 'العزيز: ' + who, 'المشروع: ' + (PROJECT_NAMES[c.project] || c.project) + (c.qty ? ' — ' + c.qty + ' ' + (UNITS[c.project] || '') + ' — ' + c.goal + ' ريال' : ''), '', 'تصاميم صور المتجر:', gen, '', 'بعد فتح المشروع ضع رابطه وأطلقه من اللوحة:', 'https://sadaqa.yanbuquran.app/admin#c-' + c.id].join('\n'), 'store-' + c.id);
+  await toStore(env, c, ['طلب معتمد بانتظار رابط المتجر — صدقة لعزيز عليك', 'العزيز: ' + who, 'المشروع: ' + (PROJECT_NAMES[c.project] || c.project) + (c.qty ? ' — ' + c.qty + ' ' + (UNITS[c.project] || '') + ' — ' + c.goal + ' ريال' : ''), '', 'صمّم الصور، وضع رابط المتجر وأطلقه من بطاقة الطلب:', gen].join('\n'), 'store-' + c.id);
 }
 
 async function createRequest(req, env, ip, ctx) {
@@ -368,6 +374,7 @@ async function admin(req, env, action, ip, ctx) {
   }
   // الاستقرار: الصحة والأعطال للجميع، والنسخ الاحتياطية للمشرف
   if (action === 'ops' && req.method === 'GET') return json({ health: await env.CAMPAIGNS.get('health', 'json'), errs: (await env.CAMPAIGNS.get('errs', 'json')) || [] });
+  if (action === 'tasmim_ticket') { const t = newKey() + newKey(); await env.CAMPAIGNS.put('tkt:' + t, JSON.stringify({ by: me.name }), { expirationTtl: 120 }); return json({ t }); }
   if (action === 'health_now') return json({ health: await health(env, false) });
   if (action === 'retry' || action === 'err_del') {
     const b = await readBody(req) || {}; let l = (await env.CAMPAIGNS.get('errs', 'json')) || [];
@@ -516,7 +523,11 @@ async function admin(req, env, action, ip, ctx) {
     if ((c.officialAt || '') !== before.officialAt) logIt(c, me.name, c.officialAt ? 'نُشر رسميًا في قنوات الجمعية' : 'أُلغي تسجيل النشر الرسمي');
     c.updated = new Date().toISOString();
     const notifyApproved = c._notifyApproved; delete c._notifyApproved;
+    // شكر آلي عند الإغلاق: الحصيلة والنتيجة ورابط صفحة الأسرة (فيها البيان والشهادة)
+    let thank = false;
+    if (c.status === 'closed' && before.status !== 'closed' && !c.thankedAt && !c.test && c.phone) { c.thankedAt = new Date().toISOString(); thank = true; logIt(c, 'النظام', 'أُرسل شكر الإغلاق لمقدّم الطلب'); }
     await env.CAMPAIGNS.put(key, JSON.stringify(c));
+    if (thank) { const tot = liveTotal(c, await storeLive(c.link)); ctx.waitUntil(requesterMsg(env, c, 'اكتمل المشروع بحمد الله، وبلغت الحصيلة ' + tot + ' ريال' + (c.result ? '، والنتيجة: ' + c.result : '') + '. جزاكم الله خيرًا، وتجدون البيان والشهادة في صفحتكم.', OFFICIAL_SITE + '/ahl/' + c.id + '/' + c.key).catch(() => {})); }
     if (notifyApproved) {
       await approvedRequester(env, c).catch(() => {});
       if (!c.test) ctx.waitUntil(groupSend(env, ['🚀 *أُطلق المشروع*', '━━━━━━━━━━', '*العزيز:* ' + c.name + (c.suffix ? ' ' + c.suffix : ''), '*المشروع:* ' + (PROJECT_NAMES[c.project] || c.project) + (c.goal ? ' — ' + c.goal + ' ريال' : ''), '*أطلقه:* ' + me.name, '━━━━━━━━━━', 'رابط التبرع (ينشره مقدّم الطلب، والنشر الرسمي عند ٨٠٪):', c.link].join('\n'), 'أُطلق — ' + c.name).catch(() => {}));
@@ -528,7 +539,7 @@ async function admin(req, env, action, ip, ctx) {
     if (!can(me, 'renew')) return json({ error: 'ليست من صلاحياتك.' }, 403);
     c.reminded = new Date().toISOString();
     logIt(c, me.name, action === 'renew' ? 'جُدّد المشروع لعام جديد' : 'أُرسل تذكير الذكرى السنوية');
-    if (action === 'renew') { c.year = (c.year || 1) + 1; c.status = 'active'; c.started = new Date().toISOString(); c.closedAt = ''; c.result = ''; c.endNotified = ''; c.officialNotified = ''; c.officialAt = ''; }
+    if (action === 'renew') { c.year = (c.year || 1) + 1; c.status = 'active'; c.started = new Date().toISOString(); c.closedAt = ''; c.result = ''; c.endNotified = ''; c.officialNotified = ''; c.officialAt = ''; c.midNotified = ''; c.nearNotified = ''; c.thankedAt = ''; }
     c.updated = c.reminded;
     await env.CAMPAIGNS.put(key, JSON.stringify(c));
     return json({ ok: true });
@@ -569,6 +580,17 @@ async function endSweep(env) {
       const who = c.name + (c.suffix ? ' ' + c.suffix : '');
       // بلوغ ٨٠٪ من المستهدف: المشروع جاهز للنشر في قنوات الجمعية الرسمية (مرة واحدة)
       if (now < endsAt) {
+        // تذكيرا مقدّم الطلب الآليّان من رقم الجمعية الرسمي: منتصف المدة (إن كان المجموع دون ٥٠٪)، وقبل النهاية بثلاثة أيام
+        if (c.link && c.phone && c.goal && (!c.midNotified || !c.nearNotified)) {
+          const sNow = liveTotal(c, await storeLive(c.link)), pNow = Math.round(sNow / c.goal * 100), daysLeft = Math.ceil((endsAt - now) / 864e5);
+          const half = now > new Date(c.started).getTime() + (endsAt - new Date(c.started).getTime()) / 2;
+          let note = '';
+          if (!c.nearNotified && daysLeft <= 3 && pNow < 100) { note = 'بقيت ' + daysLeft + ' أيام على ختام المشروع، وبلغ المجموع ' + sNow + ' ريال من ' + c.goal + ' (' + pNow + '٪). شاركوا الرابط مرة أخيرة مع الأهل والمحبين.'; c.nearNotified = new Date().toISOString(); c.midNotified = c.midNotified || c.nearNotified; }
+          else if (!c.midNotified && half && pNow < 50) { note = 'مضى نصف مدة المشروع، وبلغ المجموع ' + sNow + ' ريال من ' + c.goal + ' (' + pNow + '٪). نشر الرابط عبر قنواتكم يقرّبه من هدفه، وعند ٨٠٪ تنشره الجمعية رسميًا.'; c.midNotified = new Date().toISOString(); }
+          else if (!c.midNotified && half) c.midNotified = 'skip';
+          if (note && !c.test) { await requesterMsg(env, c, note, c.link); logIt(c, 'النظام', c.nearNotified && note.startsWith('بقيت') ? 'أُرسل تذكير الأيام الأخيرة لمقدّم الطلب' : 'أُرسل تذكير منتصف المدة لمقدّم الطلب'); }
+          if (note || c.midNotified === 'skip') await env.CAMPAIGNS.put(k.name, JSON.stringify(c));
+        }
         if (c.officialNotified || c.officialAt || !c.goal) continue;
         const s80 = liveTotal(c, await storeLive(c.link));
         if (s80 < c.goal * 0.8) continue;
@@ -648,9 +670,20 @@ async function health(env, notify) {
   return out;
 }
 const ar0 = (n) => String(n);
+// سطر المبادرة في التقرير اليومي للتبرعات (عامل واتسابي يقرأ daily_extra_sadaqa من مخزنه)
+async function dailyLine(env) {
+  const all = []; let cursor;
+  do { const l = await env.CAMPAIGNS.list({ prefix: 'c:', cursor }); all.push(...(await Promise.all(l.keys.map((k) => env.CAMPAIGNS.get(k.name, 'json')))).filter((c) => c && !c.test)); cursor = l.list_complete ? null : l.cursor; } while (cursor);
+  const day = new Date(Date.now() + 3 * 36e5).toISOString().slice(0, 10), isToday = (t) => t && new Date(new Date(t).getTime() + 3 * 36e5).toISOString().slice(0, 10) === day;
+  const act = all.filter((c) => c.status === 'active');
+  let sum = 0; for (const c of act) sum += liveTotal(c, await storeLive(c.link));
+  const txt = ['صدقة لعزيز عليك:', 'طلبات جديدة اليوم: ' + all.filter((c) => isToday(c.created)).length, 'بانتظار الاعتماد أو الرابط: ' + all.filter((c) => c.status === 'pending').length, 'مشاريع جارية: ' + act.length + ' — مجموعها ' + Math.round(sum) + ' ريال', 'أُغلقت اليوم: ' + all.filter((c) => c.status === 'closed' && isToday(c.closedAt)).length].join('\n');
+  if (env.WA) await env.WA.put('daily_extra_sadaqa', txt, { expirationTtl: 2 * 86400 });
+}
 async function hourly(env) {
   await endSweep(env);
   const h = new Date().getUTCHours();
+  if (h === 20) await dailyLine(env).catch(() => {});
   if (h === 23) await backup(env).catch(() => {});
   if (h === 4) await health(env, true).catch(() => {});
 }
