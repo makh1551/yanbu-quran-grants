@@ -90,7 +90,7 @@
 </style>
 </head>
 <body>
-<header class="top"><div class="wrap"><img src="/logo.png" alt="شعار الجمعية"><nav><a href="/admin">الطلبات</a><a href="/admin/tasmim" target="_blank" rel="noopener">مولّد الصور</a><a href="/admin/muktamila" target="_blank" rel="noopener">الحلقات المكتملة</a><a href="/admin/halaqat" target="_blank" rel="noopener">لوحة الحلقات</a><a href="/">الموقع</a></nav></div></header>
+<header class="top"><div class="wrap"><img src="/logo.png" alt="شعار الجمعية"></div></header>
 
 <section id="gate"><div class="wrap" style="max-width:480px">
   <form class="box" id="gateForm">
@@ -111,9 +111,9 @@
 
 <section id="panel" hidden><div class="wrap" style="max-width:1280px">
   <h2>لوحة الصدقة الجارية</h2>
-  <div class="tabs" style="margin-bottom:14px"><a class="chip" style="text-decoration:none" href="/admin/tasmim" target="_blank" rel="noopener">مولّد الصور</a><a class="chip" style="text-decoration:none" href="/admin/muktamila" target="_blank" rel="noopener">الحلقات المكتملة</a><a class="chip" style="text-decoration:none" href="/admin/halaqat" target="_blank" rel="noopener">لوحة الحلقات</a><a class="chip" style="text-decoration:none" href="/talab" target="_blank" rel="noopener">صفحة الطلب</a></div>
-  <p class="sec-lead" style="margin-bottom:6px">اعتماد اللجنة ← رابط المتجر ← الأسرة ← النشر الرسمي ٨٠٪ ← الإغلاق</p>
+  <div id="adminTools" hidden style="margin-bottom:12px"><a class="chip" style="text-decoration:none" href="/admin/halaqat" target="_blank" rel="noopener">لوحة الحلقات</a></div>
   <p class="hint" style="margin:0 0 14px">الدخول باسم: <b id="who"></b> · <a href="#" id="logout">خروج</a></p>
+  <div id="adminSum" hidden>
   <div class="kpis">
     <div class="stat"><b id="kActive">٠</b><span>مشروع جارٍ</span></div>
     <div class="stat"><b id="kPending">٠</b><span>بانتظار الاعتماد</span></div>
@@ -122,6 +122,7 @@
   </div>
   <div class="due" id="due" hidden><h3>تذكيرات الذكرى السنوية</h3><p style="margin:0">مشاريع اقترب مرور عام عليها، ووافق أصحابها على التذكير. أرسل التذكير، ثم جدّد المشروع إن رغب أهله.</p><div id="dueRows"></div></div>
   <div class="proj" id="byProject"></div>
+  </div>
   <div class="tabs" id="tabs" role="tablist"></div>
   <input id="q" type="search" placeholder="ابحث بالاسم أو الجوال أو رقم الطلب">
   <div class="reqs" id="rows"></div>
@@ -159,7 +160,7 @@ const SUM = (c) => Math.max(c.total || 0, c.live || 0);
 let ITEMS = [], TAB = '', Q = '', FIRST = true, ME = { role: 'admin', name: '' }, ROLES = {};
 async function load() {
   const L = await api('list'); ITEMS = L.items; ME = L.me || ME; ROLES = L.roles || {};
-  $('who').textContent = ME.name + ' · ' + (ROLES[ME.role] || ME.role); $('usersBox').hidden = ME.role !== 'admin'; if (ME.role === 'admin' && !USERS_LOADED) loadUsers();
+  $('who').textContent = ME.name + ' · ' + (ROLES[ME.role] || ME.role); $('usersBox').hidden = ME.role !== 'admin'; $('adminTools').hidden = $('adminSum').hidden = ME.role !== 'admin'; if (ME.role === 'admin' && !USERS_LOADED) loadUsers();
   if (FIRST) {
     FIRST = false;
     const m = location.hash.match(/^#c-([a-z0-9]{6})$/), hit = m && ITEMS.find((c) => c.id === m[1]);
@@ -240,14 +241,23 @@ function draw() {
       (ph === 'active' && half && goal && pct < 50 && !(left !== null && left <= 3) ? '<div class="alert">مضى نصف المدة والمجموع ' + ar(pct) + '٪ فقط؛ أرسل لمقدّم الطلب تذكير منتصف المدة.</div>' : '') +
       (ph === 'active' && left !== null && left <= 3 ? '<div class="alert">بقيت ' + ar(left) + ' أيام على النهاية؛ أرسل للأسرة تذكير النشر الأخير.</div>' : '') +
       (c.status !== 'pending' && c.live ? '<div class="alert" style="background:#f4faf5;color:#24532c">المتجر: <b>' + ar(c.live) + '</b>' + (goal ? ' من ' + ar(goal) + ' ريال (' + ar(pct) + '٪)' : ' ريال') + '</div>' : '') +
+      // الإجراء الأساسي للخطوة الحالية فقط
+      (c.status === 'pending' && !c.verifiedAt && isC ? '<div class="acts"><button class="chip hot verify" type="button">اعتمد الطلب</button><a class="chip" style="text-decoration:none" target="_blank" rel="noopener" href="' + esc(waLink('السلام عليكم ' + c.requester + '، معكم جمعية تحفيظ القرآن بينبع بخصوص طلب الصدقة الجارية عن ' + who + '.', '966' + String(c.phone).slice(1))) + '">تواصل مع مقدّم الطلب</a></div>' : '') +
+      ((c.status === 'pending' && c.verifiedAt) || (c.status === 'active' && !c.link) ? isS && c.status !== 'rejected' && c.status !== 'closed' ? '<div class="grid" style="margin-top:8px"><div class="full"><label>رابط المشروع في المتجر</label><input class="lk" dir="ltr" placeholder="https://store.yq.org.sa/p/…" value="' + esc(c.link) + '"></div></div>' + (sug ? '<div class="acts">' + sug + '</div>' : '') +
+        '<div class="acts">' + (c.status === 'pending' ? '<button class="chip hot launch" type="button"' + (!c.verifiedAt && !isA ? ' disabled title="بانتظار اعتماد اللجنة"' : '') + '>احفظ الرابط وأطلق المشروع</button>' : '<button class="chip savelink" type="button">حفظ الرابط</button>') + (gen ? '<a class="chip" style="text-decoration:none" target="_blank" rel="noopener" href="' + esc(gen) + '">صمّم صور المتجر</a>' : '') + '</div>' : '' : '') +
+      '<div class="acts">' +
+      (c.link && !c.familySentAt && (isC || isS) ? '<a class="chip hot fam" style="text-decoration:none" target="_blank" rel="noopener" href="' + fam + '">أرسل للأسرة</a>' : '') +
+      (OFF(c) && isC ? '<button class="chip hot official" type="button">تم النشر الرسمي</button>' : '') +
+      (ph === 'active' && half && goal && pct < 50 && c.link && isC && !(left !== null && left <= 3) ? '<a class="chip" style="text-decoration:none" target="_blank" rel="noopener" href="' + esc(waLink(midMsg, '966' + String(c.phone).slice(1))) + '">تذكير منتصف المدة</a>' : '') +
+      (ph === 'active' && left !== null && left <= 3 && c.link && isC ? '<a class="chip hot" style="text-decoration:none" target="_blank" rel="noopener" href="' + esc(waLink(nearMsg, '966' + String(c.phone).slice(1))) + '">تذكير الأسرة (بقي ' + ar(left) + ')</a>' : '') +
+      '</div>' +
+      // كل ما سواه في «المزيد»
+      '<details class="more all"' + (ph === 'ended' ? ' open' : '') + '><summary>المزيد</summary>' +
       '<div class="meta"><span><em>الطلب:</em> <b dir="ltr">' + esc(c.id) + '</b></span><span><em>التاريخ:</em> ' + esc((c.created || '').slice(0, 10)) + '</span>' +
       '<span><em>مقدّم الطلب:</em> ' + esc(c.requester) + '</span><span><em>الجوال:</em> <a dir="ltr" href="tel:' + esc(c.phone) + '">' + esc(c.phone) + '</a></span>' +
       '<span><em>التذكير:</em> ' + (c.remind ? 'نعم' : 'لا') + ((c.year || 1) > 1 ? ' · العام ' + ar(c.year) : '') + '</span><span><em>المتبرعون:</em> ' + ar(c.donors || 0) + '</span></div>' +
-      // خطوة الاعتماد
-      (c.status === 'pending' && !c.verifiedAt && isC ? '<div class="acts"><button class="chip hot verify" type="button">اعتمد الطلب</button><a class="chip" style="text-decoration:none" target="_blank" rel="noopener" href="' + esc(waLink('السلام عليكم ' + c.requester + '، معكم جمعية تحفيظ القرآن بينبع بخصوص طلب الصدقة الجارية عن ' + who + '.', '966' + String(c.phone).slice(1))) + '">تواصل مع مقدّم الطلب</a></div>' : '') +
-      // خطوة رابط المتجر
-      (isS && c.status !== 'rejected' && c.status !== 'closed' ? '<div class="grid" style="margin-top:8px"><div class="full"><label>رابط المشروع في المتجر</label><input class="lk" dir="ltr" placeholder="https://store.yq.org.sa/p/…" value="' + esc(c.link) + '"></div></div>' + (sug ? '<div class="acts">' + sug + '</div>' : '') +
-        '<div class="acts">' + (c.status === 'pending' ? '<button class="chip hot launch" type="button"' + (!c.verifiedAt && !isA ? ' disabled title="بانتظار اعتماد اللجنة"' : '') + '>احفظ الرابط وأطلق المشروع</button>' : '<button class="chip savelink" type="button">حفظ الرابط</button>') + (gen ? '<a class="chip" style="text-decoration:none" target="_blank" rel="noopener" href="' + esc(gen) + '">صمّم صور المتجر</a>' : '') + '</div>' : '') +
+      (!((c.status === 'pending' && c.verifiedAt) || (c.status === 'active' && !c.link)) ? isS && c.status !== 'rejected' && c.status !== 'closed' ? '<div class="grid" style="margin-top:8px"><div class="full"><label>رابط المشروع في المتجر</label><input class="lk" dir="ltr" placeholder="https://store.yq.org.sa/p/…" value="' + esc(c.link) + '"></div></div>' + (sug ? '<div class="acts">' + sug + '</div>' : '') +
+        '<div class="acts">' + (c.status === 'pending' ? '<button class="chip hot launch" type="button"' + (!c.verifiedAt && !isA ? ' disabled title="بانتظار اعتماد اللجنة"' : '') + '>احفظ الرابط وأطلق المشروع</button>' : '<button class="chip savelink" type="button">حفظ الرابط</button>') + (gen ? '<a class="chip" style="text-decoration:none" target="_blank" rel="noopener" href="' + esc(gen) + '">صمّم صور المتجر</a>' : '') + '</div>' : '' : '') +
       // تعديل بيانات الطلب
       (isC ? '<details class="more edit"><summary>تعديل بيانات الطلب</summary><div class="grid">' +
         '<div class="full"><label>اسم العزيز</label><input class="eName" value="' + esc(c.name) + '"></div>' +
@@ -269,16 +279,13 @@ function draw() {
         '<label class="ck"><input type="checkbox" class="tst"' + (c.test ? ' checked' : '') + '> طلب تجربة (بلا تنبيهات)</label>' +
         '</div><div class="acts"><button class="chip save" type="button">حفظ البيانات</button></div></details>' : '') +
       '<div class="acts">' +
-      (c.link && (isC || isS) ? '<a class="chip' + (c.familySentAt ? '' : ' hot') + ' fam" style="text-decoration:none" target="_blank" rel="noopener" href="' + fam + '">' + (c.familySentAt ? 'أعد الإرسال للأسرة' : 'أرسل للأسرة') + '</a>' : '') +
-      (OFF(c) && isC ? '<button class="chip hot official" type="button">تم النشر الرسمي</button>' : '') +
+      (c.link && c.familySentAt && (isC || isS) ? '<a class="chip fam" style="text-decoration:none" target="_blank" rel="noopener" href="' + fam + '">أعد الإرسال للأسرة</a>' : '') +
       (c.officialAt && isC ? '<button class="chip unofficial" type="button">إلغاء «نُشر رسميًا»</button>' : '') +
-      (ph === 'active' && half && goal && pct < 50 && c.link && isC && !(left !== null && left <= 3) ? '<a class="chip" style="text-decoration:none" target="_blank" rel="noopener" href="' + esc(waLink(midMsg, '966' + String(c.phone).slice(1))) + '">تذكير منتصف المدة</a>' : '') +
-      (ph === 'active' && left !== null && left <= 3 && c.link && isC ? '<a class="chip hot" style="text-decoration:none" target="_blank" rel="noopener" href="' + esc(waLink(nearMsg, '966' + String(c.phone).slice(1))) + '">تذكير الأسرة (بقي ' + ar(left) + ')</a>' : '') +
       '<a class="chip" style="text-decoration:none" target="_blank" rel="noopener" href="' + esc(ahl) + '">صفحة الأسرة</a>' +
       (c.status !== 'pending' ? '<a class="chip" style="text-decoration:none" target="_blank" rel="noopener" href="' + esc(url) + '">صفحة المتبرعين</a>' : '') +
       (isA ? '<button class="chip del" type="button">حذف</button>' : '') + '</div>' +
       (logH ? '<details class="log"><summary>سجل الطلب (' + ar((c.log || []).length) + ')</summary><ul>' + logH + '</ul></details>' : '') +
-      '</div>';
+      '</details></div>';
   }).join('');
 }
 function qtyOpts(pj, sel) { return (PACKAGES[pj] || []).map(([q, a]) => '<option value="' + q + '"' + (q === sel ? ' selected' : '') + '>' + esc(pkgLabel(pj, q, a)) + '</option>').join(''); }
