@@ -80,6 +80,12 @@
   .req .meta span { font-size: 13px; }
   .req .acts { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; padding-bottom: 2px; }
   .req .acts .chip { flex: none; }
+  /* بلا تمرير أفقي: كل الصفوف شبكات تلتف بالعناصر لا بالنص */
+  .req .acts, #panel .tabs { display: grid !important; grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); gap: 6px; overflow: visible !important; }
+  .req .acts .chip, #panel .tabs .chip, #panel .tabs button { min-width: 0; width: 100%; text-align: center; justify-content: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-size: 13px; padding: 7px 6px; }
+  .proj { display: grid !important; grid-template-columns: repeat(2, minmax(0, 1fr)); overflow: visible !important; }
+  .proj div { min-width: 0; } .proj span { overflow: hidden; text-overflow: ellipsis; display: block; }
+  #panel > .wrap > .sec-lead { overflow: hidden !important; text-overflow: ellipsis; }
   @media (max-width: 560px) { .wz { grid-template-columns: repeat(5, minmax(0, 1fr)); } .wz li { font-size: 10.5px; padding: 5px 3px; } .wz li small { display: none; } .req .meta { grid-template-columns: 1fr 1fr; } }
 </style>
 </head>
@@ -148,7 +154,7 @@ const ENDS = (c) => c.started ? new Date(c.started).getTime() + (c.project === '
 const PH = (c) => c.status === 'pending' ? (c.verifiedAt ? 'link' : 'new') : c.status === 'closed' ? 'done' : c.status === 'rejected' ? 'rej' : (ENDS(c) && Date.now() > ENDS(c)) ? 'ended' : 'active';
 const OFF = (c) => PH(c) === 'active' && !c.officialAt && (c.goal || 0) > 0 && SUM(c) >= c.goal * 0.8;
 const IN = (c, t) => t === 'all' || (t === 'off' ? OFF(c) : PH(c) === t);
-const TABS = [['new', 'بانتظار الاعتماد'], ['link', 'بانتظار رابط المتجر'], ['off', 'جاهزة للنشر الرسمي'], ['active', 'نشطة'], ['ended', 'انتهت مدتها'], ['done', 'مكتملة'], ['rej', 'مرفوضة'], ['all', 'الكل']];
+const TABS = [['new', 'للاعتماد'], ['link', 'للرابط'], ['off', 'للنشر الرسمي'], ['active', 'نشطة'], ['ended', 'انتهت'], ['done', 'مكتملة'], ['rej', 'مرفوضة'], ['all', 'الكل']];
 const SUM = (c) => Math.max(c.total || 0, c.live || 0);
 let ITEMS = [], TAB = '', Q = '', FIRST = true, ME = { role: 'admin', name: '' }, ROLES = {};
 async function load() {
