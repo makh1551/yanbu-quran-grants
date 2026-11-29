@@ -31,6 +31,39 @@ const validKey = (k) => /^[a-z0-9]{10}$/.test(k || '');
 const DAYS = (project) => (project === 'halaqa' ? 45 : 30);
 const addDays = (iso, d) => new Date(new Date(iso).getTime() + d * 864e5).toISOString();
 
+// مسار الطلب: سبع محطات، ومهلة كل محطة بالساعات (تنبيه عند تجاوزها، وتنبيه ثانٍ عند ضعفها)
+const FLOW = [['rcv', 'استلام'], ['ok', 'اعتماد'], ['link', 'الرابط'], ['go', 'إطلاق'], ['p80', '٨٠٪'], ['full', 'اكتمال'], ['close', 'إغلاق']];
+const SLA = { ok: 6, link: 6, go: 3, nodon: 72, close: 12 };
+const STUCK_AR = { ok: 'لم يُعتمد', link: 'بلا رابط متجر', go: 'لم يُطلق بعد وضع الرابط', nodon: 'بلا تبرعات', close: 'اكتمل ولم يُغلق' };
+const ms = (t) => (t ? new Date(t).getTime() : 0);
+function flowOf(c, live, now = Date.now()) {
+  const sum = Math.max(c.total || 0, live || 0), on = c.status === 'active' || c.status === 'closed';
+  const at = {
+    rcv: c.created || '',
+    ok: c.verifiedAt || (on ? c.started || c.created : ''),
+    link: c.link ? c.linkAt || c.started || c.verifiedAt || '' : '',
+    go: on ? c.started || '' : '',
+    p80: c.officialAt || (c.officialNotified && c.officialNotified !== 'skip' ? c.officialNotified : '') || (on && c.goal && sum >= c.goal * 0.8 ? c.fullAt || 'x' : ''),
+    full: c.fullAt || (on && c.goal && sum >= c.goal ? 'x' : ''),
+    close: c.status === 'closed' ? c.closedAt || 'x' : '',
+  };
+  const done = (k) => !!at[k] && (k !== 'link' || !!c.link);
+  let cur = c.status === 'closed' ? FLOW.length : FLOW.findIndex(([k]) => !done(k));
+  if (cur < 0) cur = FLOW.length;
+  const st = FLOW.map(([k, l], i) => ({ k, l, done: done(k), skip: c.status === 'closed' && !done(k), at: at[k] && at[k] !== 'x' ? at[k] : '' }));
+  // ما ينتظره الطلب الآن ومنذ متى
+  let wait = null;
+  const W = (k, since) => { wait = { k, since, h: since ? (now - ms(since)) / 36e5 : 0 }; };
+  if (c.status === 'pending' && !c.verifiedAt) W('ok', c.created);
+  else if ((c.status === 'pending' || c.status === 'active') && !c.link) W('link', c.verifiedAt || c.started || c.created);
+  else if (c.status === 'pending' && c.link) W('go', c.linkAt || c.verifiedAt || c.created);
+  else if (c.status === 'active' && c.fullAt) W('close', c.fullAt);
+  else if (c.status === 'active' && c.started && sum === 0 && live !== null && live !== undefined) W('nodon', c.started);
+  const stuck = wait && wait.h > SLA[wait.k] ? { k: wait.k, l: STUCK_AR[wait.k], h: Math.round(wait.h) } : null;
+  return { st, cur, wait, stuck, rej: c.status === 'rejected' };
+}
+const hTxt = (h) => { h = Math.max(1, Math.round(h)); if (h >= 48) { const d = Math.round(h / 24); return d === 2 ? 'يومين' : d <= 10 ? d + ' أيام' : d + ' يومًا'; } return h === 1 ? 'ساعة' : h === 2 ? 'ساعتين' : h <= 10 ? h + ' ساعات' : h + ' ساعة'; };
+
 // الحصيلة الحيّة من صفحة المشروع في المتجر (المبلغ المجموع والمستهدف والنسبة)، مع ذاكرة مؤقتة دقيقة واحدة
 async function storeLive(link, ctx) {
   const m = String(link || '').match(/^https:\/\/store\.yq\.org\.sa\/p\/(\d{3,9})/);
@@ -130,6 +163,7 @@ const TPLS = {
   sq_reminder: { body: 'تذكير بمشروع الصدقة الجارية عن {{1}}: {{2}}\nرابط التبرع:\n{{3}}' + FOOT, ex: ['محمد بن أحمد رحمه الله', 'مضى نصف مدة المشروع وبلغ المجموع 40٪.', 'https://store.yq.org.sa/p/180000'] },
   sq_closed: { body: 'اكتمل مشروع الصدقة الجارية عن {{1}} بحمد الله، وبلغت الحصيلة {{2}} ريال. البيان والشهادة في صفحتكم:\n{{3}}\nجزاكم الله خيرًا.' + FOOT, ex: ['محمد بن أحمد رحمه الله', '7000', 'https://sadaqa.yanbuquran.app/ahl/abc123/abcdefghjk'] },
   sq_team: { body: 'تنبيه لوحة «صدقة لعزيز عليك» — {{1}}: {{2}}\nاللوحة:\n{{3}}' + FOOT, ex: ['روابط المتجر', 'طلبان بانتظار رابط المتجر.', 'https://sadaqa.yanbuquran.app/admin'] },
+  sq_track: { body: 'السلام عليكم، استلمت الجمعية طلب الصدقة الجارية عن {{1}}. تابعوا مراحل طلبكم خطوة بخطوة من هنا:\n{{2}}' + FOOT, ex: ['محمد بن أحمد رحمه الله', 'https://sadaqa.yanbuquran.app/t/abc123/abcdefghjk'] },
   sq_login: { auth: true },
 };
 async function ensureTemplates(env) {
@@ -183,8 +217,9 @@ async function smsTo(env, to, body, quiet) {
 const reqTitle = (c) => 'صدقة جارية عن ' + c.name + (c.suffix ? ' ' + c.suffix : '');
 async function smsRequester(env, c) {
   const to = ksaPhone(c.phone); if (!to) return;
-  if (await waOfficial(env, to, reqTitle(c), 'تم استلام طلبكم، وسيُراجع ويُعتمد قريبًا بإذن الله.', OFFICIAL_SITE, ['sq_received', c.name + (c.suffix ? ' ' + c.suffix : '')]).catch(() => false)) return;
-  await smsTo(env, to, 'جمعية تحفيظ القرآن بينبع: استلمنا طلبكم، وسيُعتمد قريباً');
+  const tr = OFFICIAL_SITE + '/t/' + c.id + '/' + c.key;
+  if (await waOfficial(env, to, reqTitle(c), 'تم استلام طلبكم، وتابعوا مراحله خطوة بخطوة من الرابط.', tr, ['sq_track', c.name + (c.suffix ? ' ' + c.suffix : ''), tr]).catch(() => false)) return;
+  await smsTo(env, to, 'جمعية تحفيظ ينبع: استلمنا طلبكم، تابعوا مراحله: ' + tr);
 }
 // رسالة عامة لمقدّم الطلب من رقم الجمعية الرسمي، وعند تعذّره رسالة نصية
 async function requesterMsg(env, c, text, link, alt) {
@@ -351,6 +386,16 @@ async function family(req, env, id, key, action, ctx) {
   });
 }
 
+// صفحة تتبّع الطلب لمقدّمه: /t/<id>/<key> (المحطات ووقت كل منها، بلا بيانات شخصية)
+async function track(env, id, key, ctx) {
+  if (!validId(id) || !validKey(key)) return json({ error: 'الرابط غير صحيح.' }, 404);
+  const c = await env.CAMPAIGNS.get('c:' + id, 'json');
+  if (!c || c.key !== key) return json({ error: 'الرابط غير صحيح.' }, 404);
+  let live = 0; if (c.link && (c.status === 'active' || c.status === 'closed')) { const st = await storeLive(c.link, ctx); live = st && st.ok ? Math.round(st.collected) : null; }
+  const f = flowOf(c, live), sum = liveTotal(c, live ? { ok: true, collected: live } : null);
+  return json({ name: c.name, suffix: c.suffix || '', project: PROJECT_NAMES[c.project] || c.project, status: c.status, st: f.st, cur: f.cur, goal: c.goal || 0, sum: c.status === 'pending' ? 0 : sum, link: c.status === 'active' ? c.link || '' : '', ahl: c.status === 'active' || c.status === 'closed' ? '/ahl/' + c.id + '/' + c.key : '', ends: c.started ? addDays(c.started, DAYS(c.project)) : '', result: c.status === 'closed' ? c.result || '' : '' });
+}
+
 // اعتماد الطلب من رابط القروب: /ok/<id>/<okKey>
 async function okRequest(req, env, id, k, ctx) {
   if (!validId(id) || !validKey(k)) return json({ error: 'الرابط غير صحيح.' }, 404);
@@ -490,6 +535,7 @@ async function admin(req, env, action, ip, ctx) {
       cursor = l.list_complete ? null : l.cursor;
     } while (cursor);
     items.sort((a, b) => (a.created < b.created ? 1 : -1));
+    for (const c of items) c.flow = flowOf(c, c.live !== undefined ? c.live : (c.status === 'active' && c.link ? null : 0));
     // اقتراح ربط بمشاريع المتجر التي رصدها نظام الحلقات (KV yq-halaqat → list)
     let hq = [];
     if (env.HQ) { try { hq = (await env.HQ.get('list', 'json')) || []; } catch (e) {} }
@@ -577,7 +623,7 @@ async function admin(req, env, action, ip, ctx) {
     if (b.showPublic !== undefined) c.showPublic = b.showPublic === true;
     const ST_AR = { pending: 'بانتظار الاعتماد', active: 'أُطلق المشروع', closed: 'أُغلق المشروع', rejected: 'رُفض الطلب' };
     if (c.status !== before.status) logIt(c, me.name, ST_AR[c.status] || c.status);
-    if ((c.link || '') !== before.link) logIt(c, me.name, c.link ? 'وُضع رابط المتجر' : 'حُذف رابط المتجر');
+    if ((c.link || '') !== before.link) { logIt(c, me.name, c.link ? 'وُضع رابط المتجر' : 'حُذف رابط المتجر'); if (c.link && !before.link) c.linkAt = new Date().toISOString(); }
     // مشروع أُطلق بلا رابط: تبدأ مدته من وضع الرابط
     if (c.status === 'active' && before.status === 'active' && !before.link && c.link && !b.edit?.started) { c.started = new Date().toISOString(); c.endNotified = ''; logIt(c, me.name, 'بدأت المدة من يوم وضع الرابط'); }
     if ((c.result || '') !== before.result && c.result) logIt(c, me.name, 'كُتبت نتيجة التخصيص');
@@ -624,18 +670,7 @@ async function endSweep(env) {
     for (const k of l.keys) {
       const c = await env.CAMPAIGNS.get(k.name, 'json');
       if (!c || c.test) continue;
-      // تأخر الاعتماد ٢٤ ساعة، أو تأخر رابط المتجر ٢٤ ساعة بعد الاعتماد (مرة واحدة لكل منهما)
-      if (c.status === 'pending') {
-        const who0 = c.name + (c.suffix ? ' ' + c.suffix : '');
-        if (!c.verifiedAt && !c.lateNotified && now - new Date(c.created).getTime() > 864e5) {
-          await groupSend(env, ['⏰ *طلب لم يُعتمد منذ أكثر من يوم*', '*العزيز:* ' + who0, '*المشروع:* ' + (PROJECT_NAMES[c.project] || c.project), '*مقدّم الطلب:* ' + c.requester + ' — ' + c.phone, '', '✅ للاعتماد:', 'https://sadaqa.yanbuquran.app/ok/' + c.id + '/' + c.okKey].join('\n'), 'تأخر اعتماد — ' + c.name);
-          c.lateNotified = new Date().toISOString(); await env.CAMPAIGNS.put(k.name, JSON.stringify(c));
-        } else if (c.verifiedAt && !c.link && !c.lateLinkNotified && now - new Date(c.verifiedAt).getTime() > 864e5) {
-          await toStore(env, c, ['تذكير: طلب معتمد منذ أكثر من يوم وما زال بلا رابط متجر', 'العزيز: ' + who0, '', 'ضع الرابط وأطلقه من اللوحة:', 'https://sadaqa.yanbuquran.app/admin#c-' + c.id].join('\n'), 'late-' + c.id);
-          c.lateLinkNotified = new Date().toISOString(); await env.CAMPAIGNS.put(k.name, JSON.stringify(c));
-        }
-        continue;
-      }
+      if (c.status === 'pending') continue; // تعثّر الاعتماد والرابط والإطلاق في flowSweep
       if (c.status !== 'active' || !c.started) continue;
       const endsAt = new Date(c.started).getTime() + DAYS(c.project) * 864e5;
       const who = c.name + (c.suffix ? ' ' + c.suffix : '');
@@ -667,6 +702,7 @@ async function endSweep(env) {
         else await sendAlert(env, ['مشروع جاهز للنشر الرسمي — صدقة لعزيز عليك', ...lines, '', 'رابط التبرع للنشر:', c.link, '', 'بعد النشر سجّله في اللوحة:', 'https://sadaqa.yanbuquran.app/admin#c-' + c.id].join('\n'), 'off-' + c.id);
         if (!full) await groupSend(env, ['🟢 *مشروع جاهز للنشر الرسمي*', '━━━━━━━━━━', '*المبادرة:* صدقة لعزيز عليك', ...lines.map((x) => '*' + x.replace(': ', ':* ')), '━━━━━━━━━━', 'رابط التبرع للنشر في قنوات الجمعية:', c.link, '', 'بعد النشر سجّله في اللوحة:', 'https://sadaqa.yanbuquran.app/admin#c-' + c.id].join('\n'), 'جاهز للنشر الرسمي — ' + c.name);
         c.officialNotified = new Date().toISOString();
+        if (full && !c.fullAt) { c.fullAt = c.officialNotified; logIt(c, 'النظام', 'اكتمل المستهدف'); }
         await env.CAMPAIGNS.put(k.name, JSON.stringify(c));
         continue;
       }
@@ -686,6 +722,44 @@ async function endSweep(env) {
       await groupSend(env, ['⏳ *انتهت مدة مشروع*', '━━━━━━━━━━', ...msg.split('\n').slice(1, 5).map((x) => '*' + x.replace(': ', ':* ')), '━━━━━━━━━━', 'لتخصيص المبلغ وإغلاق المشروع:', 'https://sadaqa.yanbuquran.app/admin#c-' + c.id].join('\n'), 'انتهت المدة — ' + c.name);
       c.endNotified = new Date().toISOString();
       await env.CAMPAIGNS.put(k.name, JSON.stringify(c));
+    }
+    cursor = l.list_complete ? null : l.cursor;
+  } while (cursor);
+}
+
+// متابعة حركة الطلب كل ساعة: تنبيه عند تجاوز مهلة المحطة، وتنبيه ثانٍ عند ضعفها، ثم يكفي. لا تنبيهات بين ١١ م و٧ ص.
+async function flowSweep(env) {
+  const now = Date.now(), kh = (new Date(now).getUTCHours() + 3) % 24, quiet = kh >= 23 || kh < 7;
+  let cursor;
+  do {
+    const l = await env.CAMPAIGNS.list({ prefix: 'c:', cursor });
+    for (const k of l.keys) {
+      const c = await env.CAMPAIGNS.get(k.name, 'json');
+      if (!c || c.test || c.status === 'closed' || c.status === 'rejected') continue;
+      let dirty = false, live = 0;
+      if (c.status === 'active' && c.link) { const st = await storeLive(c.link); live = st && st.ok ? Math.round(st.collected) : null; }
+      const who = c.name + (c.suffix ? ' ' + c.suffix : ''), adm = OFFICIAL_SITE + '/admin#c-' + c.id;
+      // بلوغ المستهدف: يُسجَّل وقته، وإن كان تنبيه ٨٠٪ قد سبق يُرسل تنبيه الاكتمال للقروب
+      if (c.status === 'active' && c.goal && !c.fullAt && liveTotal(c, live === null ? null : { ok: true, collected: live }) >= c.goal) {
+        c.fullAt = new Date().toISOString(); logIt(c, 'النظام', 'اكتمل المستهدف'); dirty = true;
+        await groupSend(env, ['✅ *اكتمل مستهدف المشروع*', '━━━━━━━━━━', '*العزيز:* ' + who, '*المشروع:* ' + (PROJECT_NAMES[c.project] || c.project), '*المجموع:* ' + liveTotal(c, { ok: true, collected: live || 0 }) + ' من ' + c.goal + ' ريال', '━━━━━━━━━━', 'خصّص المبلغ وأغلق المشروع:', adm].join('\n'), 'اكتمل — ' + c.name).catch(() => {});
+      }
+      const f = flowOf(c, live, now), w = f.wait;
+      if (!quiet && w && w.since) {
+        const T = SLA[w.k], fl = c.fl || {}, sent = fl[w.k] || [];
+        const first = !sent.length && w.h > T, second = sent.length === 1 && w.h > 2 * T && now - ms(sent[0]) >= T * 36e5;
+        if (first || second) {
+          const ag = hTxt(w.h), again = second ? ' (تذكير ثانٍ)' : '';
+          if (w.k === 'ok') await groupSend(env, ['⏰ *طلب ينتظر الاعتماد منذ ' + ag + '*' + again, '━━━━━━━━━━', '*العزيز:* ' + who, '*المشروع:* ' + (PROJECT_NAMES[c.project] || c.project), '*مقدّم الطلب:* ' + c.requester + ' — ' + c.phone, '━━━━━━━━━━', '✅ للاعتماد:', OFFICIAL_SITE + '/ok/' + c.id + '/' + c.okKey].join('\n'), 'تعثّر اعتماد — ' + c.name);
+          else if (w.k === 'link') await toStore(env, c, ['طلب معتمد ينتظر رابط المتجر منذ ' + ag + again, 'العزيز: ' + who, 'المشروع: ' + (PROJECT_NAMES[c.project] || c.project), '', 'ضع الرابط وأطلقه من اللوحة:', adm].join('\n'), 'stuck-link-' + c.id);
+          else if (w.k === 'go') await groupSend(env, ['🚀 *وُضع رابط المتجر ولم يُطلق المشروع منذ ' + ag + '*' + again, '━━━━━━━━━━', '*العزيز:* ' + who, '*المشروع:* ' + (PROJECT_NAMES[c.project] || c.project), '━━━━━━━━━━', 'أطلقه من اللوحة:', adm].join('\n'), 'تعثّر إطلاق — ' + c.name);
+          else if (w.k === 'nodon') await requesterMsg(env, c, 'مضت ' + hTxt(w.h) + ' على إطلاق المشروع ولم يصله تبرع بعد. البداية من قنواتكم: شاركوا رابط التبرع مع الأهل والمحبين، وعند بلوغه ٨٠٪ تنشره الجمعية رسميًا.', c.link);
+          else if (w.k === 'close') await sendAlert(env, ['اكتمل مستهدف مشروع منذ ' + ag + ' ولم يُغلق' + again + ' — صدقة لعزيز عليك', 'العزيز: ' + who, 'المشروع: ' + (PROJECT_NAMES[c.project] || c.project), '', 'خصّص المبلغ وأغلق المشروع:', adm].join('\n'), 'stuck-close-' + c.id);
+          fl[w.k] = [...sent, new Date().toISOString()]; c.fl = fl; dirty = true;
+          logIt(c, 'النظام', 'تنبيه تعثّر' + (second ? ' ثانٍ' : '') + ': ' + STUCK_AR[w.k] + ' منذ ' + ag);
+        }
+      }
+      if (dirty) await env.CAMPAIGNS.put(k.name, JSON.stringify(c));
     }
     cursor = l.list_complete ? null : l.cursor;
   } while (cursor);
@@ -738,7 +812,15 @@ async function dailyQueue(env, h) {
   const who = (c) => c.name + (c.suffix ? ' ' + c.suffix : '');
   if (h === 7) {
     const w = all.filter((c) => c.status === 'pending' && !c.verifiedAt);
-    if (w.length) await groupSend(env, ['🗓️ *طلبات تنتظر الاعتماد اليوم*', '━━━━━━━━━━', ...w.map((c, i) => (i + 1) + '. ' + who(c) + ' — ' + (PROJECT_NAMES[c.project] || c.project) + '\n' + OFFICIAL_SITE + '/ok/' + c.id + '/' + c.okKey)].join('\n'), 'موعد الاعتماد اليومي');
+    // ملخص حركة الطلبات صباحًا: الجديد في ٢٤ ساعة، والمتعثّر في كل محطة، والمكتمل الذي ينتظر الإغلاق
+    const fresh = all.filter((c) => Date.now() - ms(c.created) < 864e5).length;
+    const fl = [];
+    for (const c of all) { if (c.status === 'closed' || c.status === 'rejected') continue; let live = 0; if (c.status === 'active' && c.link) { const st = await storeLive(c.link); live = st && st.ok ? Math.round(st.collected) : null; } const f = flowOf(c, live); if (f.stuck) fl.push([c, f.stuck]); }
+    const toClose = fl.filter(([, s]) => s.k === 'close').length, stuck = fl.filter(([, s]) => s.k !== 'close');
+    if (fresh || fl.length || w.length) await groupSend(env, ['🗓️ *حركة الطلبات — صباح اليوم*', '━━━━━━━━━━',
+      '*طلبات جديدة (آخر ٢٤ ساعة):* ' + fresh, '*متعثّرة:* ' + stuck.length, ...stuck.map(([c, s]) => '• ' + who(c) + ' — ' + s.l + ' منذ ' + hTxt(s.h)), '*اكتملت وتنتظر الإغلاق:* ' + toClose,
+      ...(w.length ? ['━━━━━━━━━━', '*تنتظر الاعتماد:*', ...w.map((c, i) => (i + 1) + '. ' + who(c) + ' — ' + (PROJECT_NAMES[c.project] || c.project) + '\n' + OFFICIAL_SITE + '/ok/' + c.id + '/' + c.okKey)] : []),
+      '━━━━━━━━━━', 'اللوحة:', OFFICIAL_SITE + '/admin'].join('\n'), 'حركة الطلبات اليومية');
   } else {
     const w = all.filter((c) => (c.status === 'pending' && c.verifiedAt && !c.link) || (c.status === 'active' && !c.link));
     if (!w.length) return;
@@ -775,6 +857,7 @@ async function sendInvites(env) {
 }
 async function hourly(env) {
   await endSweep(env);
+  await flowSweep(env).catch(() => {});
   const h = new Date().getUTCHours();
   if (h === 20) await dailyLine(env).catch(() => {});
   if (h === 7 || h === 9) await dailyQueue(env, h).catch(() => {});
@@ -821,6 +904,7 @@ export default {
         if (p.startsWith('/api/c/') && req.method === 'GET') return await publicCampaign(env, p.slice(7), ctx);
         if (p.startsWith('/api/ahl/')) { const [id, key, action] = p.slice(9).split('/'); return await family(req, env, id, key, action || '', ctx); }
         if (p.startsWith('/api/login/')) return await login(req, env, p.slice(11), ip);
+        if (p.startsWith('/api/t/') && req.method === 'GET') { const [id, key] = p.slice(7).split('/'); return await track(env, id, key, ctx); }
         if (p.startsWith('/api/ok/')) { const [id, k] = p.slice(8).split('/'); return await okRequest(req, env, id, k, ctx); }
         if (p === '/api/impact' && req.method === 'GET') {
           const hit = await caches.default.match(new Request('https://cache.alfaqeed/impact'));
@@ -848,6 +932,7 @@ export default {
       if (FILES[p]) return await serveFile(FILES[p], env, ctx);
       if (/^\/c\/[a-z0-9]{6}$/.test(p)) return await serveFile('c.html', env, ctx);
       if (/^\/ahl\/[a-z0-9]{6}\/[a-z0-9]{10}$/.test(p)) return await serveFile('ahl.html', env, ctx);
+      if (/^\/t\/[a-z0-9]{6}\/[a-z0-9]{10}$/.test(p)) return await serveFile('t.html', env, ctx);
       if (/^\/ok\/[a-z0-9]{6}\/[a-z0-9]{10}$/.test(p)) return await serveFile('ok.html', env, ctx);
       return Response.redirect(u.origin + '/', 302);
     } catch (e) {

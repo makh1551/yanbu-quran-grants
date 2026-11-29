@@ -102,6 +102,19 @@
   .proj div { min-width: 0; } .proj span { overflow: hidden; text-overflow: ellipsis; display: block; }
   #panel > .wrap > .sec-lead { overflow: hidden !important; text-overflow: ellipsis; }
   @media (max-width: 560px) { .wz { grid-template-columns: repeat(5, minmax(0, 1fr)); } .wz li { font-size: 10.5px; padding: 5px 3px; } .wz li small { display: none; } .req .meta { grid-template-columns: 1fr 1fr; } }
+  .wz { grid-template-columns: repeat(7, minmax(0, 1fr)) !important; }
+  .wz li.c { background: #fff6dc; color: #8a5a00; } .wz li.x { background: #fdecec; color: #b42318; } .wz li.s { opacity: .45; }
+  .wz li small { display: block !important; }
+  .flowb { background: #fff; border: 1px solid var(--line); border-radius: 14px; padding: 10px; margin: 0 0 12px; }
+  .flowb h4 { margin: 0 0 8px; font-size: 14.5px; color: var(--navy); display: flex; justify-content: space-between; gap: 8px; white-space: nowrap; }
+  .flowb h4 small { font-weight: 500; color: #6b7c86; overflow: hidden; text-overflow: ellipsis; }
+  .fl7 { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; }
+  .fl7 div { background: #f2f5f7; border-radius: 10px; padding: 5px 2px; text-align: center; min-width: 0; }
+  .fl7 b { display: block; font-size: 17px; color: var(--navy); } .fl7 span { display: block; font-size: 10.5px; color: #6b7c86; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .fl7 div.x { background: #fdecec; } .fl7 div.x b { color: #b42318; }
+  .stk { display: grid; gap: 4px; margin-top: 8px; }
+  .stk button { display: flex; justify-content: space-between; gap: 8px; border: 0; background: #fdecec; color: #9b1c1c; border-radius: 10px; padding: 7px 10px; font: inherit; font-size: 13px; cursor: pointer; text-align: start; min-width: 0; }
+  .stk button span:first-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; } .stk button span:last-child { flex: none; }
 </style>
 </head>
 <body>
@@ -131,6 +144,7 @@
   <div id="adminSum" hidden>
   <div class="kpis money" id="kMoney"></div>
   <div class="kst" id="kState"></div>
+  <div class="flowb" id="flowB" hidden></div>
   <div class="due" id="due" hidden><h3>تذكيرات الذكرى السنوية</h3><p style="margin:0">مشاريع اقترب مرور عام عليها، ووافق أصحابها على التذكير. أرسل التذكير، ثم جدّد المشروع إن رغب أهله.</p><div id="dueRows"></div></div>
   <div class="proj" id="byProject"></div>
   </div>
@@ -180,6 +194,8 @@ const OFF = (c) => PH(c) === 'active' && !c.officialAt && (c.goal || 0) > 0 && S
 const IN = (c, t) => t === 'all' || (t === 'off' ? OFF(c) : t === 'ended' ? (PH(c) === 'ended' || FULL(c)) : t === 'active' ? (PH(c) === 'active' && !FULL(c)) : PH(c) === t);
 const TABS = [['new', 'للاعتماد'], ['link', 'للرابط'], ['off', 'للنشر الرسمي'], ['active', 'نشطة'], ['ended', 'للإغلاق'], ['done', 'مكتملة'], ['rej', 'مرفوضة'], ['all', 'الكل']];
 const SUM = (c) => Math.max(c.total || 0, c.live || 0);
+const hAgo = (h) => { h = Math.max(1, Math.round(h)); return h >= 48 ? ar(Math.round(h / 24)) + 'ي' : ar(h) + 'س'; };
+const dur = (a, b) => hAgo((new Date(b) - new Date(a)) / 36e5);
 let ITEMS = [], TAB = '', Q = '', FIRST = true, ME = { role: 'admin', name: '' }, ROLES = {};
 async function load() {
   const L = await api('list'); ITEMS = L.items; ME = L.me || ME; ROLES = L.roles || {};
@@ -213,9 +229,21 @@ function draw() {
     '<div class="stat c-n"><b>' + ar(Math.max(0, tgt - got)) + '</b><span>ريال المتبقي</span></div>' +
     '<div class="stat c-' + (exp >= tgt ? 'g' : 'o') + '"><b>' + ar(exp) + '</b><span>المتوقع بنهاية المدد</span></div>';
   // حالة المشاريع: كل مربع بلون حالته، ويحمرّ إن كان فيه متأخر، والضغط يفتح تبويبه
-  const lateOf = (c) => (c.status === 'pending' && !c.verifiedAt && Date.now() - new Date(c.created).getTime() > 864e5) || (c.status === 'pending' && c.verifiedAt && Date.now() - new Date(c.verifiedAt).getTime() > 864e5) || (c.status === 'active' && !c.link) || PH(c) === 'ended';
+  const lateOf = (c) => !!(c.flow && c.flow.stuck) || PH(c) === 'ended';
   const ST5 = [['new', 'للاعتماد', 's-new'], ['link', 'للرابط', 's-link'], ['active', 'جارٍ', 's-act'], ['ended', 'للإغلاق', 's-end'], ['done', 'مكتمل', 's-done']];
   $('kState').innerHTML = ST5.map(([t, l, cl]) => { const cs = items.filter((c) => IN(c, t)), late = t !== 'done' && cs.some(lateOf); return '<button type="button" class="kb ' + cl + (late ? ' late' : '') + (TAB === t ? ' on' : '') + '" data-t="' + t + '"><b>' + ar(cs.length) + '</b><span>' + l + (late ? ' ⏰' : '') + '</span></button>'; }).join('');
+  // حركة الطلبات: عدد الطلبات في كل محطة الآن، والمتعثّر منها، ومتوسط المدة من الاستلام إلى الإطلاق
+  {
+    const real = items.filter((c) => !c.test && c.flow && !c.flow.rej), F = ['استلام', 'اعتماد', 'الرابط', 'إطلاق', '٨٠٪', 'اكتمال', 'إغلاق'];
+    const at = F.map((_, i) => real.filter((c) => c.status !== 'closed' && c.flow.cur === i)), stk = real.filter((c) => c.flow.stuck && c.status !== 'closed');
+    const KEYI = { ok: 1, link: 2, go: 3, nodon: 4, close: 6 };
+    const lt = real.filter((c) => c.created && c.started && new Date(c.started) > new Date(c.created)).map((c) => (new Date(c.started) - new Date(c.created)) / 36e5);
+    const avg = lt.length ? lt.reduce((a, b) => a + b, 0) / lt.length : 0, avgT = !avg ? '—' : avg >= 48 ? ar(Math.round(avg / 24)) + ' يوم' : ar(Math.round(avg)) + ' ساعة';
+    $('flowB').hidden = !real.length;
+    $('flowB').innerHTML = '<h4>حركة الطلبات <small>متوسط الاستلام ← الإطلاق: ' + avgT + '</small></h4><div class="fl7">' +
+      F.map((l, i) => '<div class="' + (stk.some((c) => KEYI[c.flow.stuck.k] === i) ? 'x' : '') + '"><b>' + ar(at[i].length) + '</b><span>' + l + '</span></div>').join('') + '</div>' +
+      (stk.length ? '<div class="stk">' + stk.map((c) => '<button type="button" data-go="' + esc(c.id) + '"><span>⏰ ' + esc(c.name) + ' — ' + esc(c.flow.stuck.l) + '</span><span>' + hAgo(c.flow.stuck.h) + '</span></button>').join('') + '</div>' : '');
+  }
   $('byProject').innerHTML = Object.entries(PROJECTS).filter(([k]) => k !== 'student').map(([k, p]) => {
     const cs = act.filter((c) => c.project === k), t = cs.reduce((s, c) => s + SUM(c), 0), g = cs.reduce((s, c) => s + (c.goal || 0), 0), pc = g ? Math.min(100, Math.round(t / g * 100)) : 0;
     return '<div><b>' + p.name + '</b><span>' + ar(t) + ' من ' + ar(g) + ' · ' + ar(pc) + '٪ · ' + ar(cs.length) + ' مشروع</span><i class="pb"><i class="c-' + tone(pc) + '" style="width:' + pc + '%"></i></i></div>';
@@ -258,16 +286,14 @@ function draw() {
       !c.familySentAt ? ['لجنة التنمية', 'إرسال الرابط وصفحة الأسرة لمقدّم الطلب'] :
       ph === 'ended' ? ['لجنة التنمية', 'تخصيص المبلغ وكتابة النتيجة ثم الإغلاق'] :
       OFF(c) ? ['لجنة التنمية', 'النشر الرسمي في قنوات الجمعية'] : ['مقدّم الطلب', 'ينشر المشروع عبر قنواته حتى ٨٠٪'];
-    const late = (c.status === 'pending' && !c.verifiedAt && hrs(c.created) > 24) ? 'مضى أكثر من يوم دون اعتماد.' :
-      (c.status === 'pending' && c.verifiedAt && hrs(c.verifiedAt) > 24) ? 'معتمد منذ أكثر من يوم وما زال بلا رابط متجر.' :
-      (c.status === 'active' && !c.link) ? 'مشروع جارٍ بلا رابط متجر: مدته تُحسب ولا يصل الأسرة رابط التبرع.' : '';
+    const late = c.flow && c.flow.stuck ? 'متعثّر: ' + c.flow.stuck.l + ' منذ ' + hAgo(c.flow.stuck.h) + '.' : (c.status === 'active' && !c.link) ? 'مشروع جارٍ بلا رابط متجر: مدته تُحسب ولا يصل الأسرة رابط التبرع.' : '';
     const sug = (c.suggest || []).map((s) => '<button class="chip sg" type="button" data-u="https://store.yq.org.sa/p/' + esc(s.id) + '" title="' + esc(s.name) + '">اربط #' + esc(s.id) + '</button>').join('');
     const logH = (c.log || []).slice().reverse().map((l) => '<li><span dir="ltr">' + esc((l.t || '').slice(0, 16).replace('T', ' ')) + '</span> — <b>' + esc(l.by) + '</b>: ' + esc(l.a) + '</li>').join('');
     const fam = esc(waLink(msg, '966' + String(c.phone).slice(1)));
     return '<div class="req' + (late ? ' late' : '') + '" data-id="' + esc(c.id) + '">' +
       '<div class="hd"><div><h3>' + esc(c.name) + (c.suffix ? ' <small style="display:inline">' + esc(c.suffix) + '</small>' : '') + (c.test ? ' <span class="badge" style="background:#eee;color:#666">تجربة</span>' : '') + '</h3><small>' + esc((PROJECTS[c.project] || {}).name || '') + (c.qty ? ' · ' + esc(pkgLabel(c.project, c.qty, c.goal)) : '') + '</small></div>' +
       '<div style="text-align:left"><span class="badge ' + (ph === 'ended' ? 'ended' : esc(c.status)) + '">' + (ph === 'ended' ? 'انتهت المدة' : ph === 'link' ? 'بانتظار رابط المتجر' : STATUS[c.status]) + '</span>' + (FULL(c) ? ' <span class="badge" style="background:#1f8a43;color:#fff">اكتمل المستهدف ✅</span>' : c.officialAt ? ' <span class="badge" style="background:#e3f3e6;color:#1f6b33">نُشر رسميًا</span>' : OFF(c) ? ' <span class="badge" style="background:#1f8a43;color:#fff">جاهز للنشر الرسمي</span>' : '') + (left !== null ? '<small>' + (left > 0 ? 'متبقٍ ' + ar(left) + ' يومًا' : 'انتهت المدة') + '</small>' : '') + '</div></div>' +
-      '<ol class="wz">' + W.map(([t, d, sub]) => '<li class="' + (d ? 'd' : '') + '"><b>' + t + '</b>' + (sub ? '<small>' + esc(sub) + '</small>' : '') + '</li>').join('') + '</ol>' +
+      (c.flow && !c.flow.rej ? '<ol class="wz">' + c.flow.st.map((s, i) => { const prev = c.flow.st.slice(0, i).reverse().find((x) => x.at), cur = i === c.flow.cur && c.status !== 'closed'; const sub = s.done && s.at && prev ? dur(prev.at, s.at) : s.done ? '✓' : s.skip ? '—' : cur && prev ? hAgo((Date.now() - new Date(prev.at).getTime()) / 36e5) : ''; return '<li class="' + (s.done ? 'd' : s.skip ? 's' : cur ? (c.flow.stuck ? 'x' : 'c') : '') + '"><b>' + s.l + '</b>' + (sub ? '<small>' + sub + '</small>' : '') + '</li>'; }).join('') + '</ol>' : '') +
       (NEXT[1] ? '<div class="next"><em>الخطوة التالية:</em> ' + NEXT[1] + (NEXT[0] ? ' <span>· ' + NEXT[0] + '</span>' : '') + '</div>' : '') +
       (late ? '<div class="alert red">⏰ ' + late + '</div>' : '') +
       (ph === 'ended' ? '<div class="alert red">انتهت مدة المشروع؛ خصّص المبلغ (' + ar(sum) + ' ريال)، واكتب النتيجة، ثم اجعل الحالة «مغلقة».</div>' : '') +
@@ -291,7 +317,7 @@ function draw() {
       '<details class="more all"><summary>المزيد</summary>' +
       '<div class="meta"><span><em>الطلب:</em> <b dir="ltr">' + esc(c.id) + '</b></span><span><em>التاريخ:</em> ' + esc((c.created || '').slice(0, 10)) + '</span>' +
       '<span><em>مقدّم الطلب:</em> ' + esc(c.requester) + '</span><span><em>الجوال:</em> <a dir="ltr" href="tel:' + esc(c.phone) + '">' + esc(c.phone) + '</a></span>' +
-      '<span><em>المصدر:</em> ' + esc(c.src || '—') + '</span>' + '<span><em>التذكير:</em> ' + (c.remind ? 'نعم' : 'لا') + ((c.year || 1) > 1 ? ' · العام ' + ar(c.year) : '') + '</span><span><em>المتبرعون:</em> ' + ar(c.donors || 0) + '</span></div>' +
+      '<span><em>المصدر:</em> ' + esc(c.src || '—') + '</span>' + '<span><em>التتبّع:</em> <a target="_blank" rel="noopener" href="' + esc(SITE + '/t/' + c.id + '/' + c.key) + '">صفحة مقدّم الطلب</a></span>' + '<span><em>التذكير:</em> ' + (c.remind ? 'نعم' : 'لا') + ((c.year || 1) > 1 ? ' · العام ' + ar(c.year) : '') + '</span><span><em>المتبرعون:</em> ' + ar(c.donors || 0) + '</span></div>' +
       (!((c.status === 'pending' && c.verifiedAt) || (c.status === 'active' && !c.link)) ? isS && c.status !== 'rejected' && c.status !== 'closed' ? '<div class="grid" style="margin-top:8px"><div class="full"><label>رابط المشروع في المتجر</label><input class="lk" dir="ltr" placeholder="https://store.yq.org.sa/p/…" value="' + esc(c.link) + '"></div></div>' + (sug ? '<div class="acts">' + sug + '</div>' : '') +
         '<div class="acts">' + (c.status === 'pending' ? '<button class="chip hot launch" type="button"' + (!c.verifiedAt && !isA ? ' disabled title="بانتظار اعتماد اللجنة"' : '') + '>أطلق المشروع</button>' : '<button class="chip savelink" type="button">حفظ الرابط</button>') + (gen ? '<button class="chip genBtn" type="button" data-u="' + esc(gen) + '">صمّم صور المتجر</button>' : '') + '</div>' : '' : '') +
       // تعديل بيانات الطلب
@@ -403,6 +429,7 @@ $('dueRows').addEventListener('click', async (e) => {
   if (!act) return;
   try { await api(act, { id: row.dataset.id }); flash(act === 'renew' ? 'جُدّد المشروع لعام جديد.' : 'سُجّل التذكير.'); await load(); } catch (x) { flash(x.message); }
 });
+$('flowB').addEventListener('click', (e) => { const b = e.target.closest('[data-go]'); if (!b) return; TAB = 'all'; Q = b.dataset.go; $('q').value = Q; draw(); const el = document.querySelector('.req[data-id="' + Q + '"]'); if (el) { el.classList.add('hl'); el.scrollIntoView({ block: 'start', behavior: 'smooth' }); } });
 $('kState').addEventListener('click', (e) => { const b = e.target.closest('[data-t]'); if (!b) return; TAB = b.dataset.t; history.replaceState(null, '', location.pathname); draw(); $('tabs').scrollIntoView({ block: 'start', behavior: 'smooth' }); });
 $('tabs').addEventListener('click', (e) => { const b = e.target.closest('button[data-t]'); if (!b) return; TAB = b.dataset.t; history.replaceState(null, '', location.pathname); draw(); });
 $('q').addEventListener('input', () => { Q = $('q').value; draw(); });

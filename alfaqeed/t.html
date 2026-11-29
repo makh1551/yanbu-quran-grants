@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>تتبّع الطلب — صدقة لعزيز عليك | جمعية تحفيظ القرآن بينبع</title>
+<meta name="theme-color" content="#0b3441">
+<link rel="icon" href="/logo.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/style.css">
+<style>
+  body { background: var(--sand); }
+  header.top .wrap { justify-content: center; }
+  .head { background: #0b3441; color: #fff; text-align: center; padding: 26px 20px 66px; }
+  .head p { color: #d9ebf2; font-size: 16px; margin: 0; }
+  .head h1 { color: #E8C36A; font-size: clamp(26px, 7vw, 40px); line-height: 1.4; margin: 4px 0 0; }
+  .head .sfx { color: #d9ebf2; font-size: 17px; margin: 2px 0 0; min-height: 1em; }
+  main { max-width: 600px; margin: -44px auto 0; padding: 0 16px 30px; position: relative; }
+  .box { background: #fff; border-radius: 20px; padding: 20px 18px; margin-bottom: 14px; box-shadow: 0 6px 24px #142f4712; }
+  .box h2 { font-size: 18px; color: var(--navy); margin: 0 0 6px; }
+  .muted { color: #5b6b75; font-size: 14.5px; line-height: 1.8; margin: 0; }
+  ol.tl { list-style: none; margin: 14px 0 0; padding: 0; }
+  ol.tl li { position: relative; padding: 0 40px 18px 0; min-height: 44px; }
+  ol.tl li::before { content: ''; position: absolute; right: 13px; top: 28px; bottom: 0; width: 2px; background: #dfe7eb; }
+  ol.tl li:last-child::before { display: none; }
+  ol.tl li.d::before { background: #2f8a4b; }
+  ol.tl .dot { position: absolute; right: 0; top: 0; width: 28px; height: 28px; border-radius: 50%; background: #eef2f4; color: #8a9aa3; display: grid; place-items: center; font-size: 14px; font-weight: 700; }
+  ol.tl li.d .dot { background: #2f8a4b; color: #fff; }
+  ol.tl li.c .dot { background: #C8A24A; color: #142f47; box-shadow: 0 0 0 5px #c8a24a33; }
+  ol.tl li.s .dot { background: #f2f4f6; color: #b5c0c6; }
+  ol.tl b { display: block; color: var(--navy); font-size: 16px; }
+  ol.tl li.s b { color: #9aa7ae; }
+  ol.tl small { display: block; color: #6b7c86; font-size: 13px; }
+  .bar { height: 10px; background: #e9eef1; border-radius: 10px; overflow: hidden; margin: 10px 0 4px; }
+  .bar i { display: block; height: 100%; background: #2f8a4b; border-radius: 10px; }
+  .btn { display: block; text-align: center; text-decoration: none; margin-top: 12px; }
+  .btn.alt { background: #fff; color: var(--navy); border: 1.5px solid var(--navy); }
+  .err { text-align: center; padding: 30px 10px; color: #9b1c1c; }
+</style>
+</head>
+<body>
+<header class="top"><div class="wrap"><img src="/logo.png" alt="شعار جمعية تحفيظ القرآن بينبع"></div></header>
+<div class="head"><p>تتبّع طلب الصدقة الجارية عن</p><h1 id="nm">…</h1><p class="sfx" id="sfx"></p></div>
+<main>
+  <section class="box" id="now"><p class="muted">جارٍ التحميل…</p></section>
+  <section class="box" id="flow" hidden><h2>مراحل الطلب</h2><ol class="tl" id="tl"></ol></section>
+  <p class="muted" style="text-align:center;font-size:13px">صفحة خاصة بكم، لا تُنشر. جمعية تحفيظ القرآن الكريم بينبع</p>
+</main>
+<script>
+const $ = (id) => document.getElementById(id);
+const ar = (n) => Number(n || 0).toLocaleString('ar-SA');
+const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (m) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m]));
+const when = (t) => { if (!t) return ''; const d = new Date(t); return d.toLocaleDateString('ar-SA-u-ca-islamic-umalqura', { day: 'numeric', month: 'long' }) + ' · ' + d.toLocaleTimeString('ar-SA', { hour: 'numeric', minute: '2-digit' }); };
+const ago = (t) => { const h = Math.max(1, Math.round((Date.now() - new Date(t).getTime()) / 36e5)); if (h >= 48) return 'منذ ' + ar(Math.round(h / 24)) + ' أيام'; return h === 1 ? 'منذ ساعة' : h === 2 ? 'منذ ساعتين' : 'منذ ' + ar(h) + ' ساعات'; };
+// ما يعنيه كل محطة لمقدّم الطلب
+const NOW = {
+  ok: ['استلمنا طلبكم', 'تراجعه لجنة التنمية وتعتمده قريبًا بإذن الله.'],
+  link: ['اعتُمد طلبكم', 'نفتح المشروع الآن في متجر الجمعية ونجهّز رابط التبرع.'],
+  go: ['رابط التبرع جاهز', 'يُطلق المشروع خلال وقت قصير، ويصلكم رابطه على واتساب.'],
+  p80: ['أُطلق المشروع', 'انشروا رابط التبرع عبر قنواتكم الخاصة، وعند بلوغه ٨٠٪ تنشره الجمعية رسميًا.'],
+  full: ['قارب على الاكتمال', 'نُشر المشروع رسميًا، وبقي القليل حتى يكتمل المستهدف.'],
+  close: ['اكتمل المستهدف بحمد الله', 'يُخصَّص المبلغ ويُغلق المشروع، ويصلكم البيان والشهادة.'],
+};
+const parts = location.pathname.split('/');
+fetch('/api/t/' + parts[2] + '/' + parts[3]).then((r) => r.json().then((d) => {
+  if (!r.ok) { $('nm').textContent = '—'; $('now').innerHTML = '<p class="err">' + esc(d.error || 'الرابط غير صحيح.') + '</p>'; return; }
+  $('nm').textContent = d.name; $('sfx').textContent = d.suffix;
+  const st = d.st || [], cur = d.cur;
+  let head = '', body = '';
+  if (d.status === 'rejected') { head = 'تعذّر قبول الطلب'; body = 'نعتذر منكم، ويسعدنا تواصلكم مع الجمعية لمعرفة التفاصيل.'; }
+  else if (d.status === 'closed') { head = 'اكتمل المشروع بحمد الله'; body = 'بلغت الحصيلة ' + ar(d.sum) + ' ريال' + (d.result ? '، والتخصيص: ' + d.result : '') + '. تقبّل الله منكم.'; }
+  else { const k = (st[cur] || {}).k; [head, body] = NOW[k] || ['', '']; }
+  const pct = d.goal ? Math.min(100, Math.round(d.sum / d.goal * 100)) : 0;
+  $('now').innerHTML = '<h2>' + esc(head) + '</h2><p class="muted">' + esc(body) + '</p>' +
+    '<p class="muted" style="margin-top:6px">المشروع: ' + esc(d.project) + '</p>' +
+    (d.status !== 'pending' && d.status !== 'rejected' && d.goal ? '<div class="bar"><i style="width:' + pct + '%"></i></div><p class="muted">' + ar(d.sum) + ' من ' + ar(d.goal) + ' ريال (' + ar(pct) + '٪)' + (d.status === 'active' && d.ends ? ' · يختم ' + new Date(d.ends).toLocaleDateString('ar-SA-u-ca-islamic-umalqura', { day: 'numeric', month: 'long' }) : '') + '</p>' : '') +
+    (d.link ? '<a class="btn" href="' + esc(d.link) + '" target="_blank" rel="noopener">رابط التبرع</a>' : '') +
+    (d.ahl ? '<a class="btn alt" href="' + esc(d.ahl) + '">صفحتكم: نصوص وصور جاهزة للنشر</a>' : '');
+  if (d.status !== 'rejected') {
+    $('flow').hidden = false;
+    $('tl').innerHTML = st.map((s, i) => {
+      const cl = s.done ? 'd' : s.skip ? 's' : i === cur ? 'c' : '';
+      const sub = s.done ? (s.at ? when(s.at) : 'تمّت') : s.skip ? '—' : i === cur ? 'جارٍ الآن' + (st[i - 1] && st[i - 1].at ? ' · ' + ago(st[i - 1].at) : '') : '';
+      return '<li class="' + cl + '"><span class="dot">' + (s.done ? '✓' : ar(i + 1)) + '</span><b>' + esc(s.l) + '</b>' + (sub ? '<small>' + esc(sub) + '</small>' : '') + '</li>';
+    }).join('');
+  }
+})).catch(() => { $('now').innerHTML = '<p class="err">تعذّر التحميل، أعد المحاولة.</p>'; });
+</script>
+</body>
+</html>
