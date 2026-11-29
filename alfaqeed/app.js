@@ -1,4 +1,5 @@
-// أدوات مشتركة لموقع «مشروع الفقيد»
+// أدوات مشتركة لمبادرة «صدقة لعزيز عليك»
+const isDead = (suffix) => /رحم/.test(suffix || '');
 const SITE = 'https://sadaqa.yanbuquran.app';
 const WA = '966553671414';
 const PROJECTS = {
@@ -21,19 +22,19 @@ const shareLink = (text) => 'https://wa.me/?text=' + encodeURIComponent(text);
 
 function mournerMessage(name, suffix, projectKey, url) {
   const p = PROJECTS[projectKey] || PROJECTS.mushaf;
-  return 'عظّم الله أجرنا وأجركم في فقيدنا ' + name + ' ' + suffix + '.\n' +
-    'أنشأنا له مشروع صدقة جارية لدى الجمعية الخيرية لتحفيظ القرآن الكريم بمحافظة ينبع، في مشروع «' + p.name + '».\n' +
+  return (isDead(suffix) ? 'عظّم الله أجرنا وأجركم في فقيدنا ' + name + ' ' + suffix + '.\n' : 'السلام عليكم ورحمة الله\nصدقة جارية عن عزيزنا ' + name + '.\n') +
+    'أنشأنا له صدقة جارية لدى الجمعية الخيرية لتحفيظ القرآن الكريم بمحافظة ينبع، في مشروع «' + p.name + '».\n' +
     'من أراد أن يُهدي له برًّا فهذا رابط مشروعه:\n' + (url || SITE) + '\n' +
-    'جزاكم الله خيرًا، ولا تنسوه من دعائكم.';
+    (isDead(suffix) ? 'جزاكم الله خيرًا، ولا تنسوه من دعائكم.' : 'جزاكم الله خيرًا على المشاركة والنشر.');
 }
 
 function loadImg(src) {
   return new Promise((res) => { const i = new Image(); i.onload = () => res(i); i.onerror = () => res(null); i.src = src; });
 }
 let _logo;
-// يرسم بطاقة الفقيد ١٠٨٠×١٠٨٠ على لوحة canvas
+// يرسم بطاقة الصدقة ١٠٨٠×١٠٨٠ على لوحة canvas
 async function drawCard(canvas, o) {
-  const name = (o.name || 'فلان بن فلان').trim(), suffix = o.suffix || 'رحمه الله';
+  const name = (o.name || 'فلان بن فلان').trim(), suffix = o.suffix !== undefined ? o.suffix : 'رحمه الله';
   const p = PROJECTS[o.project] || PROJECTS.mushaf;
   const W = 1080, c = canvas.getContext('2d');
   canvas.width = W; canvas.height = W;
@@ -54,8 +55,8 @@ async function drawCard(canvas, o) {
   const lw = 300, lh = _logo ? Math.round(lw * _logo.height / _logo.width) : 110;
   c.fillStyle = '#fff'; roundRect(c, (W - lw) / 2 - 26, 70, lw + 52, lh + 28, 22); c.fill();
   if (_logo) c.drawImage(_logo, (W - lw) / 2, 84, lw, lh);
-  c.fillStyle = '#e6f3f8'; c.font = '400 44px "Amiri", serif'; c.fillText('عظّم الله أجرنا وأجركم', W / 2, 330);
-  c.fillStyle = '#C8A24A'; c.font = '600 32px "IBM Plex Sans Arabic", Tahoma'; c.fillText('صدقةٌ جارية عن فقيدنا', W / 2, 400);
+  c.fillStyle = '#e6f3f8'; c.font = '400 44px "Amiri", serif'; c.fillText(isDead(suffix) ? 'عظّم الله أجرنا وأجركم' : 'أثرٌ يتجدّد مع القرآن', W / 2, 330);
+  c.fillStyle = '#C8A24A'; c.font = '600 32px "IBM Plex Sans Arabic", Tahoma'; c.fillText(isDead(suffix) ? 'صدقةٌ جارية عن فقيدنا' : 'صدقةٌ جارية لعزيز علينا', W / 2, 400);
   let fs = 84; c.fillStyle = '#fff';
   do { c.font = '700 ' + fs + 'px "IBM Plex Sans Arabic", Tahoma'; fs -= 4; } while (c.measureText(name).width > 940 && fs > 36);
   c.fillText(name, W / 2, 520);
@@ -73,7 +74,7 @@ async function drawCard(canvas, o) {
   c.fillStyle = '#fff'; c.font = '700 36px "IBM Plex Sans Arabic", Tahoma'; c.fillText('أهدِه برًّا يصل إليه', tx, 850);
   c.fillStyle = '#e6f3f8'; c.font = '400 26px "IBM Plex Sans Arabic", Tahoma';
   c.fillText(hasQR ? 'امسح الرمز للمشاركة' : 'للمشاركة عبر رابط المشروع', tx, 900);
-  c.fillText('ولا تنسوه من دعائكم', tx, 944);
+  c.fillText(isDead(suffix) ? 'ولا تنسوه من دعائكم' : 'وكل ريال يُكتب أجره بإذن الله', tx, 944);
 }
 function roundRect(c, x, y, w, h, r) { c.beginPath(); c.moveTo(x + r, y); c.arcTo(x + w, y, x + w, y + h, r); c.arcTo(x + w, y + h, x, y + h, r); c.arcTo(x, y + h, x, y, r); c.arcTo(x, y, x + w, y, r); c.closePath(); }
 function drawQR(c, text, x, y, size) {

@@ -18,7 +18,7 @@
 
 <div class="hero">
   <div class="wrap" style="padding-top:56px;padding-bottom:88px">
-    <p class="eyebrow">صدقةٌ جارية عن فقيدنا</p>
+    <p class="eyebrow" id="hEye">صدقة لعزيز عليك</p>
     <h1 id="hName">…</h1>
     <p class="sub" id="hSuffix"></p>
     <div class="bar"></div>
@@ -92,13 +92,14 @@ const $ = (id) => document.getElementById(id);
   try { const r = await fetch('/api/c/' + encodeURIComponent(id)); if (r.ok) c = await r.json(); } catch (e) {}
   if (!c) { $('hName').textContent = 'صدقة جارية'; $('missing').hidden = false; return; }
   const p = PROJECTS[c.project] || PROJECTS.mushaf, url = SITE + '/c/' + c.id;
-  document.title = 'مشروع ' + c.name + ' ' + c.suffix;
-  $('hName').textContent = 'مشروع ' + c.name;
+  document.title = 'صدقة جارية عن ' + c.name + ' ' + c.suffix;
+  $('hName').textContent = c.name;
+  $('hEye').textContent = isDead(c.suffix) ? 'صدقةٌ جارية عن فقيدنا' : 'صدقةٌ جارية عن';
   $('hSuffix').textContent = c.suffix;
   const closed = c.status === 'closed';
   $('hLead').textContent = closed
-    ? 'اكتمل هذا المشروع، جزى الله كل من شارك فيها خيرًا، وجعلها في ميزان حسناته.'
-    : 'أهدِه برًّا يصل إليه بإذن الله: شارك في مشروعه في مشروع «' + p.name + '» لدى الجمعية الخيرية لتحفيظ القرآن الكريم بمحافظة ينبع.';
+    ? 'اكتمل هذا المشروع، جزى الله كل من شارك فيه خيرًا، وجعله في ميزان حسناته.'
+    : 'أهدِه برًّا يصل إليه بإذن الله: شارك في صدقته الجارية ضمن مشروع «' + p.name + '» لدى الجمعية الخيرية لتحفيظ القرآن الكريم بمحافظة ينبع.';
   $('donate').href = c.link || p.link;
   $('donate').hidden = closed;
   $('share').href = shareLink(mournerMessage(c.name, c.suffix, c.project, url));
@@ -111,7 +112,7 @@ const $ = (id) => document.getElementById(id);
   $('lTitle').textContent = 'هدف المشروع: ' + ar(G.goal) + ' ريال';
   $('lGoal').textContent = G.reached
     ? 'بلغ المشروع هدفه، جزى الله المتبرعين خيرًا.' + (G.over ? ' وما زاد عليه (' + ar(G.over) + ' ريال) يبقى في المشروع نفسه.' : '')
-    : 'بلغ المشروع ' + ar(G.pct) + '٪ من هدفها، والمتبقي ' + ar(G.remaining) + ' ريال.';
+    : 'بلغ المشروع ' + ar(G.pct) + '٪ من هدفه، والمتبقي ' + ar(G.remaining) + ' ريال.';
   $('lFill').style.width = G.pct + '%'; $('lBar').setAttribute('aria-valuenow', G.pct);
   $('lRungs').textContent = 'يعادل — ' + p.countLabel + ': ' + ar(G.units) + '.';
   if ((c.year || 1) > 1) $('hSuffix').textContent = c.suffix + ' · العام ' + ar(c.year) + ' للمشروع';
@@ -120,7 +121,7 @@ const $ = (id) => document.getElementById(id);
   const state = { name: c.name, suffix: c.suffix, project: c.project, url };
   drawCard($('canvas'), state);
   if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => drawCard($('canvas'), state));
-  $('down').onclick = async () => { await drawCard($('canvas'), state); downloadCanvas($('canvas'), 'مشروع-' + c.name.replace(/\s+/g, '-') + '.png'); };
+  $('down').onclick = async () => { await drawCard($('canvas'), state); downloadCanvas($('canvas'), 'صدقة-' + c.name.replace(/\s+/g, '-') + '.png'); };
   $('copy').onclick = async () => { try { await navigator.clipboard.writeText(url); $('copy').textContent = 'نُسخ الرابط'; } catch (e) { $('link').select(); } };
 })();
 </script>
