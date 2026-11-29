@@ -130,7 +130,7 @@
       <div class="impact" id="resText"></div>
       <img id="resImg" alt="صورة التنفيذ" hidden>
       <h2 style="margin-top:18px">شهادة الصدقة</h2>
-      <canvas id="cvCert" width="1754" height="1240" style="width:100%;height:auto;border-radius:10px;border:1px solid #e3ecef"></canvas>
+      <canvas id="cvCert" width="3508" height="2480" style="width:100%;height:auto;border-radius:10px;border:1px solid #e3ecef"></canvas>
       <div class="bs" style="margin-top:10px"><button class="b g" type="button" data-dl="cvCert">تحميل الشهادة</button></div>
     </div>
 
@@ -144,7 +144,7 @@
       </div>
       <h2 style="margin-top:14px;font-size:16px">رمز للطباعة</h2>
       <p class="muted" style="margin-bottom:10px;font-size:13.5px">يُطبع ويوضع في المجلس؛ يمسحه الحاضر فيفتح صفحة التبرع.</p>
-      <div class="cards"><figure><canvas id="cvQr" width="1240" height="1754"></canvas><button class="b sm" type="button" data-dl="cvQr">تحميل للطباعة</button></figure><div></div></div>
+      <div class="cards"><figure><canvas id="cvQr" width="2480" height="3508"></canvas><button class="b sm" type="button" data-dl="cvQr">تحميل للطباعة</button></figure><div></div></div>
     </div></details>
 
     <details class="box fold" id="thanksBox" hidden><summary>رسالة شكر للمتبرعين</summary><div class="in"><div id="thanks"></div></div></details>
@@ -337,8 +337,8 @@ function txtBlock(h, t) {
 async function shareImg(cvId, text) {
   try { await navigator.clipboard.writeText(text); } catch (e) {}
   try {
-    await ready; const blob = await new Promise((r) => $(cvId).toBlob(r, 'image/png'));
-    const file = new File([blob], 'صدقة-جارية-' + C.name.replace(/\s+/g, '-') + '.png', { type: 'image/png' });
+    await ready; const blob = await new Promise((r) => $(cvId).toBlob(r, 'image/jpeg', 0.92));
+    const file = new File([blob], 'صدقة-جارية-' + C.name.replace(/\s+/g, '-') + '.jpg', { type: 'image/jpeg' });
     if (navigator.canShare && navigator.canShare({ files: [file] })) { await navigator.share({ files: [file], text }); toast('النص منسوخ أيضًا؛ الصقه إن لم يظهر'); return; }
   } catch (e) { if (e && e.name === 'AbortError') return; }
   window.open(shareLink(text), '_blank');
@@ -383,7 +383,7 @@ function paintCard(cv, story) {
   }
 }
 function drawQr(cv) {
-  const x = cv.getContext('2d'), W = cv.width, H = cv.height, L = lines();
+  const x = cv.getContext('2d'), W = cv.width / 2, H = cv.height / 2, L = lines(); x.setTransform(2, 0, 0, 2, 0, 0); // دقة A4 للطباعة (٣٠٠ نقطة)
   x.fillStyle = '#fff'; x.fillRect(0, 0, W, H);
   x.strokeStyle = '#C8A24A'; x.lineWidth = 6; round(x, 50, 50, W - 100, H - 100, 40); x.stroke();
   if (IMG.logo) { const lw = 520, lh = IMG.logo.height * lw / IMG.logo.width; x.drawImage(IMG.logo, W / 2 - lw / 2, 120, lw, lh); }
@@ -399,7 +399,7 @@ function drawQr(cv) {
 }
 function drawCert() {
   ready.then(() => {
-    const cv = $('cvCert'), x = cv.getContext('2d'), W = cv.width, H = cv.height, L = lines();
+    const cv = $('cvCert'), x = cv.getContext('2d'), W = cv.width / 2, H = cv.height / 2, L = lines(); x.setTransform(2, 0, 0, 2, 0, 0);
     x.fillStyle = '#fbf8f0'; x.fillRect(0, 0, W, H);
     x.strokeStyle = '#C8A24A'; x.lineWidth = 8; x.strokeRect(40, 40, W - 80, H - 80); x.lineWidth = 2; x.strokeRect(62, 62, W - 124, H - 124);
     if (IMG.logo) { const lh = 150, lw = IMG.logo.width * lh / IMG.logo.height; x.drawImage(IMG.logo, W / 2 - lw / 2, 95, lw, lh); }
