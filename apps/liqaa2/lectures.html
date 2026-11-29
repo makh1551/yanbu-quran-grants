@@ -30,7 +30,7 @@
   try {
     const j = await api("/api/lectures"); $("#ch").href = j.channel || "#";
     $("#up").innerHTML = j.upcoming.length ? j.upcoming.map((l) => `<a href="/l/${l.date}" class="card bg-base-100 shadow-sm hover:shadow-md transition-shadow block"><div class="card-body p-4 flex-row gap-4 items-center">
-      <div class="text-center w-16 shrink-0 bg-primary text-primary-content rounded-xl py-2"><div class="text-2xl font-extrabold leading-none">${l.hd}</div><div class="text-[11px] mt-1">${esc(l.hMonth.split(" ")[0])}</div></div>
+      <div class="text-center w-16 shrink-0 bg-primary text-primary-content rounded-xl py-2"><div class="text-2xl font-extrabold leading-none">${l.hd}</div><div class="text-[11px] mt-1">${esc(l.hMonth.replace(/\s*\d+هـ$/, ""))}</div></div>
       <div class="min-w-0"><div class="text-xs text-base-content/70">${esc(l.when)}</div><h3 class="font-extrabold text-lg leading-snug">«${esc(l.title)}»</h3><div class="text-sm">الداعية: أ. ${esc(l.name)}</div></div>
       <i class="ti ti-chevron-left text-2xl text-base-content/40 ms-auto"></i></div></a>`).join("") : '<div class="alert">لا توجد محاضرات معتمدة قادمة حالياً. تابعي قناة الجمعية ليصلكِ الإعلان.</div>';
     $("#past").innerHTML = j.past.length ? j.past.map((l) => `<div class="bg-base-100 rounded-xl px-4 py-3 text-sm flex justify-between gap-2"><span>«${esc(l.title)}» — أ. ${esc(l.name)}</span><span class="text-base-content/60 whitespace-nowrap">${esc(l.hText)}</span></div>`).join("") : '<p class="text-sm text-base-content/60">لا توجد بعد.</p>';

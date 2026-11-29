@@ -102,7 +102,7 @@ function render() {
   $("#weeks").innerHTML = g.map((x) => `<div><h3 class="text-sm font-extrabold text-primary mb-2">${esc(x.l)}</h3><div class="grid gap-2">${x.i.map((w) => {
     const s = ST[w.status]; const free = w.status === "free";
     return `<div class="card bg-base-100 ${free ? "shadow-sm" : "opacity-70"}"><div class="card-body p-3 sm:p-4 flex-row items-center gap-3">
-      <div class="text-center w-14 shrink-0"><div class="text-2xl font-extrabold text-primary leading-none">${w.hd}</div><div class="text-[11px] text-base-content/70">${esc(w.hMonth.split(" ")[0])}</div></div>
+      <div class="text-center w-14 shrink-0"><div class="text-2xl font-extrabold text-primary leading-none">${w.hd}</div><div class="text-[11px] text-base-content/70">${esc(w.hMonth.replace(/\s*\d+هـ$/, ""))}</div></div>
       <div class="flex-1 min-w-0"><div class="text-xs text-base-content/70">الأربعاء ${esc(w.gText)} · الأسبوع ${esc(w.week)}</div><div class="text-sm font-bold truncate">${esc(w.axis)}</div>
         ${w.lecture && w.lecture.title ? `<div class="text-sm mt-1"><i class="ti ti-book"></i> ${esc(w.lecture.title)}</div>` : ""}
         ${w.tueOpen ? `<span class="badge badge-outline badge-success mt-1">يمكن اختيار الثلاثاء أيضاً</span>` : ""}</div>
