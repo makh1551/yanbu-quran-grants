@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>أثر المبادرة — صدقة لعزيز عليك</title>
+<meta name="description" content="أثر مبادرة «صدقة لعزيز عليك» لدى الجمعية الخيرية لتحفيظ القرآن الكريم بمحافظة ينبع: أرقام حية من مشاريع الصدقة الجارية.">
+<meta property="og:title" content="أثر مبادرة «صدقة لعزيز عليك»">
+<meta property="og:image" content="https://sadaqa.yanbuquran.app/talab.jpg">
+<meta name="theme-color" content="#142f47">
+<link rel="icon" href="/logo.png">
+<link href="https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&family=IBM+Plex+Sans+Arabic:wght@400;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/style.css">
+<style>
+  body { background: var(--sand); }
+  .hd { background: var(--navy-deep); color: #fff; text-align: center; padding: 40px 20px 70px; }
+  .hd h1 { margin: 0; font-size: clamp(28px, 7vw, 42px); }
+  .hd p { font-family: Amiri, serif; color: var(--gold-soft); font-size: 21px; margin: 8px 0 0; }
+  .wrap2 { max-width: 760px; margin: -44px auto 0; padding: 0 16px 60px; }
+  .card { background: #fff; border-radius: 20px; padding: 20px 18px; box-shadow: 0 6px 24px #142f4712; margin-bottom: 14px; }
+  .big { text-align: center; } .big b { display: block; font-size: clamp(34px, 9vw, 48px); color: var(--navy); } .big span { color: #5b6b75; }
+  .g { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin-top: 14px; }
+  .g div { background: #f4f7f9; border-radius: 14px; padding: 12px 6px; text-align: center; } .g b { display: block; font-size: 24px; color: var(--navy); } .g span { font-size: 13px; color: #5b6b75; }
+  .p { display: grid; gap: 10px; } .p div { display: flex; justify-content: space-between; gap: 10px; border-bottom: 1px solid #eef3f5; padding-bottom: 8px; }
+  .p b { color: var(--navy); } .p span { color: #5b6b75; white-space: nowrap; }
+  h2 { font-size: 18px; color: var(--navy); margin: 0 0 12px; }
+  .names div { padding: 8px 0; border-bottom: 1px solid #eef3f5; } .names small { display: block; color: #6b7c86; }
+  .cta { text-align: center; }
+  .note { text-align: center; font-size: 13px; color: #6b7c86; }
+</style>
+</head>
+<body>
+<header class="top"><div class="wrap" style="justify-content:center"><a href="/"><img src="/logo.png" alt="شعار الجمعية"></a></div></header>
+<section class="hd"><h1>أثر «صدقة لعزيز عليك»</h1><p>صدقاتٌ جارية.. وأثرٌ يتجدّد مع القرآن</p></section>
+<div class="wrap2">
+  <div class="card big"><b id="sum">…</b><span>ريال تبرّع بها المحسنون صدقةً عن أعزّائهم</span>
+    <div class="g"><div><b id="n">…</b><span>مشروع صدقة جارية</span></div><div><b id="d">…</b><span>مشروع اكتمل</span></div><div><b id="h">…</b><span>حلقة بلغت كفالتها</span></div></div>
+  </div>
+  <div class="card"><h2>حسب المشروع</h2><div class="p" id="by"></div></div>
+  <div class="card" id="nmBox" hidden><h2>مشاريع اكتملت بإذن أسرها</h2><div class="names" id="nm"></div></div>
+  <div class="card cta"><h2>اجعل لعزيزك أثرًا لا ينقطع</h2><p style="color:#5b6b75;margin:0 0 14px">قدّم طلبك في دقيقة، وتفتح الجمعية مشروعًا باسمه.</p><a class="btn" href="/talab">قدّم طلبك الآن</a></div>
+  <p class="note">الأرقام من متجر الجمعية وتتحدّث تلقائيًا.</p>
+</div>
+<script src="/app.js"></script>
+<script>
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (m) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m]));
+fetch('/api/impact').then((r) => r.json()).then((j) => {
+  const by = j.by || {};
+  $('sum').textContent = ar(j.sum || 0); $('n').textContent = ar(j.projects || 0); $('d').textContent = ar(j.closed || 0);
+  $('h').textContent = ar((by.halaqa && by.halaqa.full) || 0);
+  const units = { halaqa: ['حلقة سنويًا', 7000], mushaf: ['مصحف', 30], waqf: ['سهم وقف', 100] };
+  $('by').innerHTML = Object.entries(PROJECTS).filter(([k]) => units[k]).map(([k, p]) => { const b = by[k] || { n: 0, sum: 0 }; return '<div><b>' + esc(p.name) + '</b><span>' + ar(b.n) + ' مشروع · ' + ar(b.sum) + ' ريال ≈ ' + ar(Math.floor(b.sum / units[k][1])) + ' ' + units[k][0] + '</span></div>'; }).join('');
+  if ((j.names || []).length) { $('nmBox').hidden = false; $('nm').innerHTML = j.names.map((c) => '<div><b>' + esc(c.name + (c.suffix ? ' ' + c.suffix : '')) + '</b><small>' + esc(c.project) + (c.result ? ' — ' + esc(c.result) : '') + '</small></div>').join(''); }
+}).catch(() => {});
+</script>
+</body>
+</html>

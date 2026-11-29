@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>التقرير الشهري — صدقة لعزيز عليك</title>
+<link rel="icon" href="/logo.png">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+  :root { --navy: #142f47; --green: #2f7d3a; --gold: #C8A24A; --line: #dfe7ec; }
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: 'IBM Plex Sans Arabic', Tahoma, sans-serif; color: #24323b; background: #eef2f5; }
+  .bar { display: flex; gap: 8px; align-items: center; justify-content: center; padding: 12px; flex-wrap: wrap; }
+  .bar select, .bar button { font: inherit; font-size: 15px; padding: 8px 14px; border-radius: 999px; border: 1.5px solid var(--line); background: #fff; }
+  .bar button { background: var(--green); color: #fff; border-color: var(--green); font-weight: 700; cursor: pointer; }
+  .page { width: 210mm; min-height: 297mm; margin: 0 auto 20px; background: #fff; padding: 16mm 15mm; }
+  header { display: flex; justify-content: space-between; align-items: center; border-bottom: 3px solid var(--gold); padding-bottom: 10px; margin-bottom: 14px; }
+  header img { height: 58px; }
+  h1 { font-size: 22px; color: var(--navy); margin: 0; }
+  h1 small { display: block; font-size: 13px; color: #6b7c86; font-weight: 400; margin-top: 2px; }
+  h2 { font-size: 16px; color: var(--navy); margin: 18px 0 8px; border-inline-start: 4px solid var(--green); padding-inline-start: 8px; }
+  .k { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+  .k div { background: #f4f7f9; border-radius: 10px; padding: 10px; text-align: center; }
+  .k b { display: block; font-size: 20px; color: var(--navy); }
+  .k span { font-size: 12px; color: #5b6b75; }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  th, td { border-bottom: 1px solid var(--line); padding: 6px 4px; text-align: right; }
+  th { background: #f4f7f9; color: var(--navy); }
+  .bar2 { height: 6px; background: #e9eef1; border-radius: 6px; overflow: hidden; } .bar2 i { display: block; height: 100%; background: var(--green); }
+  .note { font-size: 12px; color: #6b7c86; margin-top: 14px; }
+  .msg { text-align: center; padding: 40px; }
+  @media print { body { background: #fff; } .bar { display: none; } .page { margin: 0; width: auto; min-height: 0; padding: 0; } @page { size: A4; margin: 14mm; } }
+</style>
+</head>
+<body>
+<div class="bar"><label>الشهر: <select id="m"></select></label><button type="button" onclick="window.print()">طباعة / حفظ PDF</button></div>
+<div class="page" id="pg"><div class="msg">جارٍ التحميل…</div></div>
+<script src="/app.js"></script>
+<script>
+let tok = ''; try { tok = localStorage.getItem('admTok') || sessionStorage.getItem('adm') || ''; } catch (e) {}
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (m) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m]));
+const KSA = (t) => t ? new Date(new Date(t).getTime() + 3 * 36e5).toISOString().slice(0, 7) : '';
+const now = new Date(Date.now() + 3 * 36e5), months = [];
+for (let i = 0; i < 12; i++) { const d = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() - i, 1)); months.push(d.toISOString().slice(0, 7)); }
+$('m').innerHTML = months.map((m, i) => '<option value="' + m + '"' + (i === 1 ? ' selected' : '') + '>' + m + '</option>').join('');
+const NAMES = { halaqa: 'كفالة حلقة قرآنية', mushaf: 'ورِّث مصحفًا', waqf: 'أسهم في وقف الأم' };
+let ITEMS = [];
+function draw() {
+  const M = $('m').value, items = ITEMS.filter((c) => !c.test);
+  const sum = (c) => Math.max(c.total || 0, c.live || 0);
+  const newM = items.filter((c) => KSA(c.created) === M), launched = items.filter((c) => KSA(c.started) === M), closedM = items.filter((c) => c.status === 'closed' && KSA(c.closedAt) === M);
+  const act = items.filter((c) => c.status === 'active'), done = items.filter((c) => c.status === 'closed');
+  const tot = [...act, ...done].reduce((s, c) => s + sum(c), 0);
+  const byP = Object.keys(NAMES).map((k) => { const cs = [...act, ...done].filter((c) => c.project === k), t = cs.reduce((s, c) => s + sum(c), 0), g = cs.reduce((s, c) => s + (c.goal || 0), 0); return [NAMES[k], cs.length, t, g]; });
+  const row = (c) => { const g = c.goal || 0, s = sum(c), p = g ? Math.min(100, Math.round(s / g * 100)) : 0; return '<tr><td>' + esc(c.name + (c.suffix ? ' ' + c.suffix : '')) + '</td><td>' + esc(NAMES[c.project] || c.project) + '</td><td>' + ar(s) + ' / ' + ar(g) + '</td><td style="width:22%"><div class="bar2"><i style="width:' + p + '%"></i></div></td><td>' + ar(p) + '٪</td></tr>'; };
+  $('pg').innerHTML =
+    '<header><div><h1>التقرير الشهري — مبادرة «صدقة لعزيز عليك»<small>الجمعية الخيرية لتحفيظ القرآن الكريم بمحافظة ينبع · شهر ' + M + '</small></h1></div><img src="/logo.png" alt=""></header>' +
+    '<h2>أرقام الشهر</h2><div class="k"><div><b>' + ar(newM.length) + '</b><span>طلبات جديدة</span></div><div><b>' + ar(launched.length) + '</b><span>مشاريع أُطلقت</span></div><div><b>' + ar(closedM.length) + '</b><span>مشاريع أُغلقت</span></div><div><b>' + ar(closedM.reduce((s, c) => s + sum(c), 0)) + '</b><span>ريال حصيلة المُغلقة</span></div></div>' +
+    '<h2>الإجمالي حتى تاريخه</h2><div class="k"><div><b>' + ar(act.length + done.length) + '</b><span>مشروعًا</span></div><div><b>' + ar(act.length) + '</b><span>جارٍ</span></div><div><b>' + ar(done.length) + '</b><span>مكتمل</span></div><div><b>' + ar(tot) + '</b><span>ريال مجموع التبرعات</span></div></div>' +
+    '<h2>حسب المشروع</h2><table><tr><th>المشروع</th><th>العدد</th><th>المحصّل</th><th>المستهدف</th></tr>' + byP.map(([n, k, t, g]) => '<tr><td>' + n + '</td><td>' + ar(k) + '</td><td>' + ar(t) + '</td><td>' + ar(g) + '</td></tr>').join('') + '</table>' +
+    (closedM.length ? '<h2>مشاريع أُغلقت في الشهر</h2><table><tr><th>العزيز</th><th>المشروع</th><th>الحصيلة</th><th colspan="2">نتيجة التخصيص</th></tr>' + closedM.map((c) => '<tr><td>' + esc(c.name + (c.suffix ? ' ' + c.suffix : '')) + '</td><td>' + esc(NAMES[c.project] || '') + '</td><td>' + ar(sum(c)) + '</td><td colspan="2">' + esc(c.result || '—') + '</td></tr>').join('') + '</table>' : '') +
+    '<h2>المشاريع الجارية</h2><table><tr><th>العزيز</th><th>المشروع</th><th>المحصّل / المستهدف</th><th colspan="2">النسبة</th></tr>' + (act.map(row).join('') || '<tr><td colspan="5">لا توجد</td></tr>') + '</table>' +
+    '<p class="note">المبالغ من متجر الجمعية لحظة إعداد التقرير. أُعدّ آليًا من لوحة «صدقة لعزيز عليك» في ' + new Date().toLocaleDateString('ar-SA-u-ca-islamic-umalqura') + '.</p>';
+}
+$('m').onchange = draw;
+fetch('/api/admin/list', { headers: { 'x-admin-code': tok } }).then((r) => r.json().then((j) => {
+  if (!r.ok) { $('pg').innerHTML = '<div class="msg">ادخل اللوحة أولًا ثم افتح التقرير.<br><br><a href="/admin">اللوحة</a></div>'; return; }
+  ITEMS = j.items || []; draw();
+}));
+</script>
+</body>
+</html>

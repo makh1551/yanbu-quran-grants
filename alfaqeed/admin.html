@@ -143,6 +143,8 @@
     <div class="acts" style="margin-top:8px"><button class="chip" id="hNow" type="button">افحص الآن</button></div>
     <h4 style="margin:16px 0 6px">أعطال الإرسال</h4>
     <div id="eRows"></div>
+    <div id="tplBox" hidden><h4 style="margin:16px 0 6px">قوالب واتساب الجمعية</h4><div id="tRows"></div>
+    <div class="acts" style="margin-top:8px"><button class="chip" id="tNow" type="button">أنشئ القوالب الناقصة وحدّث حالتها</button><a class="chip" style="text-decoration:none" href="/admin/report" target="_blank" rel="noopener">التقرير الشهري</a></div></div>
     <div id="bakBox" hidden><h4 style="margin:16px 0 6px">النسخ الاحتياطية (يومية، ٣٠ يومًا)</h4><div id="bRows"></div>
     <div class="acts" style="margin-top:8px"><button class="chip" id="bNow" type="button">نسخة الآن</button></div></div>
   </details>
@@ -362,12 +364,16 @@ async function loadOps() {
     $('hRows').innerHTML = h ? h.items.map((x) => '<div class="urow"><span>' + (x.ok ? '✅' : '⚠️') + ' <b>' + esc(x.name) + '</b></span><span class="hint">' + esc(x.note) + '</span></div>').join('') : '<p class="hint">لم يُفحص بعد؛ اضغط «افحص الآن».</p>';
     $('eRows').innerHTML = errs.length ? errs.map((e) => '<div class="urow" data-e="' + esc(e.id) + '"><span><b>' + esc(e.label || e.kind) + '</b><br><span class="hint" dir="ltr">' + esc((e.t || '').slice(0, 16).replace('T', ' ')) + '</span></span><span><button class="chip hot eRetry" type="button">أعد الإرسال</button> <button class="chip eDel" type="button">تجاهل</button></span></div>').join('') : '<p class="hint">لا أعطال.</p>';
     if (ME.role === 'admin') {
+      $('tplBox').hidden = false;
+      const tp = await api('tpls'); const TN = { sq_received: 'استلام الطلب', sq_launched: 'إطلاق المشروع', sq_reminder: 'التذكيرات', sq_closed: 'شكر الإغلاق', sq_team: 'تنبيهات الفريق', sq_login: 'رمز الدخول' };
+      $('tRows').innerHTML = Object.entries(TN).map(([k, l]) => { const v = (tp.have || {})[k] || 'لم يُنشأ'; return '<div class="urow"><span>' + (/^APPROVED/.test(v) ? '✅' : /REJECT|ERROR/.test(v) ? '⚠️' : '⏳') + ' <b>' + l + '</b> <span class="hint" dir="ltr">' + esc(k) + '</span></span><span class="hint">' + esc(/^APPROVED/.test(v) ? 'معتمد' : /^PENDING/.test(v) ? 'بانتظار Meta (يُستعمل القالب العام حتى الاعتماد)' : v) + '</span></div>'; }).join('');
       $('bakBox').hidden = false;
       const b = await api('backups');
       $('bRows').innerHTML = (b.list || []).map((x) => '<div class="urow" data-d="' + esc(x.d) + '"><span><b dir="ltr">' + esc(x.d) + '</b> · ' + ar(x.n || 0) + ' طلب</span><span><button class="chip bGet" type="button">تنزيل</button> <button class="chip bRes" type="button">استعادة</button></span></div>').join('') || '<p class="hint">لا نسخ بعد.</p>';
     }
   } catch (x) {}
 }
+$('tNow').addEventListener('click', async () => { try { await api('tpls', {}); await loadOps(); flash('أُرسلت القوالب الناقصة لاعتماد Meta.'); } catch (x) { flash(x.message); } });
 $('hNow').addEventListener('click', async () => { try { await api('health_now', {}); await loadOps(); flash('اكتمل الفحص.'); } catch (x) { flash(x.message); } });
 $('bNow').addEventListener('click', async () => { try { const r = await api('backup_now', {}); await loadOps(); flash('حُفظت نسخة: ' + ar(r.n) + ' طلب.'); } catch (x) { flash(x.message); } });
 $('eRows').addEventListener('click', async (e) => {
@@ -386,10 +392,10 @@ let USERS_LOADED = false;
 async function loadUsers(j) {
   USERS_LOADED = true;
   j = j || await api('users');
-  $('uRows').innerHTML = (j.users || []).map((u) => '<div class="urow" data-u="' + esc(u.id) + '"><span><b>' + esc(u.name) + '</b> · ' + esc((j.roles || {})[u.role] || u.role) + (u.phone ? ' · <span dir="ltr">' + esc(u.phone) + '</span>' : '') + '</span><span>الرمز: <code dir="ltr">' + esc(u.code) + '</code> <a class="chip" style="text-decoration:none" target="_blank" rel="noopener" href="' + esc(waLink('السلام عليكم ' + u.name + '،\nأُضفت إلى لوحة «صدقة لعزيز عليك» بدور: ' + ((j.roles || {})[u.role] || '') + '.\nادخل من الرابط برقم جوالك، ويصلك رمز الدخول على واتساب:\nhttps://sadaqa.yanbuquran.app/admin', u.phone ? '966' + u.phone.slice(1) : '')) + '">أرسل له رابط الدخول</a> <button class="chip udel" type="button">حذف</button></span></div>').join('') || '<p class="hint">لا يوجد مستخدمون بعد.</p>';
+  $('uRows').innerHTML = (j.users || []).map((u) => '<div class="urow" data-u="' + esc(u.id) + '"><span><b>' + esc(u.name) + '</b> · ' + esc((j.roles || {})[u.role] || u.role) + (u.phone ? ' · <span dir="ltr">' + esc(u.phone) + '</span>' : '') + '</span><span>الرمز: <code dir="ltr">' + esc(u.code) + '</code> <button class="chip uInv" type="button">أرسل له رابط الدخول (رقم الجمعية)</button> <button class="chip udel" type="button">حذف</button></span></div>').join('') || '<p class="hint">لا يوجد مستخدمون بعد.</p>';
 }
 $('uAdd').addEventListener('click', async () => { try { await loadUsers(await api('user_save', { name: $('uName').value.trim(), role: $('uRole').value, phone: $('uPhone').value.trim() })); $('uName').value = ''; $('uPhone').value = ''; flash('أُضيف المستخدم وأُنشئ رمزه.'); } catch (x) { flash(x.message); } });
-$('uRows').addEventListener('click', async (e) => { if (!e.target.classList.contains('udel')) return; if (!e.target.dataset.sure) { e.target.dataset.sure = 1; e.target.textContent = 'تأكيد'; return; } try { await loadUsers(await api('user_del', { id: e.target.closest('.urow').dataset.u })); } catch (x) { flash(x.message); } });
+$('uRows').addEventListener('click', async (e) => { if (e.target.classList.contains('uInv')) { try { await api('invite', { id: e.target.closest('.urow').dataset.u }); flash('أُرسلت الدعوة من رقم الجمعية.'); } catch (x) { flash(x.message); } return; } if (!e.target.classList.contains('udel')) return; if (!e.target.dataset.sure) { e.target.dataset.sure = 1; e.target.textContent = 'تأكيد'; return; } try { await loadUsers(await api('user_del', { id: e.target.closest('.urow').dataset.u })); } catch (x) { flash(x.message); } });
 $('logout').addEventListener('click', (e) => { e.preventDefault(); try { localStorage.removeItem('admTok'); } catch (x) {} sessionStorage.removeItem('adm'); location.reload(); });
 $('dueRows').addEventListener('click', async (e) => {
   const row = e.target.closest('.row'); if (!row) return;
