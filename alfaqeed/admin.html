@@ -56,7 +56,16 @@
   .urow { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 8px; padding: 8px 0; border-bottom: 1px solid #eef3f5; font-size: 14.5px; }
   .users input, .users select { width: 100%; font: inherit; font-size: 15px; padding: 9px 11px; border: 1.5px solid #d5e1e6; border-radius: 10px; }
   .users .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; } .users .full { grid-column: 1 / -1; } .users label { display:block; font-size:13px; color:#5b6b75; margin-bottom:4px; }
-  .proj { display: flex; overflow-x: auto; gap: 8px; scrollbar-width: none; }
+  #panel .tabs .chip, #panel .tabs a { flex: none; white-space: nowrap; }
+  #panel h2 { font-size: 22px; margin-bottom: 10px; }
+  #panel > .wrap > .sec-lead { font-size: 13px; white-space: nowrap; overflow-x: auto; scrollbar-width: none; }
+  .kpis { display: grid !important; grid-template-columns: repeat(4, minmax(0, 1fr)) !important; gap: 6px !important; margin-bottom: 12px; }
+  .kpis .stat { padding: 8px 4px !important; text-align: center; min-width: 0; }
+  .kpis .stat b { font-size: 20px !important; }
+  .kpis .stat span { display: block; font-size: 11px !important; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .reqs { grid-template-columns: minmax(0, 1fr); } .req { min-width: 0; overflow: hidden; } #panel .wrap { min-width: 0; overflow-x: hidden; }
+  .wz { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+  .proj { display: flex; overflow-x: auto; max-width: 100%; gap: 8px; scrollbar-width: none; }
   .proj div { flex: none; min-width: 0; padding: 8px 12px; border-radius: 12px; }
   .proj b { font-size: 15px; } .proj span { font-size: 12.5px; white-space: nowrap; }
   .req .hd { align-items: center; flex-wrap: nowrap; }
@@ -97,13 +106,13 @@
 <section id="panel" hidden><div class="wrap" style="max-width:1280px">
   <h2>لوحة الصدقة الجارية</h2>
   <div class="tabs" style="margin-bottom:14px"><a class="chip" style="text-decoration:none" href="/admin/tasmim" target="_blank" rel="noopener">مولّد الصور</a><a class="chip" style="text-decoration:none" href="/admin/muktamila" target="_blank" rel="noopener">الحلقات المكتملة</a><a class="chip" style="text-decoration:none" href="/admin/halaqat" target="_blank" rel="noopener">لوحة الحلقات</a><a class="chip" style="text-decoration:none" href="/talab" target="_blank" rel="noopener">صفحة الطلب</a></div>
-  <p class="sec-lead" style="margin-bottom:6px">المسار: اعتماد لجنة التنمية (من رابط القروب) ← رابط المتجر والإطلاق ← الإرسال للأسرة ← النشر الرسمي عند ٨٠٪ ← التخصيص والإغلاق.</p>
+  <p class="sec-lead" style="margin-bottom:6px">اعتماد اللجنة ← رابط المتجر ← الأسرة ← النشر الرسمي ٨٠٪ ← الإغلاق</p>
   <p class="hint" style="margin:0 0 14px">الدخول باسم: <b id="who"></b> · <a href="#" id="logout">خروج</a></p>
   <div class="kpis">
-    <div class="stat"><b id="kActive">٠</b><span>مشروع معتمد</span></div>
-    <div class="stat"><b id="kPending">٠</b><span>طلب بانتظار الاعتماد</span></div>
-    <div class="stat"><b id="kTotal">٠</b><span>ريال إجمالي الحصيلة</span></div>
-    <div class="stat"><b id="kAvg">٠</b><span>متوسط المتبرعين للمشروع</span></div>
+    <div class="stat"><b id="kActive">٠</b><span>مشروع جارٍ</span></div>
+    <div class="stat"><b id="kPending">٠</b><span>بانتظار الاعتماد</span></div>
+    <div class="stat"><b id="kTotal">٠</b><span>ريال الحصيلة</span></div>
+    <div class="stat"><b id="kAvg">٠</b><span>متوسط المتبرعين</span></div>
   </div>
   <div class="due" id="due" hidden><h3>تذكيرات الذكرى السنوية</h3><p style="margin:0">مشاريع اقترب مرور عام عليها، ووافق أصحابها على التذكير. أرسل التذكير، ثم جدّد المشروع إن رغب أهله.</p><div id="dueRows"></div></div>
   <div class="proj" id="byProject"></div>
