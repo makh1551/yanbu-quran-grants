@@ -382,6 +382,7 @@ async function family(req, env, id, key, action, ctx) {
   return json({
     id, name: c.name, suffix: c.suffix || '', project: c.project, qty: c.qty || 0, goal: c.goal || 0, requester: c.requester,
     status: c.status, link: c.link || '', total: liveTotal(c, st), donors: c.donors || 0, live: !!(st && st.ok),
+    today: c.dayD === new Date(Date.now() + 3 * 36e5).toISOString().slice(0, 10) ? Math.max(0, liveTotal(c, st) - (c.dayT || 0)) : null, lastIncAt: c.lastIncAt || '',
     created: c.created, started: c.started || '', days, ends, remind: !!c.remind, photo: c.photo || '', result: c.result || '', officialAt: c.officialAt || '', year: c.year || 1,
   });
 }
@@ -768,6 +769,12 @@ async function flowSweep(env) {
       if (c.status === 'active' && c.goal && !c.fullAt && liveTotal(c, live === null ? null : { ok: true, collected: live }) >= c.goal) {
         c.fullAt = new Date().toISOString(); logIt(c, 'النظام', 'اكتمل المستهدف'); dirty = true;
         await groupSend(env, ['✅ *اكتمل مستهدف المشروع*', '━━━━━━━━━━', '*العزيز:* ' + who, '*المشروع:* ' + (PROJECT_NAMES[c.project] || c.project), '*المجموع:* ' + liveTotal(c, { ok: true, collected: live || 0 }) + ' من ' + c.goal + ' ريال', '━━━━━━━━━━', 'خصّص المبلغ وأغلق المشروع:', adm].join('\n'), 'اكتمل — ' + c.name).catch(() => {});
+      }
+      // لقطة أول اليوم (لحساب «زاد اليوم» في صفحة الأسرة) وآخر زيادة
+      if (c.status === 'active' && live !== null) {
+        const tot = liveTotal(c, { ok: true, collected: live }), day = new Date(now + 3 * 36e5).toISOString().slice(0, 10);
+        if (c.dayD !== day) { c.dayD = day; c.dayT = tot; dirty = true; }
+        if (tot > (c.lastT || 0)) { c.lastT = tot; c.lastIncAt = new Date(now).toISOString(); dirty = true; }
       }
       const f = flowOf(c, live, now), w = f.wait;
       if (!quiet && w && w.since) {

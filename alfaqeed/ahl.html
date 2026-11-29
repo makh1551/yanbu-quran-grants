@@ -64,6 +64,19 @@
   .center { text-align: center; padding: 40px 10px; }
   .toast { position: fixed; bottom: 18px; left: 50%; transform: translateX(-50%); background: #142f47; color: #fff; padding: 8px 18px; border-radius: 999px; font-size: 14px; z-index: 9; }
   footer a { color: var(--gold-soft); }
+  .now { border: 2px solid #C8A24A; }
+  .now h2 { font-size: 20px; }
+  .b.big { width: 100%; padding: 15px 18px; font-size: 18px; margin-top: 14px; gap: 10px; }
+  .b.big svg { width: 24px; height: 24px; }
+  .tiny { font-size: 12.5px; color: #6b7c86; text-align: center; margin: 8px 0 0; }
+  .hl80 { background: #fff6dc; color: #8a5a00; border-radius: 12px; padding: 9px 12px; font-size: 14.5px; font-weight: 600; margin-top: 10px; }
+  .today { font-size: 14px; color: #24532c; margin-top: 8px; font-weight: 600; } .today.q { color: #8a5a00; }
+  details.fold { padding: 0; } details.fold > summary { list-style: none; cursor: pointer; padding: 16px 18px; font-weight: 700; color: var(--navy); font-size: 16.5px; display: flex; justify-content: space-between; align-items: center; }
+  details.fold > summary::after { content: '+'; font-size: 22px; color: #8a9aa3; } details.fold[open] > summary::after { content: '−'; }
+  details.fold > summary::-webkit-details-marker { display: none; } details.fold > .in { padding: 0 18px 18px; }
+  .plan { display: grid; gap: 10px; } .plan .d { display: flex; gap: 10px; align-items: center; border: 1px solid #e3ecef; border-radius: 14px; padding: 10px 12px; }
+  .plan .d.ok { background: #f4faf5; border-color: #cfe6d3; } .plan .d input { width: 22px; height: 22px; accent-color: var(--green); flex: none; }
+  .plan .d div { flex: 1; min-width: 0; } .plan .d b { display: block; color: var(--navy); font-size: 15px; } .plan .d small { color: #5b6b75; font-size: 13px; }
 </style>
 </head>
 <body>
@@ -93,33 +106,23 @@
       </div>
       <div class="bar2" role="progressbar" aria-valuemin="0" aria-valuemax="100" id="bar"><i id="fill"></i></div>
       <div class="row2"><span id="cPct"></span><span id="cGoal"></span></div>
-      <p class="muted" id="cNote" style="margin-top:8px"></p>
+      <div class="hl80" id="c80" hidden></div>
+      <p class="today" id="cToday" hidden></p>
+      <div class="impact" id="impact" style="margin-top:12px;font-size:15px"></div>
+      <p class="muted" id="cNote" style="margin-top:8px;font-size:13px"></p>
     </div>
 
-    <div class="box" id="impactBox">
-      <h2>أثركم حتى الآن</h2>
-      <div class="impact" id="impact"></div>
+    <div class="box now" id="nowBox" hidden>
+      <h2 id="nowT"></h2>
+      <p class="muted" id="nowP"></p>
+      <button class="b g big" type="button" id="shareNow"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2Zm5.3 14.2c-.2.6-1.3 1.2-1.8 1.2-.5.1-1 .2-3.3-.7-2.8-1.1-4.6-4-4.7-4.2-.1-.2-1.1-1.5-1.1-2.8 0-1.3.7-2 1-2.3.2-.3.5-.3.7-.3h.5c.2 0 .4 0 .6.5l.9 2.1c.1.2.1.4 0 .6l-.4.6-.4.4c-.1.2-.3.3-.1.6.2.3.8 1.3 1.7 2.1 1.2 1 2.1 1.3 2.4 1.5.3.1.5.1.6-.1l.9-1c.2-.3.4-.2.6-.1l2 .9c.3.2.5.2.5.4.1.1.1.7-.2 1.4Z"/></svg>انشر الآن على واتساب</button>
+      <p class="tiny" id="shareHint">ترسل صورة المشروع والرسالة المعتمدة معًا</p>
     </div>
 
-    <div class="box" id="kit">
-      <h2>حقيبة النشر</h2>
-      <p class="muted" style="margin-bottom:10px">انشروا الرابط عبر قنواتكم بين الأهل والمحبين، وعند بلوغ ٨٠٪ من المستهدف تنشره الجمعية في قنواتها الرسمية. كل ريال يُكتب أجره بإذن الله.</p>
-      <div class="linkbox"><code id="lk"></code><button class="b sm l" type="button" id="copyLk">نسخ</button></div>
-      <div class="bs" style="margin-bottom:16px"><a class="b g" id="openLk" target="_blank" rel="noopener">صفحة التبرع</a><a class="b" id="waLk" target="_blank" rel="noopener">أرسله واتساب</a></div>
-      <div id="texts"></div>
-      <h2 style="margin-top:18px">صور جاهزة باسمه</h2>
-      <div class="cards">
-        <figure><canvas id="cvSq" width="1080" height="1080"></canvas><figcaption>منشور مربع</figcaption><button class="b sm" type="button" data-dl="cvSq">تحميل</button></figure>
-        <figure><canvas id="cvSt" width="1080" height="1920"></canvas><figcaption>حالة واتساب</figcaption><button class="b sm" type="button" data-dl="cvSt">تحميل</button></figure>
-      </div>
-      <h2 style="margin-top:18px">رمز للطباعة</h2>
-      <p class="muted" style="margin-bottom:10px">بطاقة برمز QR تُطبع وتوضع في المجلس؛ يمسحها الحاضر فيفتح صفحة التبرع.</p>
-      <div class="cards"><figure><canvas id="cvQr" width="1240" height="1754"></canvas><button class="b sm" type="button" data-dl="cvQr">تحميل للطباعة</button></figure><div></div></div>
-    </div>
-
-    <div class="box">
-      <h2>مراحل المشروع</h2>
-      <ol class="steps" id="steps"></ol>
+    <div class="box" id="planBox" hidden>
+      <h2>خطة نشر من ٣ أيام</h2>
+      <p class="muted" style="margin-bottom:10px;font-size:13.5px">علّموا كل يوم بعد إرساله.</p>
+      <div class="plan" id="plan"></div>
     </div>
 
     <div class="box res" id="resBox" hidden>
@@ -131,10 +134,32 @@
       <div class="bs" style="margin-top:10px"><button class="b g" type="button" data-dl="cvCert">تحميل الشهادة</button></div>
     </div>
 
-    <div class="box">
-      <h2>تواصل وتذكير</h2>
+    <details class="box fold" id="kit" hidden><summary>حقيبة النشر: نصوص وصور ورمز للطباعة</summary><div class="in">
+      <div class="linkbox"><code id="lk"></code><button class="b sm l" type="button" id="copyLk">نسخ</button><a class="b sm g" id="openLk" target="_blank" rel="noopener">فتح</a></div>
+      <div id="texts"></div>
+      <h2 style="margin-top:14px;font-size:16px">صور جاهزة</h2>
+      <div class="cards">
+        <figure><canvas id="cvSq" width="1080" height="1080"></canvas><figcaption>منشور مربع</figcaption><button class="b sm" type="button" data-share="cvSq">مشاركة</button></figure>
+        <figure><canvas id="cvSt" width="1080" height="1920"></canvas><figcaption>حالة واتساب</figcaption><button class="b sm" type="button" data-share="cvSt">مشاركة</button></figure>
+      </div>
+      <h2 style="margin-top:14px;font-size:16px">رمز للطباعة</h2>
+      <p class="muted" style="margin-bottom:10px;font-size:13.5px">يُطبع ويوضع في المجلس؛ يمسحه الحاضر فيفتح صفحة التبرع.</p>
+      <div class="cards"><figure><canvas id="cvQr" width="1240" height="1754"></canvas><button class="b sm" type="button" data-dl="cvQr">تحميل للطباعة</button></figure><div></div></div>
+    </div></details>
+
+    <details class="box fold" id="thanksBox" hidden><summary>رسالة شكر للمتبرعين</summary><div class="in"><div id="thanks"></div></div></details>
+
+    <details class="box fold"><summary>مراحل المشروع</summary><div class="in"><ol class="steps" id="steps"></ol></div></details>
+
+    <details class="box fold"><summary>تواصل وتذكير</summary><div class="in">
       <label class="tog"><input type="checkbox" id="remind"><span>ذكّروني مرة كل عام بتجديد الصدقة عنه</span></label>
       <div class="bs" style="margin-top:14px"><a class="b g" id="contact" target="_blank" rel="noopener" href="https://wa.me/966553671414">تواصل مع الجمعية</a></div>
+    </div></details>
+
+    <div class="box center" style="padding:22px 18px">
+      <h2 style="margin-bottom:6px">صدقة لعزيز آخر؟</h2>
+      <p class="muted" style="margin-bottom:12px">لوالدٍ أو مريضٍ أو مولودٍ أو حبيبٍ رحل.</p>
+      <a class="b" href="/talab?src=ahl">قدّم طلبًا جديدًا</a>
     </div>
   </div>
 </main>
@@ -190,9 +215,9 @@ function render() {
   $('hState').textContent = ST[ph]; $('hState').className = 'pill st-' + ph;
   $('body').hidden = false;
   $('pendingBox').hidden = ph !== 'pending';
-  ['statBox', 'impactBox', 'kit'].forEach((k) => { $(k).hidden = ph === 'pending'; });
-  $('kit').hidden = ph !== 'active';
-  document.querySelectorAll('.tog span')[0].textContent = 'ذكّروني مرة كل عام بتجديد الصدقة عن' + G;
+  $('statBox').hidden = ph === 'pending';
+  $('kit').hidden = ph !== 'active'; $('planBox').hidden = ph !== 'active';
+  document.querySelector('.tog span').textContent = 'ذكّروني مرة كل عام بتجديد الصدقة عن' + G;
   $('remind').checked = !!C.remind;
 
   // العدّاد
@@ -206,6 +231,12 @@ function render() {
   $('fill').style.width = pct + '%'; $('bar').setAttribute('aria-valuenow', pct);
   $('cPct').textContent = ar(pct) + '٪ من الهدف' + (C.donors ? ' · ' + ar(C.donors) + ' متبرعًا' : '');
   $('cGoal').textContent = 'الهدف ' + ar(goal) + ' ريال';
+  const to80 = Math.ceil(goal * 0.8 - total);
+  $('c80').hidden = !(ph === 'active' && goal && total < goal);
+  $('c80').textContent = to80 > 0 ? 'باقي ' + ar(to80) + ' ريال ليُنشر رسميًا في قنوات الجمعية' : 'باقي ' + ar(goal - total) + ' ريال ليكتمل المستهدف';
+  const since = C.lastIncAt ? Math.floor((Date.now() - new Date(C.lastIncAt)) / 864e5) : null;
+  const td = ph !== 'active' ? '' : C.today > 0 ? '🟢 زاد اليوم ' + ar(C.today) + ' ريال' : total === 0 ? 'لم يصل تبرع بعد، والبداية من قنواتكم.' : since >= 2 ? 'لا جديد منذ ' + ar(since) + ' أيام، شاركوا الرابط مرة أخرى.' : '';
+  $('cToday').hidden = !td; $('cToday').textContent = td; $('cToday').className = 'today' + (C.today > 0 ? '' : ' q');
 
   // الأثر
   let im = '';
@@ -225,17 +256,41 @@ function render() {
       ['حالة واتساب', 'صدقةٌ جارية عن ' + who + '\n' + L[0] + '\nللتبرع:\n' + C.link],
       [KIND[kindOf(C.suffix)].share, 'بدل الورد والهدايا.. شاركونا صدقةً جاريةً عن ' + who + '؛ ' + L[2] + ' لدى جمعية تحفيظ القرآن الكريم بينبع:\n' + C.link],
     ];
-    $('texts').innerHTML = '';
-    T.forEach(([h, t]) => {
-      const d = document.createElement('div'); d.className = 'txt';
-      d.innerHTML = '<h3></h3><p></p><div class="bs"><button class="b sm l" type="button">نسخ</button><a class="b sm g" target="_blank" rel="noopener">واتساب</a></div>';
-      d.querySelector('h3').textContent = h; d.querySelector('p').textContent = t;
-      d.querySelector('button').onclick = () => copy(t); d.querySelector('a').href = shareLink(t);
-      $('texts').append(d);
-    });
-    $('waLk').href = shareLink(T[0][1]);
+    $('texts').innerHTML = ''; T.forEach(([h, t]) => $('texts').append(txtBlock(h, t)));
     $('copyLk').onclick = () => copy(C.link);
+    $('shareNow').onclick = () => shareImg('cvSq', T[0][1]);
     drawAll();
+  }
+
+  // خطوتكم الآن
+  const who0 = C.name + (C.suffix ? ' ' + C.suffix : ''), full = goal && total >= goal;
+  const NOW = ph === 'pending' ? null : ph === 'closed' ? ['اكتمل المشروع بحمد الله', 'بيان الحصيلة والشهادة أدناه. تقبّل الله منكم.', false]
+    : ph === 'ended' ? ['انتهت مدة المشروع', 'نخصّص المبلغ الآن، ويظهر البيان هنا قريبًا.', false]
+    : full ? ['اكتمل المستهدف بحمد الله', 'جزاكم الله خيرًا. أرسلوا رسالة الشكر لمن ساهم.', false]
+    : total >= goal * 0.8 ? ['بلغتم ٨٠٪، والجمعية تنشره رسميًا', 'واصلوا النشر حتى يكتمل المستهدف.', true]
+    : ['خطوتكم الآن: انشروا المشروع', 'أرسلوا صورته والرسالة المعتمدة لقروبات العائلة والأصدقاء. عند بلوغ ٨٠٪ تنشره الجمعية رسميًا.', true];
+  $('nowBox').hidden = !NOW;
+  if (NOW) { $('nowT').textContent = NOW[0]; $('nowP').textContent = NOW[1]; $('shareNow').hidden = $('shareHint').hidden = !NOW[2] || !C.link; }
+  // رسالة الشكر
+  const thx = 'جزاكم الله خيرًا على مساهمتكم في الصدقة الجارية عن ' + who0 + '، وقد بلغ المجموع ' + ar(total) + ' ريال. تقبّل الله منكم، وجعلها في ميزان حسناتكم' + (isDead(C.suffix) ? kTxt('، ولا تنسوه من دعائكم.', C.suffix) : '.');
+  $('thanksBox').hidden = ph === 'pending' || !total; if (full || ph === 'closed') $('thanksBox').open = true;
+  $('thanks').innerHTML = ''; $('thanks').append(txtBlock('', thx));
+  $('contact').href = waLink('السلام عليكم، بخصوص الصدقة الجارية عن ' + who0 + ' (رقم المشروع ' + ID + ').');
+  // خطة الأيام الثلاثة (تُحفظ في الجهاز)
+  if (ph === 'active' && C.link) {
+    const PL = [['اليوم ١: قروبات العائلة', 'الصورة والرسالة المعتمدة', 'cvSq', modelMessage(C.name, C.suffix, C.project, C.link)],
+      ['اليوم ٢: حالة واتساب', 'صورة الحالة برمز التبرع', 'cvSt', 'صدقةٌ جارية عن ' + who0 + '\n' + L[0] + '\nللتبرع:\n' + C.link],
+      ['اليوم ٣: الزملاء والجيران وإمام المسجد', 'رسالة قصيرة مع الرابط', 'cvSq', 'السلام عليكم ورحمة الله\nفتحنا صدقةً جاريةً عن ' + who0 + ': ' + L[2] + '، لدى جمعية تحفيظ القرآن الكريم بينبع.\nرابط التبرع:\n' + C.link + '\nجزاكم الله خيرًا على المشاركة والنشر.']];
+    let done = {}; try { done = JSON.parse(localStorage.getItem('plan:' + ID) || '{}'); } catch (e) {}
+    $('plan').innerHTML = '';
+    PL.forEach(([t, sub, cv, txt], i) => {
+      const d = document.createElement('div'); d.className = 'd' + (done[i] ? ' ok' : '');
+      d.innerHTML = '<input type="checkbox" aria-label="تم"><div><b></b><small></small></div><button class="b sm g" type="button">أرسل</button>';
+      d.querySelector('b').textContent = t; d.querySelector('small').textContent = sub; const ck = d.querySelector('input'); ck.checked = !!done[i];
+      ck.onchange = () => { done[i] = ck.checked; d.classList.toggle('ok', ck.checked); try { localStorage.setItem('plan:' + ID, JSON.stringify(done)); } catch (e) {} };
+      d.querySelector('button').onclick = async () => { await shareImg(cv, txt); if (!ck.checked) { ck.checked = true; ck.onchange(); } };
+      $('plan').append(d);
+    });
   }
 
   // المراحل
@@ -271,6 +326,23 @@ function render() {
   }
 }
 
+function txtBlock(h, t) {
+  const d = document.createElement('div'); d.className = 'txt';
+  d.innerHTML = (h ? '<h3></h3>' : '') + '<p></p><div class="bs"><button class="b sm l" type="button">نسخ</button><a class="b sm g" target="_blank" rel="noopener">واتساب</a></div>';
+  if (h) d.querySelector('h3').textContent = h; d.querySelector('p').textContent = t;
+  d.querySelector('button').onclick = () => copy(t); d.querySelector('a').href = shareLink(t);
+  return d;
+}
+// مشاركة احترافية: الصورة والنص معًا من قائمة المشاركة في الجوال، وإلا واتساب بالنص
+async function shareImg(cvId, text) {
+  try { await navigator.clipboard.writeText(text); } catch (e) {}
+  try {
+    await ready; const blob = await new Promise((r) => $(cvId).toBlob(r, 'image/png'));
+    const file = new File([blob], 'صدقة-جارية-' + C.name.replace(/\s+/g, '-') + '.png', { type: 'image/png' });
+    if (navigator.canShare && navigator.canShare({ files: [file] })) { await navigator.share({ files: [file], text }); toast('النص منسوخ أيضًا؛ الصقه إن لم يظهر'); return; }
+  } catch (e) { if (e && e.name === 'AbortError') return; }
+  window.open(shareLink(text), '_blank');
+}
 // ---------- الرسم ----------
 const IMG = {};
 const getImg = (k, src) => new Promise((ok) => { const i = new Image(); i.onload = () => { IMG[k] = i; ok(); }; i.onerror = ok; i.src = src; });
@@ -347,6 +419,7 @@ function drawCert() {
 function drawAll() { ready.then(() => { paintCard($('cvSq'), false); paintCard($('cvSt'), true); drawQr($('cvQr')); }); }
 
 document.addEventListener('click', (e) => {
+  const sh = e.target.closest('[data-share]'); if (sh) { shareImg(sh.dataset.share, modelMessage(C.name, C.suffix, C.project, C.link)); return; }
   const b = e.target.closest('[data-dl]'); if (!b) return;
   const cv = $(b.dataset.dl), names = { cvSq: 'منشور', cvSt: 'حالة', cvQr: 'رمز-للطباعة', cvCert: 'شهادة' };
   const a = document.createElement('a'); a.download = names[b.dataset.dl] + '-' + C.name.replace(/\s+/g, '-') + '.png'; a.href = cv.toDataURL('image/png'); a.click();
