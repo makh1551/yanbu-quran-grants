@@ -641,6 +641,23 @@ async function admin(req, env, action, ip, ctx) {
     }
     return json({ ok: true });
   }
+  // رسائل مقدّم الطلب من اللوحة: من رقم الجمعية الرسمي فقط (وعند تعذّره رسالة نصية)
+  if (action === 'send_req') {
+    if (c.test) return json({ error: 'طلب تجربة: لا يُرسل له.' }, 400);
+    const who = c.name + (c.suffix ? ' ' + c.suffix : ''), ahl = OFFICIAL_SITE + '/ahl/' + c.id + '/' + c.key;
+    const sum = liveTotal(c, await storeLive(c.link)), goal = c.goal || 0, pct = goal ? Math.round(sum / goal * 100) : 0;
+    const left = c.started ? Math.max(0, Math.ceil((new Date(c.started).getTime() + DAYS(c.project) * 864e5 - Date.now()) / 864e5)) : 0;
+    let ok = false, note = '';
+    if (b.k === 'fam') { if (!c.link) return json({ error: 'لا رابط متجر بعد.' }, 400); ok = await approvedRequester(env, c).catch(() => false); note = 'أُرسلت صفحة الأسرة ورابط التبرع لمقدّم الطلب (رقم الجمعية)'; if (ok) c.familySentAt = new Date().toISOString(); }
+    else if (b.k === 'mid') { ok = await requesterMsg(env, c, 'مضى نصف مدة المشروع، وبلغ المجموع ' + sum + ' ريال من ' + goal + ' (' + pct + '٪). نشر الرابط عبر قنواتكم يقرّبه من هدفه، وعند ٨٠٪ تنشره الجمعية رسميًا.', c.link); note = 'أُرسل تذكير منتصف المدة (رقم الجمعية)'; }
+    else if (b.k === 'near') { ok = await requesterMsg(env, c, 'بقيت ' + left + ' أيام على ختام المشروع، وبلغ المجموع ' + sum + ' ريال' + (goal ? ' من ' + goal : '') + '. شاركوا الرابط مرة أخيرة مع الأهل والمحبين.', c.link); note = 'أُرسل تذكير الأيام الأخيرة (رقم الجمعية)'; }
+    else if (b.k === 'anniv') { ok = await requesterMsg(env, c, 'يقترب مرور عام على الصدقة الجارية عن ' + who + '، وبلغت حصيلتها ' + sum + ' ريال، تقبّل الله منكم. إن رغبتم في تجديدها لعام جديد فتواصلوا معنا.', ahl); note = 'أُرسل تذكير الذكرى السنوية (رقم الجمعية)'; if (ok) c.reminded = new Date().toISOString(); }
+    else return json({ error: 'نوع غير معروف.' }, 400);
+    if (!ok) return json({ error: 'تعذّر الإرسال من رقم الجمعية والرسائل النصية؛ راجع قسم الأعطال.' }, 502);
+    logIt(c, me.name, note); c.updated = new Date().toISOString();
+    await env.CAMPAIGNS.put(key, JSON.stringify(c));
+    return json({ ok: true });
+  }
   // الذكرى السنوية: تسجيل التذكير، أو تجديد الحملة لعام جديد
   if (action === 'reminded' || action === 'renew') {
     if (!can(me, 'renew')) return json({ error: 'ليست من صلاحياتك.' }, 403);
