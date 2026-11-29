@@ -56,7 +56,22 @@
   .urow { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 8px; padding: 8px 0; border-bottom: 1px solid #eef3f5; font-size: 14.5px; }
   .users input, .users select { width: 100%; font: inherit; font-size: 15px; padding: 9px 11px; border: 1.5px solid #d5e1e6; border-radius: 10px; }
   .users .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; } .users .full { grid-column: 1 / -1; } .users label { display:block; font-size:13px; color:#5b6b75; margin-bottom:4px; }
-  @media (max-width: 560px) { .wz { grid-template-columns: repeat(5, minmax(0, 1fr)); } .wz li { font-size: 10.5px; padding: 5px 3px; } .wz li small { display: none; } }
+  .proj { display: flex; overflow-x: auto; gap: 8px; scrollbar-width: none; }
+  .proj div { flex: none; min-width: 0; padding: 8px 12px; border-radius: 12px; }
+  .proj b { font-size: 15px; } .proj span { font-size: 12.5px; white-space: nowrap; }
+  .req .hd { align-items: center; flex-wrap: nowrap; }
+  .req .hd > div:first-child { min-width: 0; flex: 1; }
+  .req .hd h3 { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-size: 17px; }
+  .req .hd small { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .req .hd > div:last-child { flex: none; display: flex; flex-direction: column; align-items: flex-end; gap: 3px; }
+  .req .hd .badge { font-size: 12px; padding: 3px 9px; }
+  .wz li, .wz li b { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .next { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-size: 13.5px; }
+  .req .alert { font-size: 13.5px; }
+  .req .meta span { font-size: 13px; }
+  .req .acts { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; padding-bottom: 2px; }
+  .req .acts .chip { flex: none; }
+  @media (max-width: 560px) { .wz { grid-template-columns: repeat(5, minmax(0, 1fr)); } .wz li { font-size: 10.5px; padding: 5px 3px; } .wz li small { display: none; } .req .meta { grid-template-columns: 1fr 1fr; } }
 </style>
 </head>
 <body>
@@ -180,11 +195,11 @@ function draw() {
     const hrs = (t) => t ? (Date.now() - new Date(t).getTime()) / 36e5 : 0;
     // المعالج: الخطوات ومن المسؤول عن التالية
     const W = [
-      ['اعتماد اللجنة', !!c.verifiedAt || c.status !== 'pending', c.verifiedBy ? 'اعتمده ' + c.verifiedBy : ''],
-      ['رابط المتجر والإطلاق', !!c.link && c.status !== 'pending', c.link ? '#' + ((c.link.match(/\/p\/(\d+)/) || [])[1] || '') : ''],
-      ['إرسال للأسرة', !!c.familySentAt, ''],
-      ['النشر الرسمي', !!c.officialAt || ph === 'ended' || ph === 'done', c.officialAt ? 'نُشر' : (ph === 'ended' || ph === 'done') ? 'لم يبلغ ٨٠٪' : 'عند ٨٠٪'],
-      ['التخصيص والإغلاق', c.status === 'closed', ''],
+      ['اعتماد', !!c.verifiedAt || c.status !== 'pending', c.verifiedBy ? 'اعتمده ' + c.verifiedBy : ''],
+      ['الرابط', !!c.link && c.status !== 'pending', c.link ? '#' + ((c.link.match(/\/p\/(\d+)/) || [])[1] || '') : ''],
+      ['الأسرة', !!c.familySentAt, ''],
+      ['النشر', !!c.officialAt || ph === 'ended' || ph === 'done', c.officialAt ? 'نُشر' : (ph === 'ended' || ph === 'done') ? 'لم يبلغ ٨٠٪' : 'عند ٨٠٪'],
+      ['الإغلاق', c.status === 'closed', ''],
     ];
     const NEXT = c.status === 'rejected' ? ['', 'طلب مرفوض'] : c.status === 'closed' ? ['', 'اكتمل المشروع'] :
       !c.verifiedAt && c.status === 'pending' ? ['لجنة التنمية', 'اعتماد الطلب (من رابط القروب أو هنا)'] :
