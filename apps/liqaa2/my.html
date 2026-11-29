@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="ar" dir="rtl" data-theme="yq">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>حجوزاتي — اللقاء الأسبوعي المتجدد</title>
+<link href="https://fonts.googleapis.com/css2?family=Almarai:wght@400;700;800&display=swap" rel="stylesheet">
+<link href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@3.19.0/dist/tabler-icons.min.css" rel="stylesheet">
+<link href="/a/app.css" rel="stylesheet">
+</head>
+<body class="bg-base-200 min-h-screen">
+<header class="bg-primary text-primary-content"><div class="max-w-2xl mx-auto px-4 py-5 flex items-center justify-between gap-2">
+  <h1 class="text-xl font-extrabold">حجوزاتي</h1>
+  <div class="flex gap-2"><a href="/" class="btn btn-sm btn-ghost text-white"><i class="ti ti-calendar-plus"></i> حجز موعد</a><button id="out" class="btn btn-sm btn-ghost text-white hidden"><i class="ti ti-logout"></i> خروج</button></div>
+</div></header>
+<main class="max-w-2xl mx-auto px-3 py-6 space-y-3" id="main"></main>
+<script src="/a/core.js"></script>
+<script>
+const STEPS = ["booked", "approval", "permit", "ready"], LBL = ["الحجز", "التنسيق", "الاعتماد", "الفسح", "معتمدة"];
+function bar(st) { const i = STEPS.indexOf(st) + 1; return `<ul class="steps steps-horizontal w-full text-[11px] mt-2">${LBL.map((l, k) => `<li class="step ${k <= i ? "step-secondary" : ""}">${l}</li>`).join("")}</ul>`; }
+async function load() {
+  try {
+    const j = await api("/api/my"); $("#out").classList.remove("hidden");
+    $("#main").innerHTML = `<p class="text-sm text-base-content/70">الجوال: <span dir="ltr">${esc(j.phone)}</span></p>` + (j.lectures.length ? j.lectures.map((l) => `
+      <div class="card bg-base-100 shadow-sm ${l.past ? "opacity-70" : ""}"><div class="card-body p-4 gap-2">
+        <div class="flex justify-between gap-2"><div><div class="text-xs text-base-content/70">${esc(l.when)} · ${esc(l.gText)}</div><h2 class="font-extrabold">«${esc(l.title)}»</h2></div><span class="badge ${l.stage === "ready" ? "badge-success" : "badge-warning"} whitespace-nowrap">${esc(l.stageText)}</span></div>
+        ${l.past ? "" : bar(l.stage)}
+        ${l.note ? `<div class="alert alert-warning py-2 text-sm">${esc(l.note)}</div>` : ""}
+        ${l.permit ? `<div class="text-sm">رقم الفسح: <b>${esc(l.permit)}</b></div>` : ""}
+        <div class="flex flex-wrap gap-2">
+          ${l.stage === "ready" ? `<a class="btn btn-sm btn-primary" href="/l/${l.date}"><i class="ti ti-external-link"></i> صفحة المحاضرة ورابط الدخول</a>` : ""}
+          ${!l.past && l.stage !== "ready" ? `<button class="btn btn-sm btn-outline" data-title="${l.id}"><i class="ti ti-edit"></i> تعديل العنوان</button>` : ""}
+          ${!l.past ? `<button class="btn btn-sm btn-ghost text-error" data-cancel="${l.id}"><i class="ti ti-x"></i> الاعتذار عن الموعد</button>` : ""}
+        </div></div></div>`).join("") : `<div class="alert">لا توجد حجوزات بهذا الرقم. <a class="link" href="/">احجزي موعداً</a></div>`);
+  } catch (x) { if (x.status === 401) otpLogin($("#main"), load, "اكتبي رقم الجوال الذي حجزتِ به، ويصلكِ رمز الدخول على الواتساب."); else $("#main").innerHTML = `<div class="alert alert-error">${esc(x.message)}</div>`; }
+}
+document.addEventListener("click", async (e) => {
+  const c = e.target.closest("[data-cancel]"); if (c) { if (!confirm("الاعتذار عن هذا الموعد؟ سيعود الموعد شاغراً وتُبلَّغ المنسقة.")) return; try { await api("/api/my/cancel", { id: +c.dataset.cancel }); toast("تم الاعتذار، جزاكِ الله خيراً"); load(); } catch (x) { toast(x.message, 1); } }
+  const t = e.target.closest("[data-title]"); if (t) { const v = prompt("العنوان الجديد للمحاضرة:"); if (!v) return; try { await api("/api/my/title", { id: +t.dataset.title, title: v }); toast("تم تعديل العنوان"); load(); } catch (x) { toast(x.message, 1); } }
+});
+$("#out").onclick = async () => { await api("/api/auth/logout", {}); location.reload(); };
+load();
+</script>
+</body>
+</html>

@@ -1,0 +1,127 @@
+<!doctype html>
+<html lang="ar" dir="rtl" data-theme="yq">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>اللقاء الأسبوعي المتجدد — حجز موعد محاضرة</title>
+<meta property="og:title" content="اللقاء الأسبوعي المتجدد — حجز موعد محاضرة">
+<meta property="og:description" content="اختاري الموعد المناسب لكِ، واقترحي عنوان محاضرتكِ. محاضرات عن بُعد للنساء بعد صلاة المغرب.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Almarai:wght@400;700;800&display=swap" rel="stylesheet">
+<link href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@3.19.0/dist/tabler-icons.min.css" rel="stylesheet">
+<link href="/a/app.css" rel="stylesheet">
+</head>
+<body class="bg-base-200 min-h-screen">
+<header class="bg-primary text-primary-content">
+  <div class="max-w-3xl mx-auto px-4 pt-6 pb-10">
+    <p class="text-xs opacity-80">جمعية الدعوة والإرشاد وتوعية الجاليات بمحافظة ينبع · بالتعاون مع الجمعية الخيرية لتحفيظ القرآن الكريم بينبع</p>
+    <h1 class="text-2xl sm:text-3xl font-extrabold mt-2">اللقاء الأسبوعي المتجدد</h1>
+    <p class="mt-2 opacity-90 leading-relaxed">محاضرات إيمانية وعلمية للنساء، عن بُعد عبر الزووم، كل أربعاء بعد صلاة المغرب. اختاري الموعد المناسب لكِ واقترحي عنوان محاضرتكِ.</p>
+    <div class="flex flex-wrap gap-2 mt-4">
+      <a href="/my" class="btn btn-sm bg-white/10 border-white/30 text-white hover:bg-white/20"><i class="ti ti-list-check"></i> حجوزاتي</a>
+      <a href="/lectures" class="btn btn-sm bg-white/10 border-white/30 text-white hover:bg-white/20"><i class="ti ti-microphone"></i> المحاضرات القادمة</a>
+    </div>
+  </div>
+</header>
+
+<main class="max-w-3xl mx-auto px-3 sm:px-4 -mt-6 pb-16 space-y-4">
+  <section class="card bg-base-100 shadow-sm"><div class="card-body p-4">
+    <h2 class="font-extrabold text-primary"><i class="ti ti-compass"></i> محاور اللقاءات في كل شهر</h2>
+    <ol class="grid sm:grid-cols-2 gap-2 mt-1 text-sm">
+      <li class="bg-base-200 rounded-xl p-3"><b class="text-primary">الأسبوع الأول:</b> العقيدة والتوحيد</li>
+      <li class="bg-base-200 rounded-xl p-3"><b class="text-primary">الأسبوع الثاني:</b> الرقائق (موعظة)</li>
+      <li class="bg-base-200 rounded-xl p-3"><b class="text-primary">الأسبوع الثالث:</b> الفقه والأحكام</li>
+      <li class="bg-base-200 rounded-xl p-3"><b class="text-primary">الأسبوع الرابع:</b> التربية وبناء الأسرة</li>
+    </ol>
+  </div></section>
+
+  <section class="flex flex-wrap items-center justify-between gap-3 bg-amber-50 border border-amber-200 rounded-2xl p-4">
+    <p class="font-bold text-amber-900"><i class="ti ti-calendar-question"></i> الأربعاء لا يناسبكِ؟</p>
+    <button id="wishOpen" class="btn btn-sm btn-warning">أخبرينا بموعدكِ المناسب</button>
+  </section>
+
+  <section>
+    <div class="flex items-center justify-between mb-2"><h2 class="font-extrabold text-primary text-lg">المواعيد</h2><span id="freeN" class="badge badge-secondary"></span></div>
+    <div id="weeks" class="space-y-5"><div class="skeleton h-24 w-full"></div><div class="skeleton h-24 w-full"></div></div>
+  </section>
+</main>
+
+<footer class="text-center text-xs text-base-content/60 pb-8">الجمعية الخيرية لتحفيظ القرآن الكريم بمحافظة ينبع</footer>
+
+<dialog id="bookD" class="modal modal-bottom sm:modal-middle">
+  <div class="modal-box max-w-lg">
+    <form id="bookF" class="space-y-3" novalidate>
+      <h3 class="font-extrabold text-lg text-primary">حجز موعد المحاضرة</h3>
+      <p id="bookWhen" class="text-sm text-base-content/70"></p>
+      <div id="daySel" class="hidden"><p class="label-text mb-1">اليوم</p><div class="join w-full" role="radiogroup" aria-label="اليوم"></div></div>
+      <label class="form-control"><span class="label-text mb-1">الاسم الكامل</span><input name="name" class="input input-bordered" autocomplete="name" required maxlength="80"></label>
+      <label class="form-control"><span class="label-text mb-1">رقم الجوال</span><input name="phone" class="input input-bordered" dir="ltr" inputmode="tel" autocomplete="tel" placeholder="05xxxxxxxx" required></label>
+      <fieldset><legend class="label-text mb-1">هل أنتِ مسجلة في منصة تيسير؟</legend><div class="join w-full" data-pick="taysir"><button type="button" class="btn join-item flex-1" data-v="نعم">نعم</button><button type="button" class="btn join-item flex-1" data-v="لا">لا</button></div></fieldset>
+      <fieldset><legend class="label-text mb-1">الوقت المناسب لكِ</legend><div class="join w-full" data-pick="ptime"><button type="button" class="btn join-item flex-1" data-v="بعد المغرب">بعد المغرب</button><button type="button" class="btn join-item flex-1" data-v="بعد العشاء">بعد العشاء</button></div></fieldset>
+      <label class="form-control"><span class="label-text mb-1">عنوان المحاضرة المقترح</span><input name="title" class="input input-bordered" required maxlength="140"></label>
+      <label class="form-control"><span class="label-text mb-1">نبذة مختصرة (اختياري)</span><textarea name="summary" class="textarea textarea-bordered" rows="2" maxlength="500"></textarea></label>
+      <input name="hp" class="hidden" tabindex="-1" autocomplete="off" aria-hidden="true">
+      <p id="bookErr" class="text-error text-sm min-h-5" role="alert"></p>
+      <div class="flex gap-2"><button class="btn btn-primary flex-1" id="bookBtn">تأكيد الحجز</button><button type="button" class="btn btn-ghost" onclick="bookD.close()">إلغاء</button></div>
+    </form>
+    <div id="bookOk" class="hidden text-center space-y-3 py-4">
+      <i class="ti ti-circle-check text-6xl text-success"></i>
+      <h3 class="font-extrabold text-lg">تم حجز الموعد مبدئياً</h3>
+      <p id="bookOkTxt" class="text-sm text-base-content/70"></p>
+      <p class="text-sm">ستتواصل معكِ المنسقة أ. ثريا، ويصلكِ إشعار عند الاعتماد بإذن الله.</p>
+      <div class="flex gap-2 justify-center"><a href="/my" class="btn btn-sm btn-primary">متابعة حجزي</a><button class="btn btn-sm btn-ghost" onclick="bookD.close()">إغلاق</button></div>
+    </div>
+  </div>
+  <form method="dialog" class="modal-backdrop"><button>إغلاق</button></form>
+</dialog>
+
+<dialog id="wishD" class="modal modal-bottom sm:modal-middle">
+  <div class="modal-box max-w-md">
+    <form id="wishF" class="space-y-3" novalidate>
+      <h3 class="font-extrabold text-lg text-primary">موعد آخر يناسبكِ</h3>
+      <p class="text-sm text-base-content/70">اللقاء كل أربعاء، ويمكن أن تفتح المنسقة يوم الثلاثاء لأسبوع معيّن عند الحاجة. سجّلي رغبتكِ ويصلكِ تنبيه.</p>
+      <label class="form-control"><span class="label-text mb-1">الاسم الكامل</span><input name="name" class="input input-bordered" required></label>
+      <label class="form-control"><span class="label-text mb-1">رقم الجوال</span><input name="phone" class="input input-bordered" dir="ltr" inputmode="tel" placeholder="05xxxxxxxx" required></label>
+      <label class="form-control"><span class="label-text mb-1">المناسب لكِ</span><select name="pref" class="select select-bordered"><option value="tue">يوم الثلاثاء</option><option value="any">يوم آخر (اكتبيه في الملاحظة)</option></select></label>
+      <label class="form-control"><span class="label-text mb-1">ملاحظة (اختياري)</span><input name="note" class="input input-bordered"></label>
+      <p id="wishErr" class="text-error text-sm min-h-5" role="alert"></p>
+      <div class="flex gap-2"><button class="btn btn-warning flex-1">إرسال</button><button type="button" class="btn btn-ghost" onclick="wishD.close()">إغلاق</button></div>
+    </form>
+  </div>
+  <form method="dialog" class="modal-backdrop"><button>إغلاق</button></form>
+</dialog>
+
+<script src="/a/core.js"></script>
+<script>
+let W = [], cur = null, pick = {}, day = "wed";
+const ST = { free: ["شاغر", "badge-secondary"], booked: ["محجوز", "badge-ghost"], approved: ["محجوز", "badge-ghost"], closed: ["لا لقاء", "badge-ghost"] };
+function render() {
+  const g = []; W.forEach((w) => { let x = g[g.length - 1]; if (!x || x.k !== w.hm) { x = { k: w.hm, l: w.hMonth, i: [] }; g.push(x); } x.i.push(w); });
+  $("#freeN").textContent = W.filter((w) => w.status === "free").length + " موعداً شاغراً";
+  $("#weeks").innerHTML = g.map((x) => `<div><h3 class="text-sm font-extrabold text-primary mb-2">${esc(x.l)}</h3><div class="grid gap-2">${x.i.map((w) => {
+    const s = ST[w.status]; const free = w.status === "free";
+    return `<div class="card bg-base-100 ${free ? "shadow-sm" : "opacity-70"}"><div class="card-body p-3 sm:p-4 flex-row items-center gap-3">
+      <div class="text-center w-14 shrink-0"><div class="text-2xl font-extrabold text-primary leading-none">${w.hd}</div><div class="text-[11px] text-base-content/70">${esc(w.hMonth.split(" ")[0])}</div></div>
+      <div class="flex-1 min-w-0"><div class="text-xs text-base-content/70">الأربعاء ${esc(w.gText)} · الأسبوع ${esc(w.week)}</div><div class="text-sm font-bold truncate">${esc(w.axis)}</div>
+        ${w.lecture && w.lecture.title ? `<div class="text-sm mt-1"><i class="ti ti-book"></i> ${esc(w.lecture.title)}</div>` : ""}
+        ${w.tueOpen ? `<span class="badge badge-outline badge-success mt-1">يمكن اختيار الثلاثاء أيضاً</span>` : ""}</div>
+      ${free ? `<button class="btn btn-primary btn-sm sm:btn-md" data-book="${w.wed}">احجزي</button>` : `<span class="badge ${s[1]}">${s[0]}</span>`}
+    </div></div>`; }).join("")}</div></div>`).join("") || '<div class="alert">لا مواعيد متاحة حالياً.</div>';
+}
+function setDay(d) { day = d; $$("#daySel button").forEach((b) => b.classList.toggle("btn-active", b.dataset.d === d)); const t = d === "tue" ? cur.tue : cur; $("#bookWhen").textContent = (d === "tue" ? "الثلاثاء " : "الأربعاء ") + t.hText + " (" + t.gText + ") · بعد صلاة المغرب · عن بُعد"; }
+document.addEventListener("click", (e) => {
+  const b = e.target.closest("[data-book]"); if (b) { cur = W.find((w) => w.wed === b.dataset.book); pick = {}; $$("[data-pick] button").forEach((x) => x.classList.remove("btn-active", "btn-secondary")); $("#bookF").reset(); $("#bookErr").textContent = ""; $("#bookF").classList.remove("hidden"); $("#bookOk").classList.add("hidden");
+    const ds = $("#daySel"); ds.classList.toggle("hidden", !cur.tueOpen); if (cur.tueOpen) $("#daySel .join").innerHTML = `<button type="button" class="btn join-item flex-1" data-d="wed">الأربعاء ${cur.hd}</button><button type="button" class="btn join-item flex-1" data-d="tue">الثلاثاء ${cur.tue.hd}</button>`;
+    setDay("wed"); bookD.showModal(); return; }
+  const d = e.target.closest("#daySel [data-d]"); if (d) return setDay(d.dataset.d);
+  const p = e.target.closest("[data-pick] button"); if (p) { const k = p.parentElement.dataset.pick; pick[k] = p.dataset.v; $$("button", p.parentElement).forEach((x) => { x.classList.toggle("btn-secondary", x === p); x.setAttribute("aria-pressed", x === p); }); }
+});
+$("#bookF").onsubmit = (e) => { e.preventDefault(); const f = Object.fromEntries(new FormData(e.target)); busy($("#bookBtn"), async () => { $("#bookErr").textContent = ""; try { const r = await api("/api/book", { ...f, ...pick, wed: cur.wed, day }); $("#bookOkTxt").textContent = "«" + f.title + "» — " + r.when; $("#bookF").classList.add("hidden"); $("#bookOk").classList.remove("hidden"); load(); } catch (x) { $("#bookErr").textContent = x.message; } }); };
+$("#wishOpen").onclick = () => { $("#wishF").reset(); $("#wishErr").textContent = ""; wishD.showModal(); };
+$("#wishF").onsubmit = async (e) => { e.preventDefault(); try { await api("/api/wish", Object.fromEntries(new FormData(e.target))); wishD.close(); toast("وصلت رغبتكِ، وستتواصل معكِ المنسقة"); } catch (x) { $("#wishErr").textContent = x.message; } };
+async function load() { try { W = (await api("/api/slots")).weeks; render(); } catch (x) { $("#weeks").innerHTML = `<div class="alert alert-error">${esc(x.message)}</div>`; } }
+load();
+</script>
+</body>
+</html>

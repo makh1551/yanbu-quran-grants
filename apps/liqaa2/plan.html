@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="ar" dir="rtl" data-theme="yq">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>خطة المحاضرات — اللقاء الأسبوعي المتجدد</title>
+<link href="https://fonts.googleapis.com/css2?family=Almarai:wght@400;700;800&display=swap" rel="stylesheet">
+<link href="/a/app.css" rel="stylesheet">
+<style>@page{size:A4;margin:14mm}@media print{.noprint{display:none!important}body{background:#fff!important}.sheet{box-shadow:none!important;border:0!important;padding:0!important}}</style>
+</head>
+<body class="bg-base-200 min-h-screen py-6 px-3">
+<div class="noprint max-w-3xl mx-auto flex flex-wrap gap-2 items-end mb-4">
+  <label class="form-control"><span class="label-text text-xs">الفترة</span><select id="rng" class="select select-bordered select-sm"><option value="1">الشهر الحالي</option><option value="3" selected>ثلاثة أشهر</option><option value="6">ستة أشهر</option><option value="12">إلى نهاية السنة</option></select></label>
+  <label class="label cursor-pointer gap-2"><span class="label-text text-sm">المعتمدة والمحجوزة فقط</span><input id="only" type="checkbox" class="checkbox checkbox-sm"></label>
+  <button onclick="print()" class="btn btn-primary btn-sm">طباعة / حفظ PDF</button>
+</div>
+<div id="out" class="sheet max-w-3xl mx-auto bg-base-100 rounded-2xl shadow p-8"><div class="skeleton h-60"></div></div>
+<script src="/a/core.js"></script>
+<script>
+let D;
+const ST = { booked: "محجوزة", approval: "بانتظار الاعتماد", permit: "بانتظار الفسح", ready: "معتمدة" };
+function render() {
+  const n = +$("#rng").value, only = $("#only").checked, end = new Date(Date.parse(D.today) + n * 30 * 864e5).toISOString().slice(0, 10);
+  const W = D.weeks.filter((w) => w.wed >= D.today && w.wed <= end && (!only || w.lecture));
+  const a = W[0], b = W[W.length - 1];
+  $("#out").innerHTML = `<div class="flex justify-between items-start border-b-4 border-primary pb-4"><div><p class="text-xs text-base-content/70">جمعية الدعوة والإرشاد وتوعية الجاليات بمحافظة ينبع<br>بالتعاون مع الجمعية الخيرية لتحفيظ القرآن الكريم بمحافظة ينبع</p><h1 class="text-2xl font-extrabold text-primary mt-2">خطة محاضرات «اللقاء الأسبوعي المتجدد»</h1><p class="text-sm mt-1">${a ? "من " + esc(a.hText) + " إلى " + esc(b.hText) : ""} · بعد صلاة المغرب 7:30 م · عن بُعد · للنساء</p></div></div>
+  <table class="table table-sm mt-4"><thead><tr class="bg-primary text-primary-content"><th>م</th><th>التاريخ</th><th>الأسبوع والمحور</th><th>الداعية</th><th>العنوان</th><th>الفسح</th><th>الحالة</th></tr></thead><tbody>${W.map((w, i) => { const l = w.lecture; return `<tr><td>${i + 1}</td><td><b>${l ? esc(l.when) : "الأربعاء " + esc(w.hText)}</b><div class="text-xs text-base-content/60">${esc(w.gText)}</div></td><td class="text-xs"><b>${esc(w.week)}</b><br>${esc(w.axis)}</td><td>${l ? esc(l.name) : "—"}</td><td>${l ? esc(l.title) : w.status === "closed" ? "إجازة" : "—"}</td><td>${l && l.permit ? esc(l.permit) : ""}</td><td>${l ? ST[l.stage] : w.status === "closed" ? "لا لقاء" : "شاغر"}</td></tr>`; }).join("")}</tbody></table>
+  <div class="grid grid-cols-3 gap-4 mt-10 text-center text-sm">${[["أعدّته", "المنسقة", D.people.find((p) => p.role === "coord")?.name], ["راجعه", "مسؤول الاعتماد", D.people.find((p) => p.role === "approver")?.name], ["اعتمده", "رئيس مجلس الإدارة", "د. سلامة بن سليم الرفاعي"]].map(([x, y, z]) => `<div><div class="text-base-content/60">${x}</div><b class="text-primary">${y}</b><div>${esc(z || "")}</div><div class="mt-6 text-base-content/50">التوقيع: ..............</div></div>`).join("")}</div>`;
+}
+api("/api/staff/state").then((j) => { D = j; render(); }).catch((x) => { $("#out").innerHTML = x.status === 401 ? '<div class="alert">سجّل الدخول من <a class="link" href="/staff">لوحة العمل</a> أولاً.</div>' : `<div class="alert alert-error">${esc(x.message)}</div>`; });
+$("#rng").onchange = render; $("#only").onchange = render;
+</script>
+</body>
+</html>

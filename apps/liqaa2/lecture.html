@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="ar" dir="rtl" data-theme="yq">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>محاضرة — اللقاء الأسبوعي المتجدد</title>
+<link href="https://fonts.googleapis.com/css2?family=Almarai:wght@400;700;800&display=swap" rel="stylesheet">
+<link href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@3.19.0/dist/tabler-icons.min.css" rel="stylesheet">
+<link href="/a/app.css" rel="stylesheet">
+</head>
+<body class="bg-base-200 min-h-screen">
+<main class="max-w-lg mx-auto px-3 py-6" id="main"><div class="skeleton h-96"></div></main>
+<script src="/a/core.js"></script>
+<script>
+const date = location.pathname.split("/").pop();
+function ics(l) {
+  const d = l.date.replace(/-/g, "");
+  const t = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//yanbuquran//liqaa2//AR", "BEGIN:VEVENT", "UID:liqaa2-" + d + "@yanbuquran.app", "DTSTART;TZID=Asia/Riyadh:" + d + "T193000", "DTEND;TZID=Asia/Riyadh:" + d + "T203000", "SUMMARY:اللقاء الأسبوعي المتجدد — " + l.title, "DESCRIPTION:" + location.href, "BEGIN:VALARM", "TRIGGER:-PT1H", "ACTION:DISPLAY", "DESCRIPTION:تذكير", "END:VALARM", "END:VEVENT", "END:VCALENDAR"].join("\r\n");
+  return "data:text/calendar;charset=utf-8," + encodeURIComponent(t);
+}
+function tick(l) {
+  const start = Date.parse(l.date + "T19:30:00+03:00"), open = start - 15 * 60e3, end = start + 75 * 60e3, n = Date.now();
+  const s = Math.max(0, Math.floor((start - n) / 1000));
+  $("#cd").textContent = n >= end ? "انتهت المحاضرة، جزاكم الله خيراً" : n >= start ? "المحاضرة الآن" : (Math.floor(s / 86400) ? Math.floor(s / 86400) + " يوم و" : "") + String(Math.floor(s % 86400 / 3600)).padStart(2, "0") + ":" + String(Math.floor(s % 3600 / 60)).padStart(2, "0") + ":" + String(s % 60).padStart(2, "0");
+  const j = $("#join"); if (l.link && n >= open && n < end) { j.classList.remove("btn-disabled"); j.removeAttribute("aria-disabled"); j.href = l.link; }
+  $("#rate").classList.toggle("hidden", n < start);
+}
+(async () => {
+  try {
+    const l = await api("/api/lecture/" + date); document.title = "«" + l.title + "» — اللقاء الأسبوعي المتجدد";
+    const share = "دعوة لحضور محاضرة «" + l.title + "» للأستاذة " + l.name + " — " + l.when + " بعد صلاة المغرب 7:30 م عن بُعد (خاص للنساء)\n" + location.href;
+    $("#main").innerHTML = `<div class="card bg-base-100 shadow-xl overflow-hidden">
+      <div class="bg-primary text-primary-content p-6 text-center"><p class="text-xs opacity-80">اللقاء الأسبوعي المتجدد · خاص للنساء</p><h1 class="text-2xl font-extrabold mt-3 leading-snug">«${esc(l.title)}»</h1><p class="mt-2">تلقيها الداعية أ. ${esc(l.name)}</p></div>
+      <div class="card-body gap-4">
+        <div class="grid grid-cols-2 gap-2 text-center text-sm"><div class="bg-base-200 rounded-xl p-3"><i class="ti ti-calendar text-xl text-primary"></i><div class="font-bold">${esc(l.when)}</div><div class="text-base-content/60">${esc(l.gText)}</div></div><div class="bg-base-200 rounded-xl p-3"><i class="ti ti-clock text-xl text-primary"></i><div class="font-bold">بعد صلاة المغرب</div><div class="text-base-content/60">7:30 م · زووم</div></div></div>
+        <div class="text-center"><div class="text-xs text-base-content/60">يبدأ اللقاء بعد</div><div id="cd" class="text-3xl font-extrabold text-primary tabular-nums" aria-live="polite"></div></div>
+        <a id="join" target="_blank" rel="noopener" class="btn btn-secondary btn-lg btn-disabled" aria-disabled="true"><i class="ti ti-video"></i> الدخول إلى المحاضرة</a>
+        <p class="text-xs text-center text-base-content/60 -mt-2">يُفتح الدخول قبل الموعد بربع ساعة</p>
+        <div class="grid grid-cols-2 gap-2"><a class="btn btn-outline btn-sm" href="${ics(l)}" download="liqaa.ics"><i class="ti ti-calendar-plus"></i> أضيفي للتقويم</a><a class="btn btn-outline btn-sm" target="_blank" href="${waLink("", share)}"><i class="ti ti-share"></i> شاركي الدعوة</a></div>
+        <a id="rate" href="/r/${esc(l.date)}" class="btn btn-accent btn-sm hidden"><i class="ti ti-star"></i> قيّمي المحاضرة</a>
+        <a href="${esc(l.channel || "#")}" target="_blank" rel="noopener" class="btn btn-ghost btn-sm"><i class="ti ti-brand-whatsapp"></i> قناة الجمعية على الواتساب</a>
+        ${l.permit ? `<p class="text-xs text-center text-base-content/50">رقم الفسح: ${esc(l.permit)}</p>` : ""}
+      </div></div>`;
+    tick(l); setInterval(() => tick(l), 1000);
+  } catch (x) { $("#main").innerHTML = `<div class="alert alert-warning">${esc(x.message)}</div><a class="btn btn-link" href="/lectures">المحاضرات القادمة</a>`; }
+})();
+</script>
+</body>
+</html>

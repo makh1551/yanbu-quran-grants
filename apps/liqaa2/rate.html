@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="ar" dir="rtl" data-theme="yq">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>تقييم المحاضرة — اللقاء الأسبوعي المتجدد</title>
+<link href="https://fonts.googleapis.com/css2?family=Almarai:wght@400;700;800&display=swap" rel="stylesheet">
+<link href="/a/app.css" rel="stylesheet">
+</head>
+<body class="bg-base-200 min-h-screen grid place-items-center p-4">
+<form id="f" class="card bg-base-100 shadow-xl w-full max-w-sm"><div class="card-body gap-4 text-center">
+  <h1 class="font-extrabold text-xl text-primary">قيّمي المحاضرة</h1>
+  <p id="t" class="text-sm text-base-content/70"></p>
+  <div class="rating rating-lg justify-center" role="radiogroup" aria-label="التقييم">
+    <input type="radio" name="s" value="1" class="mask mask-star-2 bg-accent" aria-label="1"><input type="radio" name="s" value="2" class="mask mask-star-2 bg-accent" aria-label="2"><input type="radio" name="s" value="3" class="mask mask-star-2 bg-accent" aria-label="3"><input type="radio" name="s" value="4" class="mask mask-star-2 bg-accent" aria-label="4"><input type="radio" name="s" value="5" class="mask mask-star-2 bg-accent" aria-label="5" checked>
+  </div>
+  <textarea name="c" class="textarea textarea-bordered" rows="3" placeholder="ملاحظتكِ (اختياري)" aria-label="الملاحظة"></textarea>
+  <button class="btn btn-primary">إرسال التقييم</button>
+  <p id="m" class="text-sm" role="status"></p>
+</div></form>
+<script src="/a/core.js"></script>
+<script>
+const date = location.pathname.split("/").pop();
+api("/api/lecture/" + date).then((l) => ($("#t").textContent = "«" + l.title + "» — أ. " + l.name)).catch(() => {});
+$("#f").onsubmit = async (e) => { e.preventDefault(); const f = new FormData(e.target); try { await api("/api/rate", { date, stars: +f.get("s"), comment: f.get("c") }); $("#f").innerHTML = '<div class="card-body text-center"><h2 class="font-extrabold text-xl text-success">شكراً لكِ</h2><p>وصل تقييمكِ، جزاكِ الله خيراً.</p><a class="btn btn-link" href="/lectures">المحاضرات القادمة</a></div>'; } catch (x) { $("#m").textContent = x.message; } };
+</script>
+</body>
+</html>
