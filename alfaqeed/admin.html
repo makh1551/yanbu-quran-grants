@@ -63,7 +63,22 @@
   .kpis .stat { padding: 8px 4px !important; text-align: center; min-width: 0; }
   .kpis .stat b { font-size: 20px !important; }
   .kpis .stat span { display: block; font-size: 11px !important; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .reqs { grid-template-columns: minmax(0, 1fr); } .req { min-width: 0; overflow: hidden; } #panel .wrap { min-width: 0; overflow-x: hidden; }
+  .reqs { grid-template-columns: minmax(0, 1fr); }
+  .kpis.money .stat { border: 1.5px solid transparent; }
+  .stat.c-b { background: #eef4fb; } .stat.c-b b { color: #1d4f8a; }
+  .stat.c-g { background: #e8f6ec; } .stat.c-g b { color: #1f7a3a; }
+  .stat.c-y { background: #fff6dc; } .stat.c-y b { color: #9a6b00; }
+  .stat.c-r { background: #fdecec; } .stat.c-r b { color: #b42318; }
+  .stat.c-o { background: #fff0e3; } .stat.c-o b { color: #b5540b; }
+  .stat.c-n { background: #f2f4f6; } .stat.c-n b { color: #4b5a63; }
+  .kst { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; margin: 0 0 12px; }
+  .kb { border: 1.5px solid transparent; border-radius: 12px; padding: 7px 2px; font: inherit; cursor: pointer; text-align: center; min-width: 0; }
+  .kb b { display: block; font-size: 19px; } .kb span { display: block; font-size: 11px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .kb.s-new { background: #eef4fb; color: #1d4f8a; } .kb.s-link { background: #fff6dc; color: #8a5a00; } .kb.s-act { background: #e8f6ec; color: #1f6b33; }
+  .kb.s-end { background: #fff0e3; color: #a14b0b; } .kb.s-done { background: #f2f4f6; color: #4b5a63; }
+  .kb.late { background: #fdecec; color: #b42318; border-color: #f1a7a7; } .kb.on { box-shadow: 0 0 0 2px #142f47; }
+  .pb { display: block; height: 6px; background: #e9eef1; border-radius: 6px; margin-top: 6px; overflow: hidden; } .pb i { display: block; height: 100%; border-radius: 6px; }
+  .pb i.c-g { background: #2f8a4b; } .pb i.c-y { background: #d9a400; } .pb i.c-r { background: #d64545; } .req { min-width: 0; overflow: hidden; } #panel .wrap { min-width: 0; overflow-x: hidden; }
   .wz { grid-template-columns: repeat(5, minmax(0, 1fr)); }
   .proj { display: flex; overflow-x: auto; max-width: 100%; gap: 8px; scrollbar-width: none; }
   .proj div { flex: none; min-width: 0; padding: 8px 12px; border-radius: 12px; }
@@ -114,12 +129,8 @@
   <div id="adminTools" hidden style="margin-bottom:12px"><a class="chip" style="text-decoration:none" href="/admin/halaqat" target="_blank" rel="noopener">لوحة الحلقات</a></div>
   <p class="hint" style="margin:0 0 14px">الدخول باسم: <b id="who"></b> · <a href="#" id="logout">خروج</a></p>
   <div id="adminSum" hidden>
-  <div class="kpis">
-    <div class="stat"><b id="kActive">٠</b><span>مشروع جارٍ</span></div>
-    <div class="stat"><b id="kPending">٠</b><span>بانتظار الاعتماد</span></div>
-    <div class="stat"><b id="kTotal">٠</b><span>ريال الحصيلة</span></div>
-    <div class="stat"><b id="kAvg">٠</b><span>متوسط المتبرعين</span></div>
-  </div>
+  <div class="kpis money" id="kMoney"></div>
+  <div class="kst" id="kState"></div>
   <div class="due" id="due" hidden><h3>تذكيرات الذكرى السنوية</h3><p style="margin:0">مشاريع اقترب مرور عام عليها، ووافق أصحابها على التذكير. أرسل التذكير، ثم جدّد المشروع إن رغب أهله.</p><div id="dueRows"></div></div>
   <div class="proj" id="byProject"></div>
   </div>
@@ -189,13 +200,23 @@ function draw() {
   $('gate').hidden = true; $('panel').hidden = false;
   const live = items.filter((c) => c.status === 'active' || c.status === 'closed');
   const total = live.reduce((s, c) => s + SUM(c), 0), donors = live.reduce((s, c) => s + (c.donors || 0), 0);
-  $('kActive').textContent = ar(live.length);
-  $('kPending').textContent = ar(items.filter((c) => c.status === 'pending').length);
-  $('kTotal').textContent = ar(total);
-  $('kAvg').textContent = ar(live.length ? Math.round(donors / live.length) : 0);
+  // المال للمشاريع الجارية: المستهدف، المحصّل، المتبقي، المتوقع (بمعدل التبرع الحالي حتى نهاية مدة كل مشروع)
+  const act = items.filter((c) => c.status === 'active' && !c.test);
+  const tgt = act.reduce((s, c) => s + (c.goal || 0), 0), got = act.reduce((s, c) => s + SUM(c), 0);
+  const exp = act.reduce((s, c) => { const st = c.started ? new Date(c.started).getTime() : 0, en = ENDS(c); if (!st || !en) return s + SUM(c); const f = Math.min(1, Math.max(0.1, (Date.now() - st) / (en - st))); return s + Math.round(SUM(c) / f); }, 0);
+  const pctT = tgt ? Math.round(got / tgt * 100) : 0, tone = (p) => p >= 80 ? 'g' : p >= 50 ? 'y' : 'r';
+  $('kMoney').innerHTML =
+    '<div class="stat c-b"><b>' + ar(tgt) + '</b><span>ريال المستهدف</span></div>' +
+    '<div class="stat c-' + tone(pctT) + '"><b>' + ar(got) + '</b><span>المحصّل (' + ar(pctT) + '٪)</span></div>' +
+    '<div class="stat c-n"><b>' + ar(Math.max(0, tgt - got)) + '</b><span>ريال المتبقي</span></div>' +
+    '<div class="stat c-' + (exp >= tgt ? 'g' : 'o') + '"><b>' + ar(exp) + '</b><span>المتوقع بنهاية المدد</span></div>';
+  // حالة المشاريع: كل مربع بلون حالته، ويحمرّ إن كان فيه متأخر، والضغط يفتح تبويبه
+  const lateOf = (c) => (c.status === 'pending' && !c.verifiedAt && Date.now() - new Date(c.created).getTime() > 864e5) || (c.status === 'pending' && c.verifiedAt && Date.now() - new Date(c.verifiedAt).getTime() > 864e5) || (c.status === 'active' && !c.link) || PH(c) === 'ended';
+  const ST5 = [['new', 'للاعتماد', 's-new'], ['link', 'للرابط', 's-link'], ['active', 'جارٍ', 's-act'], ['ended', 'للإغلاق', 's-end'], ['done', 'مكتمل', 's-done']];
+  $('kState').innerHTML = ST5.map(([t, l, cl]) => { const cs = items.filter((c) => IN(c, t)), late = t !== 'done' && cs.some(lateOf); return '<button type="button" class="kb ' + cl + (late ? ' late' : '') + (TAB === t ? ' on' : '') + '" data-t="' + t + '"><b>' + ar(cs.length) + '</b><span>' + l + (late ? ' ⏰' : '') + '</span></button>'; }).join('');
   $('byProject').innerHTML = Object.entries(PROJECTS).filter(([k]) => k !== 'student').map(([k, p]) => {
-    const cs = live.filter((c) => c.project === k), t = cs.reduce((s, c) => s + SUM(c), 0);
-    return '<div><b>' + p.name + '</b><span>' + ar(cs.length) + ' مشروع · ' + ar(t) + ' ريال · ' + p.countLabel + ': ' + ar(Math.floor(t / p.unit)) + '</span></div>';
+    const cs = act.filter((c) => c.project === k), t = cs.reduce((s, c) => s + SUM(c), 0), g = cs.reduce((s, c) => s + (c.goal || 0), 0), pc = g ? Math.min(100, Math.round(t / g * 100)) : 0;
+    return '<div><b>' + p.name + '</b><span>' + ar(cs.length) + ' مشروع · ' + ar(t) + ' من ' + ar(g) + ' (' + ar(pc) + '٪)</span><i class="pb"><i class="c-' + tone(pc) + '" style="width:' + pc + '%"></i></i></div>';
   }).join('');
   const dues = items.filter((c) => anniversary(c).due);
   $('due').hidden = dues.length === 0;
@@ -376,6 +397,7 @@ $('dueRows').addEventListener('click', async (e) => {
   if (!act) return;
   try { await api(act, { id: row.dataset.id }); flash(act === 'renew' ? 'جُدّد المشروع لعام جديد.' : 'سُجّل التذكير.'); await load(); } catch (x) { flash(x.message); }
 });
+$('kState').addEventListener('click', (e) => { const b = e.target.closest('[data-t]'); if (!b) return; TAB = b.dataset.t; history.replaceState(null, '', location.pathname); draw(); $('tabs').scrollIntoView({ block: 'start', behavior: 'smooth' }); });
 $('tabs').addEventListener('click', (e) => { const b = e.target.closest('button[data-t]'); if (!b) return; TAB = b.dataset.t; history.replaceState(null, '', location.pathname); draw(); });
 $('q').addEventListener('input', () => { Q = $('q').value; draw(); });
 let STAGE = 'phone';
