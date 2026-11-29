@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>اعتماد طلب — صدقة لعزيز عليك</title>
+<link rel="icon" href="/logo.png">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/style.css">
+<style>
+  body { background: var(--sand); }
+  .card { max-width: 520px; margin: 24px auto; background: #fff; border-radius: 22px; padding: 22px 20px; box-shadow: 0 6px 24px #142f4712; }
+  .card h1 { font-size: 22px; color: var(--navy); margin: 0 0 4px; }
+  .card .k { color: #8a9aa3; font-size: 14px; margin: 0 0 16px; }
+  .rows { display: grid; gap: 8px; margin-bottom: 18px; }
+  .rows div { display: flex; justify-content: space-between; gap: 12px; border-bottom: 1px solid #eef3f5; padding-bottom: 8px; font-size: 15.5px; }
+  .rows em { font-style: normal; color: #6b7c86; }
+  .rows b { color: var(--navy); text-align: left; }
+  label { display: block; font-size: 14px; color: #5b6b75; margin-bottom: 6px; }
+  input { width: 100%; font: inherit; font-size: 16px; padding: 12px; border: 1.5px solid #d5e1e6; border-radius: 12px; margin-bottom: 14px; }
+  .go { width: 100%; }
+  .rej { background: none; border: none; color: #9b1c1c; font: inherit; font-size: 14px; margin-top: 14px; cursor: pointer; text-decoration: underline; }
+  .done { background: #e9f5ea; color: var(--green-text); border-radius: 14px; padding: 14px 16px; font-weight: 600; line-height: 1.8; }
+  .done.red { background: #fbeeeb; color: var(--bad); }
+  .flow { font-size: 13.5px; color: #6b7c86; line-height: 1.9; margin-top: 16px; }
+</style>
+</head>
+<body>
+<div class="card" id="card">
+  <h1>اعتماد طلب صدقة</h1>
+  <p class="k">مبادرة «صدقة لعزيز عليك» — لجنة التنمية</p>
+  <div id="box">جارٍ التحميل…</div>
+  <p class="flow">بعد الاعتماد يصل الطلب لفريق روابط المتجر لفتح المشروع ووضع رابطه، ثم يُطلق المشروع وتصل مقدّمَ الطلب رسالة الاعتماد مع رابط التبرع.</p>
+</div>
+<script>
+const [, , id, k] = location.pathname.split('/');
+const box = document.getElementById('box');
+const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (m) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m]));
+const ar = (n) => Number(n || 0).toLocaleString('ar-SA');
+let me = ''; try { me = localStorage.getItem('okName') || ''; } catch (e) {}
+function show(c) {
+  const rows = '<div class="rows">' +
+    '<div><em>العزيز</em><b>' + esc(c.name + (c.suffix ? ' ' + c.suffix : '')) + '</b></div>' +
+    '<div><em>المشروع</em><b>' + esc(c.project) + (c.qty ? ' — ' + ar(c.qty) : '') + '</b></div>' +
+    (c.goal ? '<div><em>المستهدف</em><b>' + ar(c.goal) + ' ريال</b></div>' : '') +
+    '<div><em>مقدّم الطلب</em><b>' + esc(c.requester) + '</b></div>' +
+    '<div><em>الجوال</em><b><a dir="ltr" href="tel:' + esc(c.phone) + '">' + esc(c.phone) + '</a></b></div>' +
+    '<div><em>تاريخ الطلب</em><b dir="ltr">' + esc((c.created || '').slice(0, 10)) + '</b></div></div>';
+  if (c.status === 'rejected') { box.innerHTML = rows + '<div class="done red">رُفض هذا الطلب.</div>'; return; }
+  if (c.verifiedAt) {
+    box.innerHTML = rows + '<div class="done">✅ اعتمده ' + esc(c.verifiedBy) + '.<br>' + (c.link ? 'أُطلق المشروع في المتجر.' : 'بانتظار فريق روابط المتجر.') + '</div>';
+    return;
+  }
+  box.innerHTML = rows + '<label for="by">اسمك (يُسجَّل مع الاعتماد)</label><input id="by" value="' + esc(me) + '" placeholder="مثل: سعد العلوني"><button class="btn go" id="ok" type="button">اعتمد الطلب</button><button class="rej" id="no" type="button">رفض الطلب</button><div class="msg err" id="err" hidden></div>';
+  document.getElementById('ok').onclick = () => send(false);
+  document.getElementById('no').onclick = (e) => { if (e.target.dataset.sure) send(true); else { e.target.dataset.sure = 1; e.target.textContent = 'تأكيد الرفض'; } };
+}
+async function send(reject) {
+  const by = document.getElementById('by').value.trim(), err = document.getElementById('err');
+  if (by.length < 2) { err.textContent = 'اكتب اسمك.'; err.hidden = false; return; }
+  try { localStorage.setItem('okName', by); } catch (e) {}
+  const r = await fetch('/api/ok/' + id + '/' + k, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ by, reject }) });
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) { err.textContent = j.error || 'تعذّر التنفيذ.'; err.hidden = false; return; }
+  show(j);
+}
+fetch('/api/ok/' + id + '/' + k).then((r) => r.json().then((j) => (r.ok ? show(j) : (box.innerHTML = '<div class="done red">' + esc(j.error || 'الرابط غير صحيح.') + '</div>'))));
+</script>
+</body>
+</html>

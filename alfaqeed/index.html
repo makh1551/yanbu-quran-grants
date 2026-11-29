@@ -236,6 +236,22 @@
   </div>
 </section>
 
+<section id="done" hidden>
+  <div class="x-wrap">
+    <p class="x-kick">أثر يتجدّد</p>
+    <h2 class="x-h2" style="margin-bottom:20px">مشاريع اكتملت</h2>
+    <div class="x-trust" id="doneRows"></div>
+  </div>
+</section>
+<script>
+fetch('/api/done').then((r) => r.json()).then((j) => {
+  const it = (j && j.items) || []; if (!it.length) return;
+  const e = (s) => String(s || '').replace(/[&<>"']/g, (m) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m]));
+  document.getElementById('doneRows').innerHTML = it.map((c) => '<div><b>' + e(c.name + (c.suffix ? ' ' + c.suffix : '')) + '</b><span>' + e(c.project) + (c.result ? ' — ' + e(c.result) : '') + '</span></div>').join('');
+  document.getElementById('done').hidden = false;
+}).catch(() => {});
+</script>
+
 <section id="faq" class="x-alt">
   <div class="x-wrap">
     <p class="x-kick">أسئلة شائعة</p>

@@ -3,6 +3,12 @@
 // تنبيه تيليجرام لكل طلب جديد عبر مخزن واتسابي (الربط: WA، المفتاح tg_out).
 const BASE = 'https://raw.githubusercontent.com/makh1551/yanbu-quran-grants/main/alfaqeed';
 const FILES = { '/': 'index.html', '/majlis': 'majlis.html', '/admin': 'admin.html', '/talab': 'talab.html', '/style.css': 'style.css', '/app.js': 'app.js', '/logo.png': 'logo.png', '/waqf.jpg': 'waqf.jpg', '/talab.jpg': 'talab.jpg', '/ahl-photo.jpg': 'ahl-photo.jpg', '/ahl-logo.png': 'ahl-logo.png' };
+const STORE_RE = /^https:\/\/store\.yq\.org\.sa\/p\/\d{3,9}/;
+const ROLES = { admin: 'المشرف العام', committee: 'لجنة التنمية', store: 'روابط المتجر' };
+const logIt = (c, by, a) => { c.log = [...(c.log || []), { t: new Date().toISOString(), by: by || 'النظام', a }].slice(-40); };
+const norm = (s) => String(s || '').replace(/[أإآ]/g, 'ا').replace(/ة/g, 'ه').replace(/ى/g, 'ي').replace(/[^\u0621-\u064a\s]/g, ' ').replace(/\s+/g, ' ').trim();
+const SKIPW = ['الاستاذ', 'الاستاذه', 'رحمه', 'رحمها', 'الله', 'تعالي', 'متوفي', 'وقف', 'مصاحف', 'مصاحفا', 'عن', 'بن', 'بنت', 'ابو'];
+const nameKey = (s) => norm(s).split(' ').filter((w) => w.length > 1 && !SKIPW.includes(w)).slice(0, 2).join(' ');
 const TYPES = { html: 'text/html; charset=utf-8', css: 'text/css; charset=utf-8', js: 'text/javascript; charset=utf-8', png: 'image/png', jpg: 'image/jpeg' };
 const PROJECTS = ['halaqa', 'mushaf', 'student', 'waqf'];
 const PROJECT_NAMES = { halaqa: 'كفالة حلقة قرآنية', mushaf: 'ورِّث مصحفًا', student: 'كفالة طالب', waqf: 'أسهم في وقف الأم' };
@@ -67,7 +73,7 @@ async function readBody(req) {
 
 // يُضاف التنبيه إلى صندوق تيليجرام في واتسابي، ويرسله عامل واتسابي خلال دقيقة
 async function notify(env, c) {
-  if (!env.WA) return;
+  if (!env.WA || c.test) return;
   const msg = [
     'طلب جديد — مبادرة «صدقة لعزيز عليك»',
     'العزيز: ' + c.name + ' ' + c.suffix,
@@ -77,8 +83,8 @@ async function notify(env, c) {
     'الجوال: ' + c.phone,
     'التذكير السنوي: ' + (c.remind ? 'نعم' : 'لا'),
     '',
-    'للاعتماد ووضع رابط المتجر:',
-    'https://sadaqa.yanbuquran.app/admin',
+    'اعتماد الطلب (من القروب أو هنا):',
+    'https://sadaqa.yanbuquran.app/ok/' + c.id + '/' + c.okKey,
     '',
     'تصاميم صور المتجر:',
     'https://tasmim.yanbuquran.app/?track=' + c.project + '&name=' + encodeURIComponent(c.name),
@@ -120,7 +126,7 @@ async function approvedRequester(env, c) {
   await smsTo(env, to, 'جمعية تحفيظ ينبع: اعتُمد مشروعكم، انشروا رابطه: ' + link);
 }
 async function groupNotify(env, c) {
-  if (!env.WA_API_KEY) return;
+  if (!env.WA_API_KEY || c.test) return;
   const h = { 'content-type': 'application/json', 'x-api-key': env.WA_API_KEY };
   let gid = (await env.CAMPAIGNS.get('wa_group_id')) || '120363403219823007@g.us';
   if (!gid) {
@@ -144,8 +150,8 @@ async function groupNotify(env, c) {
     '*الجوال:* ' + c.phone,
     '*التذكير السنوي:* ' + (c.remind ? 'نعم' : 'لا'),
     '━━━━━━━━━━',
-    'للاعتماد ووضع رابط المتجر:',
-    'https://sadaqa.yanbuquran.app/admin#c-' + c.id,
+    '✅ لاعتماد الطلب ونقله لخطوة رابط المتجر:',
+    'https://sadaqa.yanbuquran.app/ok/' + c.id + '/' + c.okKey,
   ].filter(Boolean).join('\n');
   const r = await fetch(WA_API + '/send', { method: 'POST', headers: h, body: JSON.stringify({ to: gid, from: 'ja430', text, sms: false, queue: true, min_delay: 1, max_delay: 3, name_campaign: 'طلب يحتاج اعتماد — ' + c.name }) });
   if (!r.ok) { const prev = await env.WA.get('tg_out'); await env.WA.put('tg_out', (prev ? prev + '\n\n— — —\n\n' : '') + 'تنبيه: تعذّر إرسال طلب ' + c.name + ' لقروب لجنة التنمية (رمز ' + r.status + ').'); }
@@ -158,6 +164,23 @@ async function groupSend(env, text, label) {
   const r = await fetch(WA_API + '/send', { method: 'POST', headers: { 'content-type': 'application/json', 'x-api-key': env.WA_API_KEY }, body: JSON.stringify({ to: gid, from: 'ja430', text, sms: false, queue: true, min_delay: 1, max_delay: 3, name_campaign: label }) });
   if (!r.ok) { const prev = await env.WA.get('tg_out'); await env.WA.put('tg_out', (prev ? prev + '\n\n— — —\n\n' : '') + 'تنبيه: تعذّر إرسال «' + label + '» لقروب لجنة التنمية (رمز ' + r.status + ').'); }
   return r.ok;
+}
+
+// فريق روابط المتجر: مستخدمو اللوحة بدور store (واتسابي)
+async function usersOf(env, role) { return ((await env.CAMPAIGNS.get('admin_users', 'json')) || []).filter((u) => u.role === role && u.phone); }
+async function toStore(env, c, msg, tag) {
+  if (!env.WA) return;
+  const us = await usersOf(env, 'store');
+  await Promise.all(us.slice(0, 5).map((u, i) => env.WA.put('wa_out:sadaqa-' + tag + '-' + i, JSON.stringify({ phone: String(u.phone), text: msg }))));
+  const prev = await env.WA.get('tg_out');
+  await env.WA.put('tg_out', prev ? prev + '\n\n— — —\n\n' + msg : msg);
+}
+async function afterVerify(env, c) {
+  if (c.test) return;
+  const who = c.name + (c.suffix ? ' ' + c.suffix : '');
+  const gen = 'https://tasmim.yanbuquran.app/?track=' + c.project + '&name=' + encodeURIComponent(c.name);
+  await groupSend(env, ['✅ *اعتُمد الطلب*', '━━━━━━━━━━', '*العزيز:* ' + who, '*المشروع:* ' + (PROJECT_NAMES[c.project] || c.project), '*اعتمده:* ' + (c.verifiedBy || ''), '━━━━━━━━━━', 'الخطوة التالية: فتح المشروع في المتجر ووضع رابطه (فريق روابط المتجر).'].join('\n'), 'اعتُمد — ' + c.name).catch(() => {});
+  await toStore(env, c, ['طلب معتمد بانتظار رابط المتجر — صدقة لعزيز عليك', 'العزيز: ' + who, 'المشروع: ' + (PROJECT_NAMES[c.project] || c.project) + (c.qty ? ' — ' + c.qty + ' ' + (UNITS[c.project] || '') + ' — ' + c.goal + ' ريال' : ''), '', 'تصاميم صور المتجر:', gen, '', 'بعد فتح المشروع ضع رابطه وأطلقه من اللوحة:', 'https://sadaqa.yanbuquran.app/admin#c-' + c.id].join('\n'), 'store-' + c.id);
 }
 
 async function createRequest(req, env, ip, ctx) {
@@ -182,11 +205,12 @@ async function createRequest(req, env, ip, ctx) {
   let id = newId();
   while (await env.CAMPAIGNS.get('c:' + id)) id = newId();
   const now = new Date().toISOString();
-  Object.assign(c, { id, key: newKey(), status: 'pending', link: '', total: 0, donors: 0, year: 1, reminded: '', created: now, updated: now });
+  Object.assign(c, { id, key: newKey(), okKey: newKey(), test: /تجربة|تجربه|تحربة|^\s*test/i.test(c.name + ' | ' + c.requester), status: 'pending', link: '', total: 0, donors: 0, year: 1, reminded: '', created: now, updated: now });
+  logIt(c, c.requester, 'قُدّم الطلب من الموقع');
   await env.CAMPAIGNS.put('c:' + id, JSON.stringify(c));
   ctx.waitUntil(notify(env, c).catch(() => {}));
   ctx.waitUntil(groupNotify(env, c).catch(() => {}));
-  ctx.waitUntil(smsRequester(env, c).catch(() => {}));
+  if (!c.test) ctx.waitUntil(smsRequester(env, c).catch(() => {}));
   return json({ id });
 }
 
@@ -221,10 +245,65 @@ async function family(req, env, id, key, action, ctx) {
   });
 }
 
-async function admin(req, env, action, ip) {
-  if (!env.ADMIN_CODE || req.headers.get('x-admin-code') !== env.ADMIN_CODE) {
+// اعتماد الطلب من رابط القروب: /ok/<id>/<okKey>
+async function okRequest(req, env, id, k, ctx) {
+  if (!validId(id) || !validKey(k)) return json({ error: 'الرابط غير صحيح.' }, 404);
+  const c = await env.CAMPAIGNS.get('c:' + id, 'json');
+  if (!c || !c.okKey || c.okKey !== k) return json({ error: 'الرابط غير صحيح.' }, 404);
+  const view = () => json({ id, name: c.name, suffix: c.suffix || '', project: PROJECT_NAMES[c.project] || c.project, qty: c.qty || 0, goal: c.goal || 0, requester: c.requester, phone: c.phone, created: c.created, status: c.status, verifiedAt: c.verifiedAt || '', verifiedBy: c.verifiedBy || '', link: c.link || '' });
+  if (req.method === 'GET') return view();
+  if (req.method !== 'POST') return json({ error: 'غير مسموح' }, 405);
+  const b = await readBody(req);
+  const by = clean(b && b.by, 40);
+  if (by.length < 2) return json({ error: 'اكتب اسمك.' }, 400);
+  if (b.reject === true) {
+    if (c.status !== 'pending') return json({ error: 'لا يمكن رفض طلب بعد إطلاقه.' }, 400);
+    c.status = 'rejected'; logIt(c, by, 'رُفض الطلب من القروب'); c.updated = new Date().toISOString();
+    await env.CAMPAIGNS.put('c:' + id, JSON.stringify(c)); return view();
+  }
+  if (c.verifiedAt) return view();
+  c.verifiedAt = new Date().toISOString(); c.verifiedBy = by; c.updated = c.verifiedAt;
+  logIt(c, by, 'اعتُمد الطلب (لجنة التنمية)');
+  await env.CAMPAIGNS.put('c:' + id, JSON.stringify(c));
+  ctx.waitUntil(afterVerify(env, c).catch(() => {}));
+  return view();
+}
+
+// المستخدمون: الرمز العام ADMIN_CODE للمشرف، ورموز فردية في admin_users
+async function whoIs(req, env) {
+  const code = req.headers.get('x-admin-code') || '';
+  if (!code) return null;
+  if (env.ADMIN_CODE && code === env.ADMIN_CODE) return { id: 'root', name: 'المشرف العام', role: 'admin' };
+  const us = (await env.CAMPAIGNS.get('admin_users', 'json')) || [];
+  const u = us.find((x) => x.code && x.code === code);
+  return u ? { id: u.id, name: u.name, role: u.role } : null;
+}
+const CAN = { admin: ['*'], committee: ['verify', 'status', 'result', 'official', 'family', 'remind', 'renew', 'test', 'public', 'total', 'photo', 'link'], store: ['link', 'launch', 'family'] };
+const can = (u, a) => CAN[u.role] && (CAN[u.role].includes('*') || CAN[u.role].includes(a));
+
+async function admin(req, env, action, ip, ctx) {
+  const me = await whoIs(req, env);
+  if (!me) {
     if (await limited(env, 'adm:' + ip, 10)) return json({ error: 'محاولات كثيرة، حاول لاحقًا.' }, 429);
     return json({ error: 'رمز الدخول غير صحيح.' }, 401);
+  }
+  if (action === 'users' || action === 'user_save' || action === 'user_del') {
+    if (me.role !== 'admin') return json({ error: 'للمشرف العام فقط.' }, 403);
+    let us = (await env.CAMPAIGNS.get('admin_users', 'json')) || [];
+    if (action !== 'users') {
+      const b = await readBody(req) || {};
+      if (action === 'user_del') us = us.filter((u) => u.id !== b.id);
+      else {
+        const name = clean(b.name, 40), role = ROLES[b.role] ? b.role : '', phone = digits(b.phone);
+        if (name.length < 2 || !role) return json({ error: 'اكتب الاسم واختر الدور.' }, 400);
+        if (phone && !/^05\d{8}$/.test(phone)) return json({ error: 'الجوال بصيغة 05xxxxxxxx.' }, 400);
+        const ex = us.find((u) => u.id === b.id);
+        if (ex) Object.assign(ex, { name, role, phone });
+        else { let cd; do { cd = String(100000 + (crypto.getRandomValues(new Uint32Array(1))[0] % 900000)); } while (us.some((u) => u.code === cd) || cd === env.ADMIN_CODE); us.push({ id: newId(), name, role, phone, code: cd, created: new Date().toISOString() }); }
+      }
+      await env.CAMPAIGNS.put('admin_users', JSON.stringify(us));
+    }
+    return json({ users: us, roles: ROLES });
   }
   if (action === 'list' && req.method === 'GET') {
     const items = [];
@@ -232,23 +311,58 @@ async function admin(req, env, action, ip) {
     do {
       const l = await env.CAMPAIGNS.list({ prefix: 'c:', cursor });
       const vals = await Promise.all(l.keys.map((k) => env.CAMPAIGNS.get(k.name, 'json')));
-      for (const v of vals) { if (v && !v.key) { v.key = newKey(); await env.CAMPAIGNS.put('c:' + v.id, JSON.stringify(v)); } }
+      for (const v of vals) { if (v && (!v.key || !v.okKey)) { v.key = v.key || newKey(); v.okKey = v.okKey || newKey(); await env.CAMPAIGNS.put('c:' + v.id, JSON.stringify(v)); } }
       await Promise.all(vals.map(async (v) => { if (v && v.link && (v.status === 'active' || v.status === 'closed')) { const st = await storeLive(v.link); if (st && st.ok) v.live = Math.round(st.collected); } }));
       items.push(...vals.filter(Boolean));
       cursor = l.list_complete ? null : l.cursor;
     } while (cursor);
     items.sort((a, b) => (a.created < b.created ? 1 : -1));
-    return json({ items });
+    // اقتراح ربط بمشاريع المتجر التي رصدها نظام الحلقات (KV yq-halaqat → list)
+    let hq = [];
+    if (env.HQ) { try { hq = (await env.HQ.get('list', 'json')) || []; } catch (e) {} }
+    const used = new Set(items.map((c) => (String(c.link || '').match(/\/p\/(\d+)/) || [])[1]).filter(Boolean));
+    for (const c of items) {
+      if (c.link || c.status === 'rejected' || c.status === 'closed') continue;
+      const k = nameKey(c.name); if (!k) continue;
+      const s = hq.filter((h) => !used.has(String(h.id)) && nameKey(h.name).startsWith(k)).slice(0, 3).map((h) => ({ id: String(h.id), name: h.name }));
+      if (s.length) c.suggest = s;
+    }
+    return json({ items, me, roles: ROLES });
   }
   if (req.method !== 'POST') return json({ error: 'غير مسموح' }, 405);
   const b = await readBody(req);
   if (!b || !validId(b.id)) return json({ error: 'بيانات غير صالحة.' }, 400);
   const key = 'c:' + b.id, c = await env.CAMPAIGNS.get(key, 'json');
   if (!c) return json({ error: 'الطلب غير موجود.' }, 404);
-  if (action === 'delete') { await env.CAMPAIGNS.delete(key); return json({ ok: true }); }
+  if (action === 'delete') { if (me.role !== 'admin') return json({ error: 'الحذف للمشرف العام فقط.' }, 403); await env.CAMPAIGNS.delete(key); return json({ ok: true }); }
+  if (action === 'verify') {
+    if (!can(me, 'verify')) return json({ error: 'ليست من صلاحياتك.' }, 403);
+    if (!c.verifiedAt) { c.verifiedAt = new Date().toISOString(); c.verifiedBy = me.name; logIt(c, me.name, 'اعتُمد الطلب من اللوحة'); c.updated = c.verifiedAt; await env.CAMPAIGNS.put(key, JSON.stringify(c)); ctx.waitUntil(afterVerify(env, c).catch(() => {})); }
+    return json({ ok: true });
+  }
+  if (action === 'note') {
+    const a = clean(b.a, 120); if (!a) return json({ error: 'فارغ' }, 400);
+    if (b.family) c.familySentAt = new Date().toISOString();
+    logIt(c, me.name, a); c.updated = new Date().toISOString(); await env.CAMPAIGNS.put(key, JSON.stringify(c)); return json({ ok: true });
+  }
   if (action === 'update') {
+    const deny = (a) => json({ error: 'ليست من صلاحياتك: ' + a }, 403);
+    if (b.link !== undefined && clean(b.link, 300) !== (c.link || '') && !can(me, 'link')) return deny('رابط المتجر');
+    if (b.status !== undefined && b.status !== c.status) {
+      const launch = b.status === 'active' && c.status === 'pending';
+      if (!(can(me, 'status') || (launch && can(me, 'launch')))) return deny('تغيير الحالة');
+    }
+    for (const [f, a] of [['result', 'result'], ['official', 'official'], ['total', 'total'], ['photo', 'photo'], ['test', 'test'], ['showPublic', 'public'], ['donors', 'total'], ['remind', 'remind'], ['started', 'status']]) {
+      if (b[f] !== undefined && String(b[f]) !== String(c[f] ?? (f === 'official' ? !!c.officialAt : '')) && !can(me, a)) delete b[f];
+    }
+    const before = { status: c.status, link: c.link || '', result: c.result || '', officialAt: c.officialAt || '' };
     if (b.status !== undefined) {
       if (!STATUSES.includes(b.status)) return json({ error: 'حالة غير صالحة.' }, 400);
+      if (b.status === 'active' && c.status !== 'active') {
+        const lk = b.link !== undefined ? clean(b.link, 300) : (c.link || '');
+        if (!STORE_RE.test(lk)) return json({ error: 'لا يُطلق المشروع قبل وضع رابطه في المتجر (store.yq.org.sa/p/…).' }, 400);
+        if (!c.verifiedAt && me.role !== 'admin') return json({ error: 'الطلب لم يُعتمد من لجنة التنمية بعد.' }, 400);
+      }
       if (b.status === 'active' && c.status !== 'active' && !c.approvedNotified) { c.approvedNotified = new Date().toISOString(); c._notifyApproved = true; }
       c.status = b.status;
       if (b.status === 'active' && !c.started) c.started = new Date().toISOString();
@@ -269,6 +383,13 @@ async function admin(req, env, action, ip) {
     if (b.total !== undefined) c.total = Math.max(0, Math.min(1e9, parseInt(b.total, 10) || 0));
     if (b.donors !== undefined) c.donors = Math.max(0, Math.min(1e7, parseInt(b.donors, 10) || 0));
     if (b.remind !== undefined) c.remind = b.remind === true;
+    if (b.test !== undefined) c.test = b.test === true;
+    if (b.showPublic !== undefined) c.showPublic = b.showPublic === true;
+    const ST_AR = { pending: 'بانتظار الاعتماد', active: 'أُطلق المشروع', closed: 'أُغلق المشروع', rejected: 'رُفض الطلب' };
+    if (c.status !== before.status) logIt(c, me.name, ST_AR[c.status] || c.status);
+    if ((c.link || '') !== before.link) logIt(c, me.name, c.link ? 'وُضع رابط المتجر' : 'حُذف رابط المتجر');
+    if ((c.result || '') !== before.result && c.result) logIt(c, me.name, 'كُتبت نتيجة التخصيص');
+    if ((c.officialAt || '') !== before.officialAt) logIt(c, me.name, c.officialAt ? 'نُشر رسميًا في قنوات الجمعية' : 'أُلغي تسجيل النشر الرسمي');
     c.updated = new Date().toISOString();
     const notifyApproved = c._notifyApproved; delete c._notifyApproved;
     await env.CAMPAIGNS.put(key, JSON.stringify(c));
@@ -277,7 +398,9 @@ async function admin(req, env, action, ip) {
   }
   // الذكرى السنوية: تسجيل التذكير، أو تجديد الحملة لعام جديد
   if (action === 'reminded' || action === 'renew') {
+    if (!can(me, 'renew')) return json({ error: 'ليست من صلاحياتك.' }, 403);
     c.reminded = new Date().toISOString();
+    logIt(c, me.name, action === 'renew' ? 'جُدّد المشروع لعام جديد' : 'أُرسل تذكير الذكرى السنوية');
     if (action === 'renew') { c.year = (c.year || 1) + 1; c.status = 'active'; c.started = new Date().toISOString(); c.closedAt = ''; c.result = ''; c.endNotified = ''; c.officialNotified = ''; c.officialAt = ''; }
     c.updated = c.reminded;
     await env.CAMPAIGNS.put(key, JSON.stringify(c));
@@ -302,7 +425,20 @@ async function endSweep(env) {
     const l = await env.CAMPAIGNS.list({ prefix: 'c:', cursor });
     for (const k of l.keys) {
       const c = await env.CAMPAIGNS.get(k.name, 'json');
-      if (!c || c.status !== 'active' || !c.started) continue;
+      if (!c || c.test) continue;
+      // تأخر الاعتماد ٢٤ ساعة، أو تأخر رابط المتجر ٢٤ ساعة بعد الاعتماد (مرة واحدة لكل منهما)
+      if (c.status === 'pending') {
+        const who0 = c.name + (c.suffix ? ' ' + c.suffix : '');
+        if (!c.verifiedAt && !c.lateNotified && now - new Date(c.created).getTime() > 864e5) {
+          await groupSend(env, ['⏰ *طلب لم يُعتمد منذ أكثر من يوم*', '*العزيز:* ' + who0, '*المشروع:* ' + (PROJECT_NAMES[c.project] || c.project), '*مقدّم الطلب:* ' + c.requester + ' — ' + c.phone, '', '✅ للاعتماد:', 'https://sadaqa.yanbuquran.app/ok/' + c.id + '/' + c.okKey].join('\n'), 'تأخر اعتماد — ' + c.name);
+          c.lateNotified = new Date().toISOString(); await env.CAMPAIGNS.put(k.name, JSON.stringify(c));
+        } else if (c.verifiedAt && !c.link && !c.lateLinkNotified && now - new Date(c.verifiedAt).getTime() > 864e5) {
+          await toStore(env, c, ['تذكير: طلب معتمد منذ أكثر من يوم وما زال بلا رابط متجر', 'العزيز: ' + who0, '', 'ضع الرابط وأطلقه من اللوحة:', 'https://sadaqa.yanbuquran.app/admin#c-' + c.id].join('\n'), 'late-' + c.id);
+          c.lateLinkNotified = new Date().toISOString(); await env.CAMPAIGNS.put(k.name, JSON.stringify(c));
+        }
+        continue;
+      }
+      if (c.status !== 'active' || !c.started) continue;
       const endsAt = new Date(c.started).getTime() + DAYS(c.project) * 864e5;
       const who = c.name + (c.suffix ? ' ' + c.suffix : '');
       // بلوغ ٨٠٪ من المستهدف: المشروع جاهز للنشر في قنوات الجمعية الرسمية (مرة واحدة)
@@ -344,8 +480,30 @@ async function endSweep(env) {
   } while (cursor);
 }
 
+// ملخص أسبوعي كل خميس للقروب وتيليجرام
+async function weekly(env) {
+  const all = []; let cursor;
+  do { const l = await env.CAMPAIGNS.list({ prefix: 'c:', cursor }); all.push(...(await Promise.all(l.keys.map((k) => env.CAMPAIGNS.get(k.name, 'json')))).filter((c) => c && !c.test)); cursor = l.list_complete ? null : l.cursor; } while (cursor);
+  const wk = Date.now() - 7 * 864e5, n = (f) => all.filter(f).length;
+  let sum = 0; for (const c of all) if (c.status === 'active' || c.status === 'closed') sum += liveTotal(c, await storeLive(c.link));
+  const off = all.filter((c) => c.status === 'active' && !c.officialAt && c.goal && liveTotal(c, null) >= c.goal * 0.8).length;
+  const ended = all.filter((c) => c.status === 'active' && c.started && Date.now() > new Date(c.started).getTime() + DAYS(c.project) * 864e5);
+  const text = ['📊 *الملخص الأسبوعي — صدقة لعزيز عليك*', '━━━━━━━━━━',
+    '*طلبات جديدة هذا الأسبوع:* ' + n((c) => new Date(c.created).getTime() > wk),
+    '*بانتظار اعتماد اللجنة:* ' + n((c) => c.status === 'pending' && !c.verifiedAt),
+    '*بانتظار رابط المتجر:* ' + n((c) => c.status === 'pending' && c.verifiedAt),
+    '*مشاريع جارية:* ' + n((c) => c.status === 'active'),
+    '*أُطلقت هذا الأسبوع:* ' + n((c) => c.started && new Date(c.started).getTime() > wk),
+    '*تنتظر النشر الرسمي:* ' + off,
+    '*انتهت مدتها وتنتظر التخصيص:* ' + ended.length,
+    '*اكتملت (مغلقة):* ' + n((c) => c.status === 'closed'),
+    '*إجمالي المجموع:* ' + Math.round(sum) + ' ريال', '━━━━━━━━━━', 'اللوحة:', 'https://sadaqa.yanbuquran.app/admin'].join('\n');
+  await groupSend(env, text, 'الملخص الأسبوعي');
+  const prev = await env.WA.get('tg_out'); await env.WA.put('tg_out', (prev ? prev + '\n\n— — —\n\n' : '') + text.replace(/\*/g, ''));
+}
+
 export default {
-  async scheduled(event, env, ctx) { ctx.waitUntil(endSweep(env)); },
+  async scheduled(event, env, ctx) { ctx.waitUntil(event.cron === '0 14 * * 4' ? weekly(env) : endSweep(env)); },
   async fetch(req, env, ctx) {
     const u = new URL(req.url), p = u.pathname.replace(/\/+$/, '') || '/';
     const ip = req.headers.get('cf-connecting-ip') || 'x';
@@ -354,7 +512,14 @@ export default {
         if (p === '/api/request' && req.method === 'POST') return await createRequest(req, env, ip, ctx);
         if (p.startsWith('/api/c/') && req.method === 'GET') return await publicCampaign(env, p.slice(7), ctx);
         if (p.startsWith('/api/ahl/')) { const [id, key, action] = p.slice(9).split('/'); return await family(req, env, id, key, action || '', ctx); }
-        if (p.startsWith('/api/admin/')) return await admin(req, env, p.slice(11), ip);
+        if (p.startsWith('/api/ok/')) { const [id, k] = p.slice(8).split('/'); return await okRequest(req, env, id, k, ctx); }
+        if (p === '/api/done' && req.method === 'GET') {
+          const out = []; let cursor;
+          do { const l = await env.CAMPAIGNS.list({ prefix: 'c:', cursor }); for (const c of await Promise.all(l.keys.map((k) => env.CAMPAIGNS.get(k.name, 'json')))) if (c && c.status === 'closed' && c.showPublic && !c.test) out.push({ name: c.name, suffix: c.suffix || '', project: PROJECT_NAMES[c.project] || c.project, result: c.result || '', at: c.closedAt || '' }); cursor = l.list_complete ? null : l.cursor; } while (cursor);
+          out.sort((a, b) => (a.at < b.at ? 1 : -1));
+          return new Response(JSON.stringify({ items: out.slice(0, 24) }), { headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'public, max-age=300' } });
+        }
+        if (p.startsWith('/api/admin/')) return await admin(req, env, p.slice(11), ip, ctx);
         return json({ error: 'غير موجود' }, 404);
       }
       if (!['GET', 'HEAD'].includes(req.method)) return new Response('غير مسموح', { status: 405, headers: NOINDEX });
@@ -363,6 +528,7 @@ export default {
       if (FILES[p]) return await serveFile(FILES[p]);
       if (/^\/c\/[a-z0-9]{6}$/.test(p)) return await serveFile('c.html');
       if (/^\/ahl\/[a-z0-9]{6}\/[a-z0-9]{10}$/.test(p)) return await serveFile('ahl.html');
+      if (/^\/ok\/[a-z0-9]{6}\/[a-z0-9]{10}$/.test(p)) return await serveFile('ok.html');
       return Response.redirect(u.origin + '/', 302);
     } catch (e) {
       return json({ error: 'حدث خطأ غير متوقع.' }, 500);
