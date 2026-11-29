@@ -126,6 +126,15 @@
   <div class="tabs" id="tabs" role="tablist"></div>
   <input id="q" type="search" placeholder="ابحث بالاسم أو الجوال أو رقم الطلب">
   <div class="reqs" id="rows"></div>
+  <details class="box users" id="opsBox" style="margin-top:24px"><summary><b>الاستقرار</b> <span id="opsBadge"></span></summary>
+    <h4 style="margin:12px 0 6px">فحص الصحة <small id="hAt" class="hint"></small></h4>
+    <div id="hRows"></div>
+    <div class="acts" style="margin-top:8px"><button class="chip" id="hNow" type="button">افحص الآن</button></div>
+    <h4 style="margin:16px 0 6px">أعطال الإرسال</h4>
+    <div id="eRows"></div>
+    <div id="bakBox" hidden><h4 style="margin:16px 0 6px">النسخ الاحتياطية (يومية، ٣٠ يومًا)</h4><div id="bRows"></div>
+    <div class="acts" style="margin-top:8px"><button class="chip" id="bNow" type="button">نسخة الآن</button></div></div>
+  </details>
   <details class="box users" id="usersBox" hidden style="margin-top:24px"><summary><b>المستخدمون والصلاحيات</b></summary>
     <p class="hint">يدخل كل شخص بجواله المسجّل هنا (رمز على واتساب)، ويظهر اسمه في سجل الطلبات. الرمز الظاهر احتياطي. «روابط المتجر» يرى زر الإطلاق ويصله تنبيه واتساب عند اعتماد كل طلب (إن كُتب جواله). «لجنة التنمية» تعتمد وتنشر رسميًا وتخصّص وتغلق. «المشرف العام» كل الصلاحيات.</p>
     <div id="uRows"></div>
@@ -161,7 +170,7 @@ const SUM = (c) => Math.max(c.total || 0, c.live || 0);
 let ITEMS = [], TAB = '', Q = '', FIRST = true, ME = { role: 'admin', name: '' }, ROLES = {};
 async function load() {
   const L = await api('list'); ITEMS = L.items; ME = L.me || ME; ROLES = L.roles || {};
-  $('who').textContent = ME.name + ' · ' + (ROLES[ME.role] || ME.role); $('usersBox').hidden = ME.role !== 'admin'; $('adminTools').hidden = ME.role !== 'admin'; $('adminSum').hidden = false; if (ME.role === 'admin' && !USERS_LOADED) loadUsers();
+  $('who').textContent = ME.name + ' · ' + (ROLES[ME.role] || ME.role); $('usersBox').hidden = ME.role !== 'admin'; $('adminTools').hidden = ME.role !== 'admin'; $('adminSum').hidden = false; if (ME.role === 'admin' && !USERS_LOADED) loadUsers(); if (!OPS_LOADED) { OPS_LOADED = true; loadOps(); }
   if (FIRST) {
     FIRST = false;
     const m = location.hash.match(/^#c-([a-z0-9]{6})$/), hit = m && ITEMS.find((c) => c.id === m[1]);
@@ -319,6 +328,35 @@ $('rows').addEventListener('click', async (e) => {
     await load();
   } catch (x) { flash(x.message); }
 });
+async function loadOps() {
+  try {
+    const o = await api('ops'), h = o.health, errs = o.errs || [];
+    const bad = (h && h.items || []).filter((x) => !x.ok).length + errs.length;
+    $('opsBadge').innerHTML = bad ? '<span class="badge ended">' + ar(bad) + '</span>' : '<span class="badge active">سليم</span>';
+    $('hAt').textContent = h ? '— ' + new Date(h.at).toLocaleString('ar-SA-u-nu-arab', { dateStyle: 'short', timeStyle: 'short' }) : '';
+    $('hRows').innerHTML = h ? h.items.map((x) => '<div class="urow"><span>' + (x.ok ? '✅' : '⚠️') + ' <b>' + esc(x.name) + '</b></span><span class="hint">' + esc(x.note) + '</span></div>').join('') : '<p class="hint">لم يُفحص بعد؛ اضغط «افحص الآن».</p>';
+    $('eRows').innerHTML = errs.length ? errs.map((e) => '<div class="urow" data-e="' + esc(e.id) + '"><span><b>' + esc(e.label || e.kind) + '</b><br><span class="hint" dir="ltr">' + esc((e.t || '').slice(0, 16).replace('T', ' ')) + '</span></span><span><button class="chip hot eRetry" type="button">أعد الإرسال</button> <button class="chip eDel" type="button">تجاهل</button></span></div>').join('') : '<p class="hint">لا أعطال.</p>';
+    if (ME.role === 'admin') {
+      $('bakBox').hidden = false;
+      const b = await api('backups');
+      $('bRows').innerHTML = (b.list || []).map((x) => '<div class="urow" data-d="' + esc(x.d) + '"><span><b dir="ltr">' + esc(x.d) + '</b> · ' + ar(x.n || 0) + ' طلب</span><span><button class="chip bGet" type="button">تنزيل</button> <button class="chip bRes" type="button">استعادة</button></span></div>').join('') || '<p class="hint">لا نسخ بعد.</p>';
+    }
+  } catch (x) {}
+}
+$('hNow').addEventListener('click', async () => { try { await api('health_now', {}); await loadOps(); flash('اكتمل الفحص.'); } catch (x) { flash(x.message); } });
+$('bNow').addEventListener('click', async () => { try { const r = await api('backup_now', {}); await loadOps(); flash('حُفظت نسخة: ' + ar(r.n) + ' طلب.'); } catch (x) { flash(x.message); } });
+$('eRows').addEventListener('click', async (e) => {
+  const row = e.target.closest('[data-e]'); if (!row) return;
+  try { if (e.target.classList.contains('eRetry')) { await api('retry', { id: row.dataset.e }); flash('أُعيد الإرسال.'); } else if (e.target.classList.contains('eDel')) await api('err_del', { id: row.dataset.e }); else return; await loadOps(); } catch (x) { flash(x.message); }
+});
+$('bRows').addEventListener('click', async (e) => {
+  const row = e.target.closest('[data-d]'); if (!row) return; const d = row.dataset.d;
+  try {
+    if (e.target.classList.contains('bGet')) { const j = await api('backup_get', { d }); const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify(j, null, 1)], { type: 'application/json' })); a.download = 'sadaqa-backup-' + d + '.json'; a.click(); }
+    else if (e.target.classList.contains('bRes')) { if (!e.target.dataset.sure) { e.target.dataset.sure = 1; e.target.textContent = 'تأكيد الاستعادة'; return; } const r = await api('restore', { d }); flash('استُعيدت ' + ar(r.n) + ' طلب (وحُفظت نسخة من الوضع السابق).'); await load(); await loadOps(); }
+  } catch (x) { flash(x.message); }
+});
+let OPS_LOADED = false;
 let USERS_LOADED = false;
 async function loadUsers(j) {
   USERS_LOADED = true;

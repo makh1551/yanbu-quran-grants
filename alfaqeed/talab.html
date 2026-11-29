@@ -17,6 +17,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="/style.css">
+<script src="https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit" async defer></script>
 <style>
   body { background: var(--sand); }
   header.top .wrap { justify-content: center; }
@@ -201,6 +202,10 @@ $('f').addEventListener('submit', async (e) => {
   if (!d.commit) return fail('أشّر على خانة الموافقة لإكمال الطلب.', 'fCommit');
   const btn = $('send'); btn.disabled = true; btn.textContent = 'جارٍ الإرسال…';
   try {
+    d.ts = await new Promise((res) => { // تحقق خفي من Cloudflare، وإن تعذّر يُرسل الطلب بدونه
+      try { if (!window.turnstile) return res(''); const el = document.createElement('div'); document.body.appendChild(el); const t = setTimeout(() => res(''), 8000);
+        window.turnstile.render(el, { sitekey: '0x4AAAAAAGYrgkTUYsUA2XVK', callback: (k) => { clearTimeout(t); res(k); }, 'error-callback': () => { clearTimeout(t); res(''); } }); } catch (e) { res(''); }
+    });
     const r = await fetch('/api/request', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(d) });
     const j = await r.json();
     if (!r.ok) throw new Error(j.error || 'تعذّر إرسال الطلب.');

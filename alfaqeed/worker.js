@@ -2,7 +2,7 @@
 // الصفحات من مستودع الجمعية، والحملات في مخزن KV (الربط: CAMPAIGNS)، ورمز الإدارة في ADMIN_CODE.
 // تنبيه تيليجرام لكل طلب جديد عبر مخزن واتسابي (الربط: WA، المفتاح tg_out).
 const BASE = 'https://raw.githubusercontent.com/makh1551/yanbu-quran-grants/main/alfaqeed';
-const FILES = { '/': 'index.html', '/majlis': 'majlis.html', '/admin': 'admin.html', '/talab': 'talab.html', '/style.css': 'style.css', '/app.js': 'app.js', '/logo.png': 'logo.png', '/waqf.jpg': 'waqf.jpg', '/talab.jpg': 'talab.jpg', '/ahl-photo.jpg': 'ahl-photo.jpg', '/ahl-logo.png': 'ahl-logo.png' };
+const FILES = { '/ok.html': 'ok.html', '/': 'index.html', '/majlis': 'majlis.html', '/admin': 'admin.html', '/talab': 'talab.html', '/style.css': 'style.css', '/app.js': 'app.js', '/logo.png': 'logo.png', '/waqf.jpg': 'waqf.jpg', '/talab.jpg': 'talab.jpg', '/ahl-photo.jpg': 'ahl-photo.jpg', '/ahl-logo.png': 'ahl-logo.png' };
 const STORE_RE = /^https:\/\/store\.yq\.org\.sa\/p\/\d{3,9}/;
 const ROLES = { admin: 'المشرف العام', committee: 'لجنة التنمية', store: 'روابط المتجر' };
 const logIt = (c, by, a) => { c.log = [...(c.log || []), { t: new Date().toISOString(), by: by || 'النظام', a }].slice(-40); };
@@ -50,11 +50,30 @@ async function storeLive(link, ctx) {
 }
 const liveTotal = (c, st) => Math.max(c.total || 0, st && st.ok ? Math.round(st.collected) : 0);
 
-async function serveFile(file) {
-  const r = await fetch(BASE + '/' + file, { cf: { cacheTtl: 120, cacheEverything: true } });
-  if (!r.ok) return new Response('غير متاح', { status: 502, headers: NOINDEX });
-  const ext = file.split('.').pop();
-  return new Response(r.body, { headers: { 'content-type': TYPES[ext], 'cache-control': ext === 'html' ? 'public, max-age=60' : 'public, max-age=300', ...(file === 'index.html' ? { 'x-content-type-options': 'nosniff' } : NOINDEX) } });
+// الصفحات تُحفظ في KV (pg:<ملف>) وتُقدَّم منه؛ وتُحدَّث من المستودع في الخلفية كل دقيقتين، فلا يتوقف الموقع إن تعطل GitHub
+async function pullFile(env, file) {
+  const ext = file.split('.').pop(), bin = ext === 'png' || ext === 'jpg';
+  const r = await fetch(BASE + '/' + file, { cf: { cacheTtl: 60 } });
+  if (!r.ok) return null;
+  const body = bin ? await r.arrayBuffer() : await r.text();
+  const buf = bin ? body : new TextEncoder().encode(body);
+  const h = [...new Uint8Array(await crypto.subtle.digest('SHA-1', buf))].slice(0, 8).map((x) => x.toString(16).padStart(2, '0')).join('');
+  const old = await env.CAMPAIGNS.getWithMetadata('pg:' + file, 'stream');
+  if (!old.metadata || old.metadata.h !== h) await env.CAMPAIGNS.put('pg:' + file, body, { metadata: { h, at: Date.now() } });
+  return body;
+}
+async function serveFile(file, env, ctx) {
+  const ext = file.split('.').pop(), bin = ext === 'png' || ext === 'jpg';
+  let body = env ? await env.CAMPAIGNS.get('pg:' + file, bin ? 'arrayBuffer' : 'text') : null;
+  if (body) {
+    const chk = new Request('https://cache.alfaqeed/chk/' + file);
+    if (!(await caches.default.match(chk))) {
+      await caches.default.put(chk, new Response('1', { headers: { 'cache-control': 'max-age=120' } }));
+      ctx.waitUntil(pullFile(env, file).catch(() => {}));
+    }
+  } else body = env ? await pullFile(env, file).catch(() => null) : null;
+  if (!body) return new Response('غير متاح', { status: 502, headers: NOINDEX });
+  return new Response(body, { headers: { 'content-type': TYPES[ext], 'cache-control': ext === 'html' ? 'public, max-age=60' : 'public, max-age=300', ...(file === 'index.html' ? { 'x-content-type-options': 'nosniff' } : NOINDEX) } });
 }
 
 // حد للمحاولات لكل عنوان: n محاولة في الساعة
@@ -108,9 +127,15 @@ async function waOfficial(env, to, p1, p2, p3) {
   if (r.ok && d.messages && d.messages[0] && env.RDB) await env.RDB.prepare("INSERT OR IGNORE INTO rasmi_msgs(wamid,dir,phone,name,type,text,template,status,ts,read) VALUES(?,?,?,?,?,?,?,?,?,1)").bind(d.messages[0].id, 'out', to, 'صدقة لعزيز عليك', 'template', [p1, p2, p3].join(' | '), 'yq_campaign_update', 'sent', Date.now()).run().catch(() => {});
   return r.ok && !!(d.messages && d.messages[0]);
 }
-async function smsTo(env, to, body) {
-  if (!env.OURSMS_TOKEN) return;
-  await fetch('https://api.oursms.com/msgs/sms', { method: 'POST', headers: { 'content-type': 'application/json', authorization: 'Bearer ' + env.OURSMS_TOKEN }, body: JSON.stringify({ src: 'YQorgsa', dests: [to], body }) });
+// سجل الأعطال (KV errs، آخر ٦٠): كل إرسال فشل يُحفظ مع ما يلزم لإعادته من اللوحة
+async function logErr(env, e) {
+  try { const l = (await env.CAMPAIGNS.get('errs', 'json')) || []; l.unshift({ id: newId(), t: new Date().toISOString(), ...e }); await env.CAMPAIGNS.put('errs', JSON.stringify(l.slice(0, 60))); } catch (x) {}
+}
+async function smsTo(env, to, body, quiet) {
+  let ok = false, code = 'بلا رمز';
+  if (env.OURSMS_TOKEN) { try { const r = await fetch('https://api.oursms.com/msgs/sms', { method: 'POST', headers: { 'content-type': 'application/json', authorization: 'Bearer ' + env.OURSMS_TOKEN }, body: JSON.stringify({ src: 'YQorgsa', dests: [to], body }) }); ok = r.ok; code = r.status; } catch (e) { code = 'شبكة'; } }
+  if (!ok && !quiet) await logErr(env, { kind: 'sms', to, body, label: 'رسالة نصية إلى ' + to + ' (واتساب الجمعية تعذّر أيضًا) — ' + code });
+  return ok;
 }
 const reqTitle = (c) => 'صدقة جارية عن ' + c.name + (c.suffix ? ' ' + c.suffix : '');
 async function smsRequester(env, c) {
@@ -153,15 +178,19 @@ async function groupNotify(env, c) {
     'https://sadaqa.yanbuquran.app/ok/' + c.id + '/' + c.okKey,
   ].filter(Boolean).join('\n');
   const r = await fetch(WA_API + '/send', { method: 'POST', headers: h, body: JSON.stringify({ to: gid, from: 'ja430', text, sms: false, queue: true, min_delay: 1, max_delay: 3, name_campaign: 'طلب يحتاج اعتماد — ' + c.name }) });
-  if (!r.ok) { const prev = await env.WA.get('tg_out'); await env.WA.put('tg_out', (prev ? prev + '\n\n— — —\n\n' : '') + 'تنبيه: تعذّر إرسال طلب ' + c.name + ' لقروب لجنة التنمية (رمز ' + r.status + ').'); }
+  if (!r.ok) { const prev = await env.WA.get('tg_out'); await env.WA.put('tg_out', (prev ? prev + '\n\n— — —\n\n' : '') + 'تنبيه: تعذّر إرسال طلب ' + c.name + ' لقروب لجنة التنمية (رمز ' + r.status + ').'); await logErr(env, { kind: 'group', text, label: 'القروب: طلب يحتاج اعتماد — ' + c.name + ' — ' + r.status }); }
 }
 
 // رسالة عامة إلى قروب لجنة التنمية عبر طابور خادم الواتساب
 async function groupSend(env, text, label) {
   if (!env.WA_API_KEY) return false;
   const gid = (await env.CAMPAIGNS.get('wa_group_id')) || '120363403219823007@g.us';
-  const r = await fetch(WA_API + '/send', { method: 'POST', headers: { 'content-type': 'application/json', 'x-api-key': env.WA_API_KEY }, body: JSON.stringify({ to: gid, from: 'ja430', text, sms: false, queue: true, min_delay: 1, max_delay: 3, name_campaign: label }) });
-  if (!r.ok) { const prev = await env.WA.get('tg_out'); await env.WA.put('tg_out', (prev ? prev + '\n\n— — —\n\n' : '') + 'تنبيه: تعذّر إرسال «' + label + '» لقروب لجنة التنمية (رمز ' + r.status + ').'); }
+  let r = { ok: false, status: 'شبكة' };
+  try { r = await fetch(WA_API + '/send', { method: 'POST', headers: { 'content-type': 'application/json', 'x-api-key': env.WA_API_KEY }, body: JSON.stringify({ to: gid, from: 'ja430', text, sms: false, queue: true, min_delay: 1, max_delay: 3, name_campaign: label }) }); } catch (e) {}
+  if (!r.ok) {
+    const prev = await env.WA.get('tg_out'); await env.WA.put('tg_out', (prev ? prev + '\n\n— — —\n\n' : '') + 'تنبيه: تعذّر إرسال «' + label + '» لقروب لجنة التنمية (رمز ' + r.status + '). أعد الإرسال من قسم الأعطال في اللوحة.');
+    await logErr(env, { kind: 'group', text, label: 'القروب: ' + label + ' — ' + r.status });
+  }
   return r.ok;
 }
 
@@ -192,7 +221,16 @@ async function afterVerify(env, c) {
 async function createRequest(req, env, ip, ctx) {
   const b = await readBody(req);
   if (!b) return json({ error: 'بيانات الطلب غير صالحة.' }, 400);
-  if (b.website) return json({ id: newId() }); // مصيدة الروبوتات
+  if (b.website) return json({ id: newId() });
+  // التحقق الخفي (Turnstile): إن غاب الرمز نشدّد حد الطلبات، وإن تعذّر الاتصال بالتحقق نقبل الطلب
+  if (env.TS_SECRET) {
+    if (b.ts) {
+      try {
+        const v = await (await fetch('https://challenges.cloudflare.com/turnstile/v0/siteverify', { method: 'POST', body: new URLSearchParams({ secret: env.TS_SECRET, response: String(b.ts), remoteip: ip }) })).json();
+        if (v && v.success === false) return json({ error: 'تعذّر التحقق، حدّث الصفحة وأعد المحاولة.' }, 400);
+      } catch (e) {}
+    } else if (await limited(env, 'nots:' + ip, 2)) return json({ error: 'تجاوزت عدد الطلبات المسموح به مؤقتًا.' }, 429);
+  } // مصيدة الروبوتات
   const c = {
     name: clean(b.name, 60), suffix: SUFFIXES.includes(b.suffix) || b.suffix === '' ? b.suffix : SUFFIXES[0], project: b.project,
     requester: clean(b.requester, 60), relation: clean(b.relation, 30), phone: digits(b.phone), remind: b.remind === true, commit: b.commit === true,
@@ -328,6 +366,32 @@ async function admin(req, env, action, ip, ctx) {
   if (!me) {
     if (await limited(env, 'adm:' + ip, 10)) return json({ error: 'محاولات كثيرة، حاول لاحقًا.' }, 429);
     return json({ error: 'رمز الدخول غير صحيح.' }, 401);
+  }
+  // الاستقرار: الصحة والأعطال للجميع، والنسخ الاحتياطية للمشرف
+  if (action === 'ops' && req.method === 'GET') return json({ health: await env.CAMPAIGNS.get('health', 'json'), errs: (await env.CAMPAIGNS.get('errs', 'json')) || [] });
+  if (action === 'health_now') return json({ health: await health(env, false) });
+  if (action === 'retry' || action === 'err_del') {
+    const b = await readBody(req) || {}; let l = (await env.CAMPAIGNS.get('errs', 'json')) || [];
+    const e = l.find((x) => x.id === b.id); if (!e) return json({ error: 'غير موجود' }, 404);
+    if (action === 'retry') {
+      const ok = e.kind === 'group' ? await groupSend(env, e.text, (e.label || '').replace(/^القروب: /, '').replace(/ — [^—]*$/, '') + ' (إعادة)') : e.kind === 'sms' ? await smsTo(env, e.to, e.body, true) : false;
+      l = (await env.CAMPAIGNS.get('errs', 'json')) || [];
+      if (!ok) return json({ error: 'تعذّر الإرسال مرة أخرى.' }, 502);
+    }
+    await env.CAMPAIGNS.put('errs', JSON.stringify(l.filter((x) => x.id !== b.id)));
+    return json({ ok: true });
+  }
+  if (['backups', 'backup_now', 'backup_get', 'restore'].includes(action)) {
+    if (me.role !== 'admin') return json({ error: 'للمشرف العام فقط.' }, 403);
+    if (action === 'backup_now') return json(await backup(env));
+    if (action === 'backups') { const l = await env.CAMPAIGNS.list({ prefix: 'bak:' }); return json({ list: l.keys.map((k) => ({ d: k.name.slice(4), n: k.metadata && k.metadata.n })).sort((a, b) => (a.d < b.d ? 1 : -1)) }); }
+    const b = await readBody(req) || {}; const bk = await env.CAMPAIGNS.get('bak:' + String(b.d || ''), 'json');
+    if (!bk) return json({ error: 'النسخة غير موجودة.' }, 404);
+    if (action === 'backup_get') return json(bk);
+    await backup(env); // نسخة من الوضع الحالي قبل الاستعادة
+    for (const c of bk.items || []) if (c && validId(c.id)) await env.CAMPAIGNS.put('c:' + c.id, JSON.stringify(c));
+    if (Array.isArray(bk.users) && bk.users.length) await env.CAMPAIGNS.put('admin_users', JSON.stringify(bk.users));
+    return json({ ok: true, n: (bk.items || []).length });
   }
   if (action === 'users' || action === 'user_save' || action === 'user_del') {
     if (me.role !== 'admin') return json({ error: 'للمشرف العام فقط.' }, 403);
@@ -545,6 +609,53 @@ async function endSweep(env) {
   } while (cursor);
 }
 
+// نسخة احتياطية يومية (bak:YYYY-MM-DD، ٣١ يومًا)
+async function backup(env) {
+  const items = []; let cursor;
+  do { const l = await env.CAMPAIGNS.list({ prefix: 'c:', cursor }); items.push(...(await Promise.all(l.keys.map((k) => env.CAMPAIGNS.get(k.name, 'json')))).filter(Boolean)); cursor = l.list_complete ? null : l.cursor; } while (cursor);
+  const users = (await env.CAMPAIGNS.get('admin_users', 'json')) || [];
+  const d = new Date(Date.now() + 3 * 36e5).toISOString().slice(0, 10);
+  await env.CAMPAIGNS.put('bak:' + d, JSON.stringify({ at: new Date().toISOString(), items, users }), { expirationTtl: 31 * 86400, metadata: { n: items.length, at: new Date().toISOString() } });
+  return { d, n: items.length };
+}
+// فحص صحة يومي: المتجر، واتساب الجمعية، الرسائل النصية، خادم الواتساب، الأعطال
+async function health(env, notify) {
+  const R = [];
+  const add = (name, ok, note) => R.push({ name, ok, note: note || '' });
+  try {
+    let link = ''; const l = await env.CAMPAIGNS.list({ prefix: 'c:' });
+    for (const k of l.keys) { const c = await env.CAMPAIGNS.get(k.name, 'json'); if (c && c.link && c.status === 'active') { link = c.link; break; } }
+    if (!link) add('قراءة المبالغ من المتجر', true, 'لا مشروع جارٍ للفحص');
+    else { await caches.default.delete(new Request('https://cache.alfaqeed/store/' + (link.match(/\/p\/(\d+)/) || [])[1])); const st = await storeLive(link); add('قراءة المبالغ من المتجر', !!(st && st.ok), st && st.ok ? 'تعمل' : 'تعذّرت قراءة صفحة المشروع، قد يكون تصميم المتجر تغيّر'); }
+  } catch (e) { add('قراءة المبالغ من المتجر', false, 'خطأ'); }
+  try {
+    if (!env.WA_TOKEN || !env.WA_PHONE_ID) add('واتساب الجمعية الرسمي', false, 'الأسرار غير موجودة');
+    else { const r = await fetch('https://graph.facebook.com/v23.0/' + env.WA_PHONE_ID + '?fields=verified_name,quality_rating', { headers: { authorization: 'Bearer ' + env.WA_TOKEN } }); const d = await r.json().catch(() => ({})); add('واتساب الجمعية الرسمي', r.ok, r.ok ? (d.verified_name || '') + (d.quality_rating ? ' · الجودة ' + d.quality_rating : '') : 'الرمز منتهٍ أو مرفوض (' + r.status + ')'); }
+  } catch (e) { add('واتساب الجمعية الرسمي', false, 'شبكة'); }
+  add('الرسائل النصية OurSMS', !!env.OURSMS_TOKEN, env.OURSMS_TOKEN ? 'الرمز موجود' : 'الرمز غير موجود');
+  try {
+    if (env.RDB) {
+      const row = await env.RDB.prepare("SELECT COUNT(*) n, MIN(c.created) m FROM queue q JOIN campaigns c ON c.id = q.campaign_id WHERE q.status = 'pending'").first();
+      const m = row && row.m ? (row.m < 1e12 ? row.m * 1000 : row.m) : 0, age = m ? (Date.now() - m) / 6e4 : 0;
+      add('خادم الواتساب (القروب)', !(row && row.n && age > 30), row && row.n ? ar0(row.n) + ' رسالة معلّقة منذ ' + Math.round(age) + ' دقيقة' + (age > 30 ? ' — الجهاز مغلق أو غير متصل؟' : '') : 'لا رسائل معلّقة');
+    }
+  } catch (e) { add('خادم الواتساب (القروب)', false, 'تعذّر الفحص'); }
+  const errs = ((await env.CAMPAIGNS.get('errs', 'json')) || []).filter((e) => Date.now() - new Date(e.t).getTime() < 864e5);
+  add('أعطال الإرسال آخر ٢٤ ساعة', errs.length === 0, errs.length ? errs.length + ' عطل — أعدها من اللوحة' : 'لا أعطال');
+  const out = { at: new Date().toISOString(), items: R };
+  await env.CAMPAIGNS.put('health', JSON.stringify(out));
+  const bad = R.filter((x) => !x.ok);
+  if (notify && bad.length && env.WA) { const prev = await env.WA.get('tg_out'); await env.WA.put('tg_out', (prev ? prev + '\n\n— — —\n\n' : '') + ['⚠️ فحص صحة «صدقة لعزيز عليك»', ...bad.map((x) => '✗ ' + x.name + ': ' + x.note), '', 'https://sadaqa.yanbuquran.app/admin'].join('\n')); }
+  return out;
+}
+const ar0 = (n) => String(n);
+async function hourly(env) {
+  await endSweep(env);
+  const h = new Date().getUTCHours();
+  if (h === 23) await backup(env).catch(() => {});
+  if (h === 4) await health(env, true).catch(() => {});
+}
+
 // ملخص أسبوعي كل خميس للقروب وتيليجرام
 async function weekly(env) {
   const all = []; let cursor;
@@ -568,7 +679,7 @@ async function weekly(env) {
 }
 
 export default {
-  async scheduled(event, env, ctx) { ctx.waitUntil(event.cron === '0 14 * * 4' ? weekly(env) : endSweep(env)); },
+  async scheduled(event, env, ctx) { ctx.waitUntil(event.cron === '0 14 * * 4' ? weekly(env) : hourly(env)); },
   async fetch(req, env, ctx) {
     const u = new URL(req.url), p = u.pathname.replace(/\/+$/, '') || '/';
     const ip = req.headers.get('cf-connecting-ip') || 'x';
@@ -591,10 +702,10 @@ export default {
       if (!['GET', 'HEAD'].includes(req.method)) return new Response('غير مسموح', { status: 405, headers: NOINDEX });
       const GO = { '/admin/tasmim': 'https://tasmim.yanbuquran.app/', '/admin/muktamila': 'https://tasmim.yanbuquran.app/muktamila', '/admin/halaqat': 'https://halqa.yanbuquran.app/lawha' };
       if (GO[p]) return Response.redirect(GO[p] + u.search, 302);
-      if (FILES[p]) return await serveFile(FILES[p]);
-      if (/^\/c\/[a-z0-9]{6}$/.test(p)) return await serveFile('c.html');
-      if (/^\/ahl\/[a-z0-9]{6}\/[a-z0-9]{10}$/.test(p)) return await serveFile('ahl.html');
-      if (/^\/ok\/[a-z0-9]{6}\/[a-z0-9]{10}$/.test(p)) return await serveFile('ok.html');
+      if (FILES[p]) return await serveFile(FILES[p], env, ctx);
+      if (/^\/c\/[a-z0-9]{6}$/.test(p)) return await serveFile('c.html', env, ctx);
+      if (/^\/ahl\/[a-z0-9]{6}\/[a-z0-9]{10}$/.test(p)) return await serveFile('ahl.html', env, ctx);
+      if (/^\/ok\/[a-z0-9]{6}\/[a-z0-9]{10}$/.test(p)) return await serveFile('ok.html', env, ctx);
       return Response.redirect(u.origin + '/', 302);
     } catch (e) {
       return json({ error: 'حدث خطأ غير متوقع.' }, 500);

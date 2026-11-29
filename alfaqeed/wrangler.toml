@@ -1,0 +1,29 @@
+# نشر عامل «صدقة لعزيز عليك» من المستودع (GitHub Actions: .github/workflows/alfaqeed-deploy.yml)
+# الأسرار (ADMIN_CODE, WA_API_KEY, WA_TOKEN, WA_PHONE_ID, OURSMS_TOKEN, TS_SECRET) تبقى في Cloudflare ولا تُكتب هنا.
+name = "alfaqeed"
+main = "worker.js"
+compatibility_date = "2026-11-01"
+workers_dev = false
+keep_vars = true
+
+routes = [{ pattern = "sadaqa.yanbuquran.app/*", zone_name = "yanbuquran.app" }]
+
+[[kv_namespaces]]
+binding = "CAMPAIGNS"
+id = "4f21fd8e9f484d5abe05a6ee348498a1"
+
+[[kv_namespaces]]
+binding = "WA"
+id = "80c3d472263341abbd90cae0053e77be"
+
+[[kv_namespaces]]
+binding = "HQ"
+id = "90defccb499943d192b2cea148a762f6"
+
+[[d1_databases]]
+binding = "RDB"
+database_name = "wa-server-db"
+database_id = "73312e19-3250-45c4-99da-2eb5a4c23ded"
+
+[triggers]
+crons = ["7 * * * *", "0 14 * * 4"]
