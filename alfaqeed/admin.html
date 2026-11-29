@@ -65,9 +65,16 @@
 <section id="gate"><div class="wrap" style="max-width:480px">
   <form class="box" id="gateForm">
     <h2 style="font-size:26px">لوحة متابعة المشاريع</h2>
-    <p class="sec-lead" style="margin-bottom:18px">خاصة بإدارة الجمعية.</p>
-    <div class="f"><label for="code">رمز الدخول</label><input id="code" type="password" autocomplete="current-password" required></div>
-    <div class="btns" style="margin-top:18px"><button class="btn" type="submit">دخول</button></div>
+    <p class="sec-lead" style="margin-bottom:18px">الدخول بجوالك المسجّل؛ يصلك رمز على واتساب.</p>
+    <div id="byPhone">
+      <div class="f"><label for="ph">رقم الجوال</label><input id="ph" type="tel" inputmode="numeric" dir="ltr" placeholder="05xxxxxxxx" autocomplete="tel"></div>
+      <div class="f" id="otpRow" hidden style="margin-top:12px"><label for="otp">الرمز المرسل إليك</label><input id="otp" inputmode="numeric" dir="ltr" maxlength="4" autocomplete="one-time-code"></div>
+      <div class="btns" style="margin-top:18px"><button class="btn" type="submit" id="goBtn">أرسل الرمز</button></div>
+      <p class="hint" id="otpHint" hidden></p>
+    </div>
+    <div id="byCode" hidden><div class="f"><label for="code">رمز المشرف</label><input id="code" type="password" autocomplete="current-password"></div>
+      <div class="btns" style="margin-top:18px"><button class="btn" type="submit">دخول</button></div></div>
+    <p class="hint" style="margin-top:14px"><a href="#" id="swap">الدخول برمز المشرف</a></p>
     <div class="msg err" id="gateErr" hidden role="alert"></div>
   </form>
 </div></section>
@@ -89,7 +96,7 @@
   <input id="q" type="search" placeholder="ابحث بالاسم أو الجوال أو رقم الطلب">
   <div class="reqs" id="rows"></div>
   <details class="box users" id="usersBox" hidden style="margin-top:24px"><summary><b>المستخدمون والصلاحيات</b></summary>
-    <p class="hint">لكل شخص رمز دخول خاص يظهر اسمه في سجل الطلبات. «روابط المتجر» يرى زر الإطلاق ويصله تنبيه واتساب عند اعتماد كل طلب (إن كُتب جواله). «لجنة التنمية» تعتمد وتنشر رسميًا وتخصّص وتغلق. «المشرف العام» كل الصلاحيات.</p>
+    <p class="hint">يدخل كل شخص بجواله المسجّل هنا (رمز على واتساب)، ويظهر اسمه في سجل الطلبات. الرمز الظاهر احتياطي. «روابط المتجر» يرى زر الإطلاق ويصله تنبيه واتساب عند اعتماد كل طلب (إن كُتب جواله). «لجنة التنمية» تعتمد وتنشر رسميًا وتخصّص وتغلق. «المشرف العام» كل الصلاحيات.</p>
     <div id="uRows"></div>
     <div class="grid" style="margin-top:10px"><div><label>الاسم</label><input id="uName"></div><div><label>الدور</label><select id="uRole"><option value="store">روابط المتجر</option><option value="committee">لجنة التنمية</option><option value="admin">المشرف العام</option></select></div><div class="full"><label>الجوال (للتنبيهات، اختياري)</label><input id="uPhone" dir="ltr" placeholder="05xxxxxxxx"></div></div>
     <div class="acts"><button class="chip hot" id="uAdd" type="button">أضف مستخدمًا وأنشئ رمزه</button></div>
@@ -102,7 +109,7 @@
 <script>
 const $ = (id) => document.getElementById(id);
 const STATUS = { pending: 'بانتظار الاعتماد', active: 'معتمدة', closed: 'مغلقة', rejected: 'مرفوضة' };
-let code = sessionStorage.getItem('adm') || '';
+let code = ''; try { code = localStorage.getItem('admTok') || sessionStorage.getItem('adm') || ''; } catch (e) {}
 const api = async (path, body) => {
   const r = await fetch('/api/admin/' + path, { method: body ? 'POST' : 'GET', headers: { 'x-admin-code': code, 'content-type': 'application/json' }, body: body ? JSON.stringify(body) : undefined });
   const j = await r.json().catch(() => ({}));
@@ -257,11 +264,11 @@ let USERS_LOADED = false;
 async function loadUsers(j) {
   USERS_LOADED = true;
   j = j || await api('users');
-  $('uRows').innerHTML = (j.users || []).map((u) => '<div class="urow" data-u="' + esc(u.id) + '"><span><b>' + esc(u.name) + '</b> · ' + esc((j.roles || {})[u.role] || u.role) + (u.phone ? ' · <span dir="ltr">' + esc(u.phone) + '</span>' : '') + '</span><span>الرمز: <code dir="ltr">' + esc(u.code) + '</code> <a class="chip" style="text-decoration:none" target="_blank" rel="noopener" href="' + esc(waLink('السلام عليكم ' + u.name + '،\nرابط لوحة «صدقة لعزيز عليك»:\nhttps://sadaqa.yanbuquran.app/admin\nرمز دخولك الخاص: ' + u.code + '\nدورك: ' + ((j.roles || {})[u.role] || ''), u.phone ? '966' + u.phone.slice(1) : '')) + '">أرسل له الرمز</a> <button class="chip udel" type="button">حذف</button></span></div>').join('') || '<p class="hint">لا يوجد مستخدمون بعد.</p>';
+  $('uRows').innerHTML = (j.users || []).map((u) => '<div class="urow" data-u="' + esc(u.id) + '"><span><b>' + esc(u.name) + '</b> · ' + esc((j.roles || {})[u.role] || u.role) + (u.phone ? ' · <span dir="ltr">' + esc(u.phone) + '</span>' : '') + '</span><span>الرمز: <code dir="ltr">' + esc(u.code) + '</code> <a class="chip" style="text-decoration:none" target="_blank" rel="noopener" href="' + esc(waLink('السلام عليكم ' + u.name + '،\nأُضفت إلى لوحة «صدقة لعزيز عليك» بدور: ' + ((j.roles || {})[u.role] || '') + '.\nادخل من الرابط برقم جوالك، ويصلك رمز الدخول على واتساب:\nhttps://sadaqa.yanbuquran.app/admin', u.phone ? '966' + u.phone.slice(1) : '')) + '">أرسل له رابط الدخول</a> <button class="chip udel" type="button">حذف</button></span></div>').join('') || '<p class="hint">لا يوجد مستخدمون بعد.</p>';
 }
 $('uAdd').addEventListener('click', async () => { try { await loadUsers(await api('user_save', { name: $('uName').value.trim(), role: $('uRole').value, phone: $('uPhone').value.trim() })); $('uName').value = ''; $('uPhone').value = ''; flash('أُضيف المستخدم وأُنشئ رمزه.'); } catch (x) { flash(x.message); } });
 $('uRows').addEventListener('click', async (e) => { if (!e.target.classList.contains('udel')) return; if (!e.target.dataset.sure) { e.target.dataset.sure = 1; e.target.textContent = 'تأكيد'; return; } try { await loadUsers(await api('user_del', { id: e.target.closest('.urow').dataset.u })); } catch (x) { flash(x.message); } });
-$('logout').addEventListener('click', (e) => { e.preventDefault(); sessionStorage.removeItem('adm'); location.reload(); });
+$('logout').addEventListener('click', (e) => { e.preventDefault(); try { localStorage.removeItem('admTok'); } catch (x) {} sessionStorage.removeItem('adm'); location.reload(); });
 $('dueRows').addEventListener('click', async (e) => {
   const row = e.target.closest('.row'); if (!row) return;
   const act = e.target.classList.contains('reminded') ? 'reminded' : e.target.classList.contains('renew') ? 'renew' : '';
@@ -270,11 +277,26 @@ $('dueRows').addEventListener('click', async (e) => {
 });
 $('tabs').addEventListener('click', (e) => { const b = e.target.closest('button[data-t]'); if (!b) return; TAB = b.dataset.t; history.replaceState(null, '', location.pathname); draw(); });
 $('q').addEventListener('input', () => { Q = $('q').value; draw(); });
+let STAGE = 'phone';
+$('swap').addEventListener('click', (e) => { e.preventDefault(); const c = $('byCode').hidden; $('byCode').hidden = !c; $('byPhone').hidden = c; e.target.textContent = c ? 'الدخول بالجوال' : 'الدخول برمز المشرف'; });
+const post = async (p, b) => { const r = await fetch('/api/login/' + p, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(b) }); const j = await r.json().catch(() => ({})); if (!r.ok) throw new Error(j.error || 'تعذّر التنفيذ.'); return j; };
 $('gateForm').addEventListener('submit', async (e) => {
-  e.preventDefault(); code = $('code').value.trim(); $('gateErr').hidden = true;
-  try { await load(); sessionStorage.setItem('adm', code); } catch (x) { $('gateErr').textContent = x.message; $('gateErr').hidden = false; }
+  e.preventDefault(); $('gateErr').hidden = true;
+  try {
+    if (!$('byCode').hidden) { code = $('code').value.trim(); await load(); sessionStorage.setItem('adm', code); return; }
+    const phone = latinDigits($('ph').value).replace(/\D/g, '');
+    if (STAGE === 'phone') {
+      const j = await post('start', { phone });
+      STAGE = 'otp'; $('otpRow').hidden = false; $('goBtn').textContent = 'دخول'; $('otp').focus();
+      $('otpHint').textContent = 'أهلًا ' + j.name + '، أرسلنا الرمز ' + (j.via === 'sms' ? 'برسالة نصية' : 'على واتساب') + '. صالح ٥ دقائق.'; $('otpHint').hidden = false;
+    } else {
+      const j = await post('verify', { phone, code: latinDigits($('otp').value).trim() });
+      code = j.token; try { localStorage.setItem('admTok', code); } catch (x) {}
+      await load();
+    }
+  } catch (x) { $('gateErr').textContent = x.message; $('gateErr').hidden = false; }
 });
-if (code) load().catch(() => { sessionStorage.removeItem('adm'); });
+if (code) load().catch(() => { sessionStorage.removeItem('adm'); try { localStorage.removeItem('admTok'); } catch (x) {} });
 </script>
 </body>
 </html>

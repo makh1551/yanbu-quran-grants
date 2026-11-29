@@ -275,8 +275,44 @@ async function whoIs(req, env) {
   if (!code) return null;
   if (env.ADMIN_CODE && code === env.ADMIN_CODE) return { id: 'root', name: 'المشرف العام', role: 'admin' };
   const us = (await env.CAMPAIGNS.get('admin_users', 'json')) || [];
-  const u = us.find((x) => x.code && x.code === code);
+  let u = null;
+  if (/^[a-z0-9]{32}$/.test(code)) { const s = await env.CAMPAIGNS.get('sess:' + code, 'json'); if (s) u = us.find((x) => x.id === s.uid); }
+  else u = us.find((x) => x.code && x.code === code);
   return u ? { id: u.id, name: u.name, role: u.role } : null;
+}
+
+// الدخول بالجوال: رمز من ٤ أرقام عبر واتساب الجمعية الرسمي (أو رسالة نصية)، وجلسة ٣٠ يومًا
+async function login(req, env, step, ip) {
+  if (req.method !== 'POST') return json({ error: 'غير مسموح' }, 405);
+  const b = await readBody(req) || {};
+  const phone = digits(b.phone);
+  if (!/^05\d{8}$/.test(phone)) return json({ error: 'اكتب الجوال بصيغة 05xxxxxxxx.' }, 400);
+  const us = (await env.CAMPAIGNS.get('admin_users', 'json')) || [];
+  const u = us.find((x) => x.phone === phone);
+  if (step === 'start') {
+    if (await limited(env, 'otp:' + ip, 8) || await limited(env, 'otpp:' + phone, 4)) return json({ error: 'محاولات كثيرة، حاول بعد ساعة.' }, 429);
+    if (!u) return json({ error: 'هذا الجوال غير مسجّل في اللوحة. اطلب من المشرف إضافتك.' }, 404);
+    const otp = String(1000 + (crypto.getRandomValues(new Uint32Array(1))[0] % 9000));
+    await env.CAMPAIGNS.put('otp:' + phone, JSON.stringify({ otp, tries: 0 }), { expirationTtl: 300 });
+    const to = ksaPhone(phone);
+    let via = 'whatsapp';
+    const ok = await waOfficial(env, to, 'رمز الدخول إلى لوحة «صدقة لعزيز عليك»', 'رمزك: ' + otp + ' — صالح ٥ دقائق، لا تشاركه مع أحد.', OFFICIAL_SITE + '/admin').catch(() => false);
+    if (!ok) { via = 'sms'; await smsTo(env, to, 'رمز دخول لوحة صدقة لعزيز عليك: ' + otp + ' (صالح 5 دقائق)').catch(() => {}); }
+    return json({ ok: true, via, name: u.name });
+  }
+  if (step === 'verify') {
+    const rec = await env.CAMPAIGNS.get('otp:' + phone, 'json');
+    if (!rec || !u) return json({ error: 'انتهت صلاحية الرمز، اطلب رمزًا جديدًا.' }, 400);
+    if (String(b.code || '').replace(/[٠-٩]/g, (d) => '٠١٢٣٤٥٦٧٨٩'.indexOf(d)) !== rec.otp) {
+      rec.tries++; if (rec.tries >= 5) await env.CAMPAIGNS.delete('otp:' + phone); else await env.CAMPAIGNS.put('otp:' + phone, JSON.stringify(rec), { expirationTtl: 300 });
+      return json({ error: 'الرمز غير صحيح.' }, 400);
+    }
+    await env.CAMPAIGNS.delete('otp:' + phone);
+    const a = 'abcdefghijklmnopqrstuvwxyz0123456789', tok = [...crypto.getRandomValues(new Uint8Array(32))].map((x) => a[x % 36]).join('');
+    await env.CAMPAIGNS.put('sess:' + tok, JSON.stringify({ uid: u.id, at: new Date().toISOString() }), { expirationTtl: 30 * 86400 });
+    return json({ ok: true, token: tok, name: u.name });
+  }
+  return json({ error: 'غير موجود' }, 404);
 }
 const CAN = { admin: ['*'], committee: ['verify', 'status', 'result', 'official', 'family', 'remind', 'renew', 'test', 'public', 'total', 'photo', 'link'], store: ['link', 'launch', 'family'] };
 const can = (u, a) => CAN[u.role] && (CAN[u.role].includes('*') || CAN[u.role].includes(a));
@@ -512,6 +548,7 @@ export default {
         if (p === '/api/request' && req.method === 'POST') return await createRequest(req, env, ip, ctx);
         if (p.startsWith('/api/c/') && req.method === 'GET') return await publicCampaign(env, p.slice(7), ctx);
         if (p.startsWith('/api/ahl/')) { const [id, key, action] = p.slice(9).split('/'); return await family(req, env, id, key, action || '', ctx); }
+        if (p.startsWith('/api/login/')) return await login(req, env, p.slice(11), ip);
         if (p.startsWith('/api/ok/')) { const [id, k] = p.slice(8).split('/'); return await okRequest(req, env, id, k, ctx); }
         if (p === '/api/done' && req.method === 'GET') {
           const out = []; let cursor;
