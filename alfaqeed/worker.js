@@ -16,7 +16,9 @@ const PROJECT_NAMES = { halaqa: 'كفالة حلقة قرآنية', mushaf: 'و�
 const PACKAGES = { halaqa: [[1, 7000], [2, 14000]], mushaf: [[50, 1500], [100, 3000], [150, 4500], [200, 6000]], waqf: [[30, 3000], [50, 5000], [100, 10000]] };
 const UNITS = { halaqa: 'حلقة', mushaf: 'مصحف', waqf: 'سهم' };
 const STATUSES = ['pending', 'active', 'closed', 'rejected'];
-const SUFFIXES = ['رحمه الله', 'رحمها الله'];
+const SUFFIXES = ['رحمه الله', 'رحمها الله', 'شفاه الله', 'شفاها الله', 'حفظه الله', 'حفظها الله', 'بارك الله فيه', 'بارك الله فيها'];
+const KIND_OF = (sfx) => /رحم/.test(sfx || '') ? 'dead' : /شفا/.test(sfx || '') ? 'sick' : /بارك/.test(sfx || '') ? 'newborn' : 'alive';
+const KIND_AR = { dead: 'متوفى', sick: 'مريض (بنيّة الشفاء)', alive: 'حي (برّ وإهداء)', newborn: 'مولود' };
 const NOINDEX = { 'x-robots-tag': 'noindex, nofollow', 'x-content-type-options': 'nosniff' };
 
 const json = (o, s = 200) => new Response(JSON.stringify(o), { status: s, headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store', ...NOINDEX } });
@@ -216,6 +218,7 @@ async function groupNotify(env, c) {
     '━━━━━━━━━━',
     '*المبادرة:* صدقة لعزيز عليك',
     '*المشروع:* ' + (PROJECT_NAMES[c.project] || c.project),
+    '*الصدقة عن:* ' + (KIND_AR[KIND_OF(c.suffix)] || ''),
     '*العزيز:* ' + c.name + (c.suffix ? ' ' + c.suffix : ''),
     c.qty ? '*الكمية:* ' + c.qty + ' ' + (UNITS[c.project] || '') + ' — ' + c.goal + ' ريال' : '',
     '*مقدّم الطلب:* ' + c.requester + (c.relation ? ' (' + c.relation + ')' : ''),
@@ -271,7 +274,7 @@ function normName(name, suffix) {
   let n = String(name || ''), s = suffix || '';
   if (/رحمها\s*الله/.test(n) || /متوفا[ةه]/.test(n)) s = 'رحمها الله';
   else if (/رحمه\s*الله/.test(n) || /متوف[يى]/.test(n)) s = s || 'رحمه الله';
-  n = n.replace(/[(\[]?\s*(متوف[يى]|متوفا[ةه])\s*[)\]]?/g, ' ').replace(/رحمه?ا?\s*الله(\s*تعال[ىي])?/g, ' ').replace(/^\s*(الأستاذة?|الاستاذة?)\s*[:：]?\s*/, '').replace(/\s+/g, ' ').trim();
+  n = n.replace(/[(\[]?\s*(متوف[يى]|متوفا[ةه])\s*[)\]]?/g, ' ').replace(/رحمه?ا?\s*الله(\s*تعال[ىي])?/g, ' ').replace(/(شفاه?ا?|حفظه?ا?)\s*الله/g, ' ').replace(/بارك\s*الله\s*في(ه|ها)/g, ' ').replace(/^\s*(الأستاذة?|الاستاذة?)\s*[:：]?\s*/, '').replace(/\s+/g, ' ').trim();
   return { name: n, suffix: s };
 }
 
@@ -292,6 +295,7 @@ async function createRequest(req, env, ip, ctx) {
     ...normName(clean(b.name, 60), SUFFIXES.includes(b.suffix) || b.suffix === '' ? b.suffix : SUFFIXES[0]), project: b.project,
     requester: clean(b.requester, 60), relation: clean(b.relation, 30), phone: digits(b.phone), remind: b.remind === true, commit: b.commit === true,
   };
+  c.kind = KIND_OF(c.suffix);
   if (c.name.split(' ').length < 2) return json({ error: 'اكتب الاسم ثلاثيًا.' }, 400);
   if (!PROJECTS.includes(c.project)) return json({ error: 'اختر المشروع.' }, 400);
   if (PACKAGES[c.project]) {
@@ -391,7 +395,7 @@ async function login(req, env, step, ip) {
   const us = (await env.CAMPAIGNS.get('admin_users', 'json')) || [];
   const u = us.find((x) => x.phone === phone);
   if (step === 'start') {
-    if (await limited(env, 'otp:' + ip, 8) || await limited(env, 'otpp:' + phone, 4)) return json({ error: 'محاولات كثيرة، حاول بعد ساعة.' }, 429);
+    if (await limited(env, 'otp:' + ip, 8) || await limited(env, 'otpp:' + phone, 8)) return json({ error: 'محاولات كثيرة، حاول بعد ساعة.' }, 429);
     if (!u) return json({ error: 'هذا الجوال غير مسجّل في اللوحة. اطلب من المشرف إضافتك.' }, 404);
     const otp = String(1000 + (crypto.getRandomValues(new Uint32Array(1))[0] % 9000));
     await env.CAMPAIGNS.put('otp:' + phone, JSON.stringify({ otp, tries: 0 }), { expirationTtl: 300 });
@@ -553,7 +557,7 @@ async function admin(req, env, action, ip, ctx) {
       const e = b.edit, ch = [];
       const set = (k, v, label) => { if (v !== undefined && v !== c[k]) { c[k] = v; ch.push(label); } };
       if (e.name !== undefined) { const v = clean(e.name, 60); if (v.split(' ').length < 2) return json({ error: 'اكتب اسم العزيز ثلاثيًا.' }, 400); set('name', v, 'اسم العزيز'); }
-      if (e.suffix !== undefined) set('suffix', SUFFIXES.includes(e.suffix) ? e.suffix : '', 'الدعاء');
+      if (e.suffix !== undefined) { set('suffix', SUFFIXES.includes(e.suffix) ? e.suffix : '', 'نوع الصدقة والدعاء'); c.kind = KIND_OF(c.suffix); }
       if (e.requester !== undefined) { const v = clean(e.requester, 60); if (v.length < 3) return json({ error: 'اكتب اسم مقدّم الطلب.' }, 400); set('requester', v, 'مقدّم الطلب'); }
       if (e.phone !== undefined) { const v = digits(e.phone); if (!/^05\d{8}$/.test(v)) return json({ error: 'الجوال بصيغة 05xxxxxxxx.' }, 400); set('phone', v, 'الجوال'); }
       if (e.project !== undefined || e.qty !== undefined) {

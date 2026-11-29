@@ -1,5 +1,16 @@
 // أدوات مشتركة لمبادرة «صدقة لعزيز عليك»
 const isDead = (suffix) => /رحم/.test(suffix || '');
+// نوع الصدقة يُستنتج من الدعاء: متوفى / مريض / حي / مولود
+const SFX = { dead: ['رحمه الله', 'رحمها الله'], sick: ['شفاه الله', 'شفاها الله'], alive: ['حفظه الله', 'حفظها الله'], newborn: ['بارك الله فيه', 'بارك الله فيها'] };
+const kindOf = (suffix) => /رحم/.test(suffix || '') ? 'dead' : /شفا/.test(suffix || '') ? 'sick' : /بارك/.test(suffix || '') ? 'newborn' : 'alive';
+const KIND = {
+  dead: { label: 'متوفى', eye: 'صدقةٌ جارية عن فقيدنا', top: 'عظّم الله أجرنا وأجركم', end: 'ولا تنسوه من دعائكم', open: (n, s) => 'عظّم الله أجرنا وأجركم في فقيدنا ' + n + ' ' + s + '.', close: 'جزاكم الله خيرًا، ولا تنسوه من دعائكم.', share: 'رسالة للمعزّين والمحبين' },
+  sick: { label: 'مريض', eye: 'صدقةٌ بنيّة الشفاء', top: 'داووا مرضاكم بالصدقة', end: 'وادعوا له بالشفاء والعافية', open: (n, s) => 'السلام عليكم ورحمة الله\nصدقة بنيّة الشفاء عن عزيزنا ' + n + ' ' + s + '.', close: 'جزاكم الله خيرًا، ولا تنسوه من دعائكم بالشفاء.', share: 'رسالة للأهل والمحبين' },
+  alive: { label: 'حي', eye: 'صدقةٌ جارية لعزيز علينا', top: 'أثرٌ يتجدّد مع القرآن', end: 'وكل ريال يُكتب أجره بإذن الله', open: (n, s) => 'السلام عليكم ورحمة الله\nصدقة جارية عن عزيزنا ' + n + (s ? ' ' + s : '') + '.', close: 'جزاكم الله خيرًا على المشاركة والنشر.', share: 'رسالة للأهل والمحبين' },
+  newborn: { label: 'مولود', eye: 'صدقةٌ عن مولودنا', top: 'أنبته الله نباتًا حسنًا', end: 'وادعوا له بالبركة والصلاح', open: (n, s) => 'السلام عليكم ورحمة الله\nصدقة جارية عن مولودنا ' + n + ' ' + s + '، شكرًا لله على نعمته.', close: 'جزاكم الله خيرًا، ولا تنسوه من دعائكم.', share: 'رسالة للأهل والمهنئين' },
+};
+const fem = (suffix) => /(ها|فيها) الله|فيها$/.test(suffix || '') || /ها الله/.test(suffix || '');
+const kTxt = (t, suffix) => fem(suffix) ? t.replace(/تنسوه/g, 'تنسوها').replace(/ له /g, ' لها ').replace(/ له$/g, ' لها').replace(/مولودنا/g, 'مولودتنا').replace(/فقيدنا/g, 'فقيدتنا').replace(/عزيزنا/g, 'عزيزتنا').replace(/أنبته/g, 'أنبتها') : t;
 const SITE = 'https://sadaqa.yanbuquran.app';
 const WA = '966553671414';
 const PROJECTS = {
@@ -22,10 +33,11 @@ const shareLink = (text) => 'https://wa.me/?text=' + encodeURIComponent(text);
 
 function mournerMessage(name, suffix, projectKey, url) {
   const p = PROJECTS[projectKey] || PROJECTS.mushaf;
-  return (isDead(suffix) ? 'عظّم الله أجرنا وأجركم في فقيدنا ' + name + ' ' + suffix + '.\n' : 'السلام عليكم ورحمة الله\nصدقة جارية عن عزيزنا ' + name + '.\n') +
+  const K = KIND[kindOf(suffix)];
+  return kTxt(K.open(name, suffix), suffix) + '\n' +
     'أنشأنا له صدقة جارية لدى الجمعية الخيرية لتحفيظ القرآن الكريم بمحافظة ينبع، في مشروع «' + p.name + '».\n' +
     'من أراد أن يُهدي له برًّا فهذا رابط مشروعه:\n' + (url || SITE) + '\n' +
-    (isDead(suffix) ? 'جزاكم الله خيرًا، ولا تنسوه من دعائكم.' : 'جزاكم الله خيرًا على المشاركة والنشر.');
+    kTxt(KIND[kindOf(suffix)].close, suffix);
 }
 
 function loadImg(src) {
@@ -55,8 +67,8 @@ async function drawCard(canvas, o) {
   const lw = 300, lh = _logo ? Math.round(lw * _logo.height / _logo.width) : 110;
   c.fillStyle = '#fff'; roundRect(c, (W - lw) / 2 - 26, 70, lw + 52, lh + 28, 22); c.fill();
   if (_logo) c.drawImage(_logo, (W - lw) / 2, 84, lw, lh);
-  c.fillStyle = '#e6f3f8'; c.font = '400 44px "Amiri", serif'; c.fillText(isDead(suffix) ? 'عظّم الله أجرنا وأجركم' : 'أثرٌ يتجدّد مع القرآن', W / 2, 330);
-  c.fillStyle = '#C8A24A'; c.font = '600 32px "IBM Plex Sans Arabic", Tahoma'; c.fillText(isDead(suffix) ? 'صدقةٌ جارية عن فقيدنا' : 'صدقةٌ جارية لعزيز علينا', W / 2, 400);
+  c.fillStyle = '#e6f3f8'; c.font = '400 44px "Amiri", serif'; c.fillText(kTxt(KIND[kindOf(suffix)].top, suffix), W / 2, 330);
+  c.fillStyle = '#C8A24A'; c.font = '600 32px "IBM Plex Sans Arabic", Tahoma'; c.fillText(kTxt(KIND[kindOf(suffix)].eye, suffix), W / 2, 400);
   let fs = 84; c.fillStyle = '#fff';
   do { c.font = '700 ' + fs + 'px "IBM Plex Sans Arabic", Tahoma'; fs -= 4; } while (c.measureText(name).width > 940 && fs > 36);
   c.fillText(name, W / 2, 520);
@@ -74,7 +86,7 @@ async function drawCard(canvas, o) {
   c.fillStyle = '#fff'; c.font = '700 36px "IBM Plex Sans Arabic", Tahoma'; c.fillText('أهدِه برًّا يصل إليه', tx, 850);
   c.fillStyle = '#e6f3f8'; c.font = '400 26px "IBM Plex Sans Arabic", Tahoma';
   c.fillText(hasQR ? 'امسح الرمز للمشاركة' : 'للمشاركة عبر رابط المشروع', tx, 900);
-  c.fillText(isDead(suffix) ? 'ولا تنسوه من دعائكم' : 'وكل ريال يُكتب أجره بإذن الله', tx, 944);
+  c.fillText(kTxt(KIND[kindOf(suffix)].end, suffix), tx, 944);
 }
 function roundRect(c, x, y, w, h, r) { c.beginPath(); c.moveTo(x + r, y); c.arcTo(x + w, y, x + w, y + h, r); c.arcTo(x + w, y + h, x, y + h, r); c.arcTo(x, y + h, x, y, r); c.arcTo(x, y, x + w, y, r); c.closePath(); }
 function drawQR(c, text, x, y, size) {

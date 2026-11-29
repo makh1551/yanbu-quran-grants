@@ -94,7 +94,7 @@ const $ = (id) => document.getElementById(id);
   const p = PROJECTS[c.project] || PROJECTS.mushaf, url = SITE + '/c/' + c.id;
   document.title = 'صدقة جارية عن ' + c.name + ' ' + c.suffix;
   $('hName').textContent = c.name;
-  $('hEye').textContent = isDead(c.suffix) ? 'صدقةٌ جارية عن فقيدنا' : 'صدقةٌ جارية عن';
+  $('hEye').textContent = kTxt(KIND[kindOf(c.suffix)].eye, c.suffix);
   $('hSuffix').textContent = c.suffix;
   const closed = c.status === 'closed';
   $('hLead').textContent = closed

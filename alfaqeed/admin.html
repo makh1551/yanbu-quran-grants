@@ -238,7 +238,7 @@ function draw() {
     const nearMsg = 'السلام عليكم ' + c.requester + '،\nبقيت ' + ar(left) + ' أيام على ختام الصدقة الجارية عن ' + who + '، وبلغ المجموع ' + ar(sum) + ' ريال' + (goal ? ' من ' + ar(goal) : '') + '.\nشاركوا الرابط مرة أخيرة مع الأهل والمحبين:\n' + (c.link || '') + '\n\nتقبّل الله منكم.';
     const pct = goal ? Math.round(sum / goal * 100) : 0, half = c.started && c.status === 'active' && Date.now() > new Date(c.started).getTime() + (ENDS(c) - new Date(c.started).getTime()) / 2;
     const midMsg = 'السلام عليكم ' + c.requester + '،\nمضى نصف مدة مشروع الصدقة الجارية عن ' + who + '، وبلغ المجموع ' + ar(sum) + ' ريال من ' + ar(goal) + ' (' + ar(pct) + '٪).\nنذكّركم بأن نشر المشروع عبر قنواتكم الخاصة، وعند بلوغه ٨٠٪ تنشره الجمعية في قنواتها الرسمية لاستكماله بإذن الله.\nرابط التبرع:\n' + (c.link || '') + '\n\nتقبّل الله منكم.';
-    const gen = ['halaqa', 'mushaf', 'waqf'].includes(c.project) ? GEN + '?track=' + c.project + '&name=' + encodeURIComponent(c.name) + (c.link ? '&link=' + encodeURIComponent(c.link) : '') : '';
+    const gen = ['halaqa', 'mushaf', 'waqf'].includes(c.project) ? GEN + '?track=' + c.project + '&name=' + encodeURIComponent(c.name) + '&sfx=' + encodeURIComponent(c.suffix || '') + (c.link ? '&link=' + encodeURIComponent(c.link) : '') : '';
     const st = Object.entries(STATUS).map(([k, v]) => '<option value="' + k + '"' + (k === c.status ? ' selected' : '') + '>' + v + '</option>').join('');
     const isA = true, isC = true, isS = true; // الصلاحيات واحدة للجميع؛ للمشرف وحده: لوحة الحلقات والملخص والمستخدمون
     const hrs = (t) => t ? (Date.now() - new Date(t).getTime()) / 36e5 : 0;
@@ -297,7 +297,7 @@ function draw() {
       // تعديل بيانات الطلب
       (isC ? '<details class="more edit"><summary>تعديل بيانات الطلب</summary><div class="grid">' +
         '<div class="full"><label>اسم العزيز</label><input class="eName" value="' + esc(c.name) + '"></div>' +
-        '<div><label>الدعاء</label><select class="eSuf"><option value=""' + (!c.suffix ? ' selected' : '') + '>بلا</option><option' + (c.suffix === 'رحمه الله' ? ' selected' : '') + '>رحمه الله</option><option' + (c.suffix === 'رحمها الله' ? ' selected' : '') + '>رحمها الله</option></select></div>' +
+        '<div><label>الصدقة عن / الدعاء</label><select class="eSuf"><option value=""' + (!c.suffix ? ' selected' : '') + '>حي — بلا دعاء</option>' + [['متوفى', 'رحمه الله'], ['متوفاة', 'رحمها الله'], ['مريض', 'شفاه الله'], ['مريضة', 'شفاها الله'], ['حي', 'حفظه الله'], ['حية', 'حفظها الله'], ['مولود', 'بارك الله فيه'], ['مولودة', 'بارك الله فيها']].map(([l, v]) => '<option value="' + v + '"' + (c.suffix === v ? ' selected' : '') + '>' + l + ' — ' + v + '</option>').join('') + '</select></div>' +
         '<div><label>بداية المدة</label><input class="eStart" type="date" dir="ltr" value="' + esc((c.started || '').slice(0, 10)) + '"></div>' +
         '<div><label>مقدّم الطلب</label><input class="eReq" value="' + esc(c.requester) + '"></div>' +
         '<div><label>الجوال</label><input class="ePh" dir="ltr" inputmode="numeric" value="' + esc(c.phone) + '"></div>' +
