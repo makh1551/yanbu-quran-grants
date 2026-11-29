@@ -76,7 +76,7 @@
   .req .hd .badge { font-size: 12px; padding: 3px 9px; }
   .wz li, .wz li b { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .next { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-size: 13.5px; }
-  .req .alert { font-size: 13.5px; }
+  .req .alert { font-size: 13.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .req .meta span { font-size: 13px; }
   .req .acts { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; padding-bottom: 2px; }
   .req .acts .chip { flex: none; }
@@ -230,10 +230,10 @@ function draw() {
       (NEXT[1] ? '<div class="next"><em>الخطوة التالية:</em> ' + NEXT[1] + (NEXT[0] ? ' <span>· ' + NEXT[0] + '</span>' : '') + '</div>' : '') +
       (late ? '<div class="alert red">⏰ ' + late + '</div>' : '') +
       (ph === 'ended' ? '<div class="alert red">انتهت مدة المشروع؛ خصّص المبلغ (' + ar(sum) + ' ريال)، واكتب النتيجة، ثم اجعل الحالة «مغلقة».</div>' : '') +
-      (OFF(c) ? '<div class="alert" style="background:#e9f7ec;color:#1f6b33">بلغ المشروع ' + ar(pct) + '٪ من المستهدف؛ انشره في قنوات الجمعية الرسمية، ثم اضغط «تم النشر الرسمي».</div>' : '') +
+      (OFF(c) ? '<div class="alert" style="background:#e9f7ec;color:#1f6b33">بلغ ' + ar(pct) + '٪ — انشره رسميًا ثم «تم النشر الرسمي»</div>' : '') +
       (ph === 'active' && half && goal && pct < 50 && !(left !== null && left <= 3) ? '<div class="alert">مضى نصف المدة والمجموع ' + ar(pct) + '٪ فقط؛ أرسل لمقدّم الطلب تذكير منتصف المدة.</div>' : '') +
       (ph === 'active' && left !== null && left <= 3 ? '<div class="alert">بقيت ' + ar(left) + ' أيام على النهاية؛ أرسل للأسرة تذكير النشر الأخير.</div>' : '') +
-      (c.status !== 'pending' && c.live ? '<div class="alert" style="background:#f4faf5;color:#24532c">المجموع الحي من المتجر: <b>' + ar(c.live) + '</b> ريال' + (goal ? ' من ' + ar(goal) + ' (' + ar(pct) + '٪)' : '') + '</div>' : '') +
+      (c.status !== 'pending' && c.live ? '<div class="alert" style="background:#f4faf5;color:#24532c">المتجر: <b>' + ar(c.live) + '</b>' + (goal ? ' من ' + ar(goal) + ' ريال (' + ar(pct) + '٪)' : ' ريال') + '</div>' : '') +
       '<div class="meta"><span><em>الطلب:</em> <b dir="ltr">' + esc(c.id) + '</b></span><span><em>التاريخ:</em> ' + esc((c.created || '').slice(0, 10)) + '</span>' +
       '<span><em>مقدّم الطلب:</em> ' + esc(c.requester) + '</span><span><em>الجوال:</em> <a dir="ltr" href="tel:' + esc(c.phone) + '">' + esc(c.phone) + '</a></span>' +
       '<span><em>التذكير:</em> ' + (c.remind ? 'نعم' : 'لا') + ((c.year || 1) > 1 ? ' · العام ' + ar(c.year) : '') + '</span><span><em>المتبرعون:</em> ' + ar(c.donors || 0) + '</span></div>' +
