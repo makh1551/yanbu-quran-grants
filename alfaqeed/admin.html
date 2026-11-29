@@ -203,7 +203,7 @@ function draw() {
   // المال للمشاريع الجارية: المستهدف، المحصّل، المتبقي، المتوقع (بمعدل التبرع الحالي حتى نهاية مدة كل مشروع)
   const act = items.filter((c) => c.status === 'active' && !c.test);
   const tgt = act.reduce((s, c) => s + (c.goal || 0), 0), got = act.reduce((s, c) => s + SUM(c), 0);
-  const exp = act.reduce((s, c) => { const st = c.started ? new Date(c.started).getTime() : 0, en = ENDS(c); if (!st || !en) return s + SUM(c); const f = Math.min(1, Math.max(0.1, (Date.now() - st) / (en - st))); return s + Math.round(SUM(c) / f); }, 0);
+  const exp = act.reduce((s, c) => { const st = c.started ? new Date(c.started).getTime() : 0, en = ENDS(c); if (!st || !en) return s + SUM(c); const f = Math.min(1, Math.max(0.25, (Date.now() - st) / (en - st))); return s + Math.round(SUM(c) / f); }, 0);
   const pctT = tgt ? Math.round(got / tgt * 100) : 0, tone = (p) => p >= 80 ? 'g' : p >= 50 ? 'y' : 'r';
   $('kMoney').innerHTML =
     '<div class="stat c-b"><b>' + ar(tgt) + '</b><span>ريال المستهدف</span></div>' +
@@ -216,7 +216,7 @@ function draw() {
   $('kState').innerHTML = ST5.map(([t, l, cl]) => { const cs = items.filter((c) => IN(c, t)), late = t !== 'done' && cs.some(lateOf); return '<button type="button" class="kb ' + cl + (late ? ' late' : '') + (TAB === t ? ' on' : '') + '" data-t="' + t + '"><b>' + ar(cs.length) + '</b><span>' + l + (late ? ' ⏰' : '') + '</span></button>'; }).join('');
   $('byProject').innerHTML = Object.entries(PROJECTS).filter(([k]) => k !== 'student').map(([k, p]) => {
     const cs = act.filter((c) => c.project === k), t = cs.reduce((s, c) => s + SUM(c), 0), g = cs.reduce((s, c) => s + (c.goal || 0), 0), pc = g ? Math.min(100, Math.round(t / g * 100)) : 0;
-    return '<div><b>' + p.name + '</b><span>' + ar(cs.length) + ' مشروع · ' + ar(t) + ' من ' + ar(g) + ' (' + ar(pc) + '٪)</span><i class="pb"><i class="c-' + tone(pc) + '" style="width:' + pc + '%"></i></i></div>';
+    return '<div><b>' + p.name + '</b><span>' + ar(t) + ' من ' + ar(g) + ' · ' + ar(pc) + '٪ · ' + ar(cs.length) + ' مشروع</span><i class="pb"><i class="c-' + tone(pc) + '" style="width:' + pc + '%"></i></i></div>';
   }).join('');
   const dues = items.filter((c) => anniversary(c).due);
   $('due').hidden = dues.length === 0;
