@@ -242,6 +242,16 @@ function draw() {
       // خطوة رابط المتجر
       (isS && c.status !== 'rejected' && c.status !== 'closed' ? '<div class="grid" style="margin-top:8px"><div class="full"><label>رابط المشروع في المتجر</label><input class="lk" dir="ltr" placeholder="https://store.yq.org.sa/p/…" value="' + esc(c.link) + '"></div></div>' + (sug ? '<div class="acts">' + sug + '</div>' : '') +
         '<div class="acts">' + (c.status === 'pending' ? '<button class="chip hot launch" type="button"' + (!c.verifiedAt && !isA ? ' disabled title="بانتظار اعتماد اللجنة"' : '') + '>احفظ الرابط وأطلق المشروع</button>' : '<button class="chip savelink" type="button">حفظ الرابط</button>') + (gen ? '<a class="chip" style="text-decoration:none" target="_blank" rel="noopener" href="' + esc(gen) + '">صمّم صور المتجر</a>' : '') + '</div>' : '') +
+      // تعديل بيانات الطلب
+      (isC ? '<details class="more edit"><summary>تعديل بيانات الطلب</summary><div class="grid">' +
+        '<div class="full"><label>اسم العزيز</label><input class="eName" value="' + esc(c.name) + '"></div>' +
+        '<div><label>الدعاء</label><select class="eSuf"><option value=""' + (!c.suffix ? ' selected' : '') + '>بلا</option><option' + (c.suffix === 'رحمه الله' ? ' selected' : '') + '>رحمه الله</option><option' + (c.suffix === 'رحمها الله' ? ' selected' : '') + '>رحمها الله</option></select></div>' +
+        '<div><label>بداية المدة</label><input class="eStart" type="date" dir="ltr" value="' + esc((c.started || '').slice(0, 10)) + '"></div>' +
+        '<div><label>مقدّم الطلب</label><input class="eReq" value="' + esc(c.requester) + '"></div>' +
+        '<div><label>الجوال</label><input class="ePh" dir="ltr" inputmode="numeric" value="' + esc(c.phone) + '"></div>' +
+        '<div><label>المشروع</label><select class="ePj">' + ['halaqa', 'mushaf', 'waqf'].map((k) => '<option value="' + k + '"' + (k === c.project ? ' selected' : '') + '>' + esc(PROJECTS[k].name) + '</option>').join('') + '</select></div>' +
+        '<div><label>الكمية</label><select class="eQty">' + qtyOpts(c.project, c.qty) + '</select></div>' +
+        '</div><div class="acts"><button class="chip saveEdit" type="button">حفظ التعديل</button></div></details>' : '') +
       // حقول اللجنة
       (isC ? '<details class="more"' + (ph === 'ended' ? ' open' : '') + '><summary>بيانات المشروع والتخصيص</summary><div class="grid">' +
         '<div><label>الحالة</label><select class="st">' + st + '</select></div>' +
@@ -265,6 +275,8 @@ function draw() {
       '</div>';
   }).join('');
 }
+function qtyOpts(pj, sel) { return (PACKAGES[pj] || []).map(([q, a]) => '<option value="' + q + '"' + (q === sel ? ' selected' : '') + '>' + esc(pkgLabel(pj, q, a)) + '</option>').join(''); }
+$('rows').addEventListener('change', (e) => { if (e.target.classList.contains('ePj')) e.target.closest('.req').querySelector('.eQty').innerHTML = qtyOpts(e.target.value); });
 $('rows').addEventListener('click', async (e) => {
   const tr = e.target.closest('.req'); if (!tr) return;
   const id = tr.dataset.id, q = (s) => tr.querySelector(s), num = (s) => parseInt(latinDigits(q(s).value).replace(/[^\d]/g, ''), 10) || 0;
@@ -272,6 +284,11 @@ $('rows').addEventListener('click', async (e) => {
   try {
     if (t.contains('sg')) { q('.lk').value = e.target.dataset.u; flash('وُضع الرابط في الخانة؛ تأكد منه ثم احفظ.'); return; }
     if (t.contains('fam')) { api('note', { id, a: 'أُرسل الرابط وصفحة الأسرة لمقدّم الطلب', family: true }).then(load).catch(() => {}); return; }
+    if (t.contains('saveEdit')) {
+      const st = q('.eStart').value;
+      await api('update', { id, edit: { name: q('.eName').value.trim(), suffix: q('.eSuf').value, requester: q('.eReq').value.trim(), phone: latinDigits(q('.ePh').value).trim(), project: q('.ePj').value, qty: Number(q('.eQty').value), started: st && st !== q('.eStart').defaultValue ? st + 'T12:00:00+03:00' : undefined } });
+      flash('حُفظ التعديل.'); await load(); return;
+    }
     if (t.contains('verify')) { await api('verify', { id }); flash('اعتُمد الطلب، ووصل فريق روابط المتجر.'); }
     else if (t.contains('launch')) { await api('update', { id, link: q('.lk').value.trim(), status: 'active' }); flash('أُطلق المشروع، ووصلت مقدّمَ الطلب رسالة الاعتماد مع الرابط.'); }
     else if (t.contains('savelink')) { await api('update', { id, link: q('.lk').value.trim() }); flash('حُفظ الرابط.'); }

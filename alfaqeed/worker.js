@@ -320,7 +320,7 @@ async function login(req, env, step, ip) {
   }
   return json({ error: 'غير موجود' }, 404);
 }
-const CAN = { admin: ['*'], committee: ['verify', 'status', 'result', 'official', 'family', 'remind', 'renew', 'test', 'public', 'total', 'photo', 'link'], store: ['link', 'launch', 'family'] };
+const CAN = { admin: ['*'], committee: ['edit', 'verify', 'status', 'result', 'official', 'family', 'remind', 'renew', 'test', 'public', 'total', 'photo', 'link'], store: ['link', 'launch', 'family'] };
 const can = (u, a) => CAN[u.role] && (CAN[u.role].includes('*') || CAN[u.role].includes(a));
 
 async function admin(req, env, action, ip, ctx) {
@@ -422,6 +422,24 @@ async function admin(req, env, action, ip, ctx) {
       }
       c.link = link;
     }
+    // تعديل بيانات الطلب (لجنة التنمية والمشرف)
+    if (b.edit && typeof b.edit === 'object') {
+      if (!can(me, 'edit')) return deny('تعديل بيانات الطلب');
+      const e = b.edit, ch = [];
+      const set = (k, v, label) => { if (v !== undefined && v !== c[k]) { c[k] = v; ch.push(label); } };
+      if (e.name !== undefined) { const v = clean(e.name, 60); if (v.split(' ').length < 2) return json({ error: 'اكتب اسم العزيز ثلاثيًا.' }, 400); set('name', v, 'اسم العزيز'); }
+      if (e.suffix !== undefined) set('suffix', SUFFIXES.includes(e.suffix) ? e.suffix : '', 'الدعاء');
+      if (e.requester !== undefined) { const v = clean(e.requester, 60); if (v.length < 3) return json({ error: 'اكتب اسم مقدّم الطلب.' }, 400); set('requester', v, 'مقدّم الطلب'); }
+      if (e.phone !== undefined) { const v = digits(e.phone); if (!/^05\d{8}$/.test(v)) return json({ error: 'الجوال بصيغة 05xxxxxxxx.' }, 400); set('phone', v, 'الجوال'); }
+      if (e.project !== undefined || e.qty !== undefined) {
+        const pj = e.project !== undefined ? e.project : c.project;
+        if (!PROJECTS.includes(pj)) return json({ error: 'مشروع غير صالح.' }, 400);
+        if (PACKAGES[pj]) { const pk = PACKAGES[pj].find(([q]) => q === Number(e.qty)); if (!pk) return json({ error: 'اختر الكمية.' }, 400); set('qty', pk[0], 'الكمية'); set('goal', pk[1], 'المستهدف'); }
+        set('project', pj, 'المشروع');
+      }
+      if (e.started !== undefined && e.started) { const d = new Date(String(e.started)); if (isNaN(d)) return json({ error: 'تاريخ البداية غير صالح.' }, 400); set('started', d.toISOString(), 'بداية المدة'); c.endNotified = ''; }
+      if (ch.length) logIt(c, me.name, 'عُدّل: ' + ch.join('، '));
+    }
     if (b.total !== undefined) c.total = Math.max(0, Math.min(1e9, parseInt(b.total, 10) || 0));
     if (b.donors !== undefined) c.donors = Math.max(0, Math.min(1e7, parseInt(b.donors, 10) || 0));
     if (b.remind !== undefined) c.remind = b.remind === true;
@@ -430,6 +448,8 @@ async function admin(req, env, action, ip, ctx) {
     const ST_AR = { pending: 'بانتظار الاعتماد', active: 'أُطلق المشروع', closed: 'أُغلق المشروع', rejected: 'رُفض الطلب' };
     if (c.status !== before.status) logIt(c, me.name, ST_AR[c.status] || c.status);
     if ((c.link || '') !== before.link) logIt(c, me.name, c.link ? 'وُضع رابط المتجر' : 'حُذف رابط المتجر');
+    // مشروع أُطلق بلا رابط: تبدأ مدته من وضع الرابط
+    if (c.status === 'active' && before.status === 'active' && !before.link && c.link && !b.edit?.started) { c.started = new Date().toISOString(); c.endNotified = ''; logIt(c, me.name, 'بدأت المدة من يوم وضع الرابط'); }
     if ((c.result || '') !== before.result && c.result) logIt(c, me.name, 'كُتبت نتيجة التخصيص');
     if ((c.officialAt || '') !== before.officialAt) logIt(c, me.name, c.officialAt ? 'نُشر رسميًا في قنوات الجمعية' : 'أُلغي تسجيل النشر الرسمي');
     c.updated = new Date().toISOString();
