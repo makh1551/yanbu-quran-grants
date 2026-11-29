@@ -517,8 +517,10 @@ async function endSweep(env) {
           'المجموع: ' + s80 + ' من ' + c.goal + ' ريال (' + pct + '٪)',
           'الأيام المتبقية: ' + left,
         ];
-        await sendAlert(env, ['مشروع جاهز للنشر الرسمي — صدقة لعزيز عليك', ...lines, '', 'رابط التبرع للنشر:', c.link, '', 'بعد النشر سجّله في اللوحة:', 'https://sadaqa.yanbuquran.app/admin#c-' + c.id].join('\n'), 'off-' + c.id);
-        await groupSend(env, ['🟢 *مشروع جاهز للنشر الرسمي*', '━━━━━━━━━━', '*المبادرة:* صدقة لعزيز عليك', ...lines.map((x) => '*' + x.replace(': ', ':* ')), '━━━━━━━━━━', 'رابط التبرع للنشر في قنوات الجمعية:', c.link, '', 'بعد النشر سجّله في اللوحة:', 'https://sadaqa.yanbuquran.app/admin#c-' + c.id].join('\n'), 'جاهز للنشر الرسمي — ' + c.name);
+        const full = s80 >= c.goal;
+        if (full) { await sendAlert(env, ['اكتمل مستهدف مشروع — صدقة لعزيز عليك', ...lines, '', 'خصّص المبلغ وأغلق المشروع:', 'https://sadaqa.yanbuquran.app/admin#c-' + c.id].join('\n'), 'full-' + c.id); await groupSend(env, ['✅ *اكتمل مستهدف المشروع*', '━━━━━━━━━━', '*المبادرة:* صدقة لعزيز عليك', ...lines.map((x) => '*' + x.replace(': ', ':* ')), '━━━━━━━━━━', 'لا حاجة للنشر الرسمي. خصّص المبلغ وأغلق المشروع:', 'https://sadaqa.yanbuquran.app/admin#c-' + c.id].join('\n'), 'اكتمل — ' + c.name); }
+        else await sendAlert(env, ['مشروع جاهز للنشر الرسمي — صدقة لعزيز عليك', ...lines, '', 'رابط التبرع للنشر:', c.link, '', 'بعد النشر سجّله في اللوحة:', 'https://sadaqa.yanbuquran.app/admin#c-' + c.id].join('\n'), 'off-' + c.id);
+        if (!full) await groupSend(env, ['🟢 *مشروع جاهز للنشر الرسمي*', '━━━━━━━━━━', '*المبادرة:* صدقة لعزيز عليك', ...lines.map((x) => '*' + x.replace(': ', ':* ')), '━━━━━━━━━━', 'رابط التبرع للنشر في قنوات الجمعية:', c.link, '', 'بعد النشر سجّله في اللوحة:', 'https://sadaqa.yanbuquran.app/admin#c-' + c.id].join('\n'), 'جاهز للنشر الرسمي — ' + c.name);
         c.officialNotified = new Date().toISOString();
         await env.CAMPAIGNS.put(k.name, JSON.stringify(c));
         continue;

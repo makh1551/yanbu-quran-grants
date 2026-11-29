@@ -153,9 +153,10 @@ const flash = (m) => { $('note').textContent = m; $('note').hidden = false; setT
 const GEN = 'https://tasmim.yanbuquran.app/';
 const ENDS = (c) => c.started ? new Date(c.started).getTime() + (c.project === 'halaqa' ? 45 : 30) * 864e5 : 0;
 const PH = (c) => c.status === 'pending' ? (c.verifiedAt ? 'link' : 'new') : c.status === 'closed' ? 'done' : c.status === 'rejected' ? 'rej' : (ENDS(c) && Date.now() > ENDS(c)) ? 'ended' : 'active';
-const OFF = (c) => PH(c) === 'active' && !c.officialAt && (c.goal || 0) > 0 && SUM(c) >= c.goal * 0.8;
-const IN = (c, t) => t === 'all' || (t === 'off' ? OFF(c) : PH(c) === t);
-const TABS = [['new', 'للاعتماد'], ['link', 'للرابط'], ['off', 'للنشر الرسمي'], ['active', 'نشطة'], ['ended', 'انتهت'], ['done', 'مكتملة'], ['rej', 'مرفوضة'], ['all', 'الكل']];
+const FULL = (c) => PH(c) === 'active' && (c.goal || 0) > 0 && SUM(c) >= c.goal;
+const OFF = (c) => PH(c) === 'active' && !c.officialAt && (c.goal || 0) > 0 && SUM(c) >= c.goal * 0.8 && !FULL(c);
+const IN = (c, t) => t === 'all' || (t === 'off' ? OFF(c) : t === 'ended' ? (PH(c) === 'ended' || FULL(c)) : t === 'active' ? (PH(c) === 'active' && !FULL(c)) : PH(c) === t);
+const TABS = [['new', 'للاعتماد'], ['link', 'للرابط'], ['off', 'للنشر الرسمي'], ['active', 'نشطة'], ['ended', 'للإغلاق'], ['done', 'مكتملة'], ['rej', 'مرفوضة'], ['all', 'الكل']];
 const SUM = (c) => Math.max(c.total || 0, c.live || 0);
 let ITEMS = [], TAB = '', Q = '', FIRST = true, ME = { role: 'admin', name: '' }, ROLES = {};
 async function load() {
@@ -214,13 +215,14 @@ function draw() {
       ['اعتماد', !!c.verifiedAt || c.status !== 'pending', c.verifiedBy ? 'اعتمده ' + c.verifiedBy : ''],
       ['الرابط', !!c.link && c.status !== 'pending', c.link ? '#' + ((c.link.match(/\/p\/(\d+)/) || [])[1] || '') : ''],
       ['الأسرة', !!c.familySentAt, ''],
-      ['النشر', !!c.officialAt || ph === 'ended' || ph === 'done', c.officialAt ? 'نُشر' : (ph === 'ended' || ph === 'done') ? 'لم يبلغ ٨٠٪' : 'عند ٨٠٪'],
+      ['النشر', !!c.officialAt || FULL(c) || ph === 'ended' || ph === 'done', c.officialAt ? 'نُشر' : FULL(c) ? 'اكتمل' : (ph === 'ended' || ph === 'done') ? 'لم يبلغ ٨٠٪' : 'عند ٨٠٪'],
       ['الإغلاق', c.status === 'closed', ''],
     ];
     const NEXT = c.status === 'rejected' ? ['', 'طلب مرفوض'] : c.status === 'closed' ? ['', 'اكتمل المشروع'] :
       !c.verifiedAt && c.status === 'pending' ? ['لجنة التنمية', 'اعتماد الطلب (من رابط القروب أو هنا)'] :
       c.status === 'pending' ? ['روابط المتجر', 'فتح المشروع في المتجر ووضع رابطه ثم «أطلق المشروع»'] :
       !c.link ? ['روابط المتجر', 'المشروع جارٍ بلا رابط متجر — ضع الرابط الآن'] :
+      FULL(c) ? ['لجنة التنمية', 'اكتمل المستهدف: خصّص المبلغ وأغلق المشروع'] :
       !c.familySentAt ? ['لجنة التنمية', 'إرسال الرابط وصفحة الأسرة لمقدّم الطلب'] :
       ph === 'ended' ? ['لجنة التنمية', 'تخصيص المبلغ وكتابة النتيجة ثم الإغلاق'] :
       OFF(c) ? ['لجنة التنمية', 'النشر الرسمي في قنوات الجمعية'] : ['مقدّم الطلب', 'ينشر المشروع عبر قنواته حتى ٨٠٪'];
@@ -232,11 +234,12 @@ function draw() {
     const fam = esc(waLink(msg, '966' + String(c.phone).slice(1)));
     return '<div class="req' + (late ? ' late' : '') + '" data-id="' + esc(c.id) + '">' +
       '<div class="hd"><div><h3>' + esc(c.name) + (c.suffix ? ' <small style="display:inline">' + esc(c.suffix) + '</small>' : '') + (c.test ? ' <span class="badge" style="background:#eee;color:#666">تجربة</span>' : '') + '</h3><small>' + esc((PROJECTS[c.project] || {}).name || '') + (c.qty ? ' · ' + esc(pkgLabel(c.project, c.qty, c.goal)) : '') + '</small></div>' +
-      '<div style="text-align:left"><span class="badge ' + (ph === 'ended' ? 'ended' : esc(c.status)) + '">' + (ph === 'ended' ? 'انتهت المدة' : ph === 'link' ? 'بانتظار رابط المتجر' : STATUS[c.status]) + '</span>' + (c.officialAt ? ' <span class="badge" style="background:#e3f3e6;color:#1f6b33">نُشر رسميًا</span>' : OFF(c) ? ' <span class="badge" style="background:#1f8a43;color:#fff">جاهز للنشر الرسمي</span>' : '') + (left !== null ? '<small>' + (left > 0 ? 'متبقٍ ' + ar(left) + ' يومًا' : 'انتهت المدة') + '</small>' : '') + '</div></div>' +
+      '<div style="text-align:left"><span class="badge ' + (ph === 'ended' ? 'ended' : esc(c.status)) + '">' + (ph === 'ended' ? 'انتهت المدة' : ph === 'link' ? 'بانتظار رابط المتجر' : STATUS[c.status]) + '</span>' + (FULL(c) ? ' <span class="badge" style="background:#1f8a43;color:#fff">اكتمل المستهدف ✅</span>' : c.officialAt ? ' <span class="badge" style="background:#e3f3e6;color:#1f6b33">نُشر رسميًا</span>' : OFF(c) ? ' <span class="badge" style="background:#1f8a43;color:#fff">جاهز للنشر الرسمي</span>' : '') + (left !== null ? '<small>' + (left > 0 ? 'متبقٍ ' + ar(left) + ' يومًا' : 'انتهت المدة') + '</small>' : '') + '</div></div>' +
       '<ol class="wz">' + W.map(([t, d, sub]) => '<li class="' + (d ? 'd' : '') + '"><b>' + t + '</b>' + (sub ? '<small>' + esc(sub) + '</small>' : '') + '</li>').join('') + '</ol>' +
       (NEXT[1] ? '<div class="next"><em>الخطوة التالية:</em> ' + NEXT[1] + (NEXT[0] ? ' <span>· ' + NEXT[0] + '</span>' : '') + '</div>' : '') +
       (late ? '<div class="alert red">⏰ ' + late + '</div>' : '') +
       (ph === 'ended' ? '<div class="alert red">انتهت مدة المشروع؛ خصّص المبلغ (' + ar(sum) + ' ريال)، واكتب النتيجة، ثم اجعل الحالة «مغلقة».</div>' : '') +
+      (FULL(c) ? '<div class="alert" style="background:#e9f7ec;color:#1f6b33">اكتمل المستهدف ✅ — خصّص المبلغ وأغلق المشروع</div>' : '') +
       (OFF(c) ? '<div class="alert" style="background:#e9f7ec;color:#1f6b33">بلغ ' + ar(pct) + '٪ — انشره رسميًا ثم «تم النشر الرسمي»</div>' : '') +
       (ph === 'active' && half && goal && pct < 50 && !(left !== null && left <= 3) ? '<div class="alert">مضى نصف المدة والمجموع ' + ar(pct) + '٪ فقط؛ أرسل لمقدّم الطلب تذكير منتصف المدة.</div>' : '') +
       (ph === 'active' && left !== null && left <= 3 ? '<div class="alert">بقيت ' + ar(left) + ' أيام على النهاية؛ أرسل للأسرة تذكير النشر الأخير.</div>' : '') +
@@ -248,11 +251,12 @@ function draw() {
       '<div class="acts">' +
       (c.link && !c.familySentAt && (isC || isS) ? '<a class="chip hot fam" style="text-decoration:none" target="_blank" rel="noopener" href="' + fam + '">أرسل للأسرة</a>' : '') +
       (OFF(c) && isC ? '<button class="chip hot official" type="button">تم النشر الرسمي</button>' : '') +
+      ((FULL(c) || ph === 'ended') && isC ? '<button class="chip hot closeNow" type="button">خصّص وأغلق</button>' : '') +
       (ph === 'active' && half && goal && pct < 50 && c.link && isC && !(left !== null && left <= 3) ? '<a class="chip" style="text-decoration:none" target="_blank" rel="noopener" href="' + esc(waLink(midMsg, '966' + String(c.phone).slice(1))) + '">تذكير منتصف المدة</a>' : '') +
       (ph === 'active' && left !== null && left <= 3 && c.link && isC ? '<a class="chip hot" style="text-decoration:none" target="_blank" rel="noopener" href="' + esc(waLink(nearMsg, '966' + String(c.phone).slice(1))) + '">تذكير الأسرة (بقي ' + ar(left) + ')</a>' : '') +
       '</div>' +
       // كل ما سواه في «المزيد»
-      '<details class="more all"' + (ph === 'ended' ? ' open' : '') + '><summary>المزيد</summary>' +
+      '<details class="more all"><summary>المزيد</summary>' +
       '<div class="meta"><span><em>الطلب:</em> <b dir="ltr">' + esc(c.id) + '</b></span><span><em>التاريخ:</em> ' + esc((c.created || '').slice(0, 10)) + '</span>' +
       '<span><em>مقدّم الطلب:</em> ' + esc(c.requester) + '</span><span><em>الجوال:</em> <a dir="ltr" href="tel:' + esc(c.phone) + '">' + esc(c.phone) + '</a></span>' +
       '<span><em>التذكير:</em> ' + (c.remind ? 'نعم' : 'لا') + ((c.year || 1) > 1 ? ' · العام ' + ar(c.year) : '') + '</span><span><em>المتبرعون:</em> ' + ar(c.donors || 0) + '</span></div>' +
@@ -269,7 +273,7 @@ function draw() {
         '<div><label>الكمية</label><select class="eQty">' + qtyOpts(c.project, c.qty) + '</select></div>' +
         '</div><div class="acts"><button class="chip saveEdit" type="button">حفظ التعديل</button></div></details>' : '') +
       // حقول اللجنة
-      (isC ? '<details class="more"' + (ph === 'ended' ? ' open' : '') + '><summary>بيانات المشروع والتخصيص</summary><div class="grid">' +
+      (isC ? '<details class="more alloc"><summary>بيانات المشروع والتخصيص</summary><div class="grid">' +
         '<div><label>الحالة</label><select class="st">' + st + '</select></div>' +
         '<div><label>المتبرعون</label><input class="dn" inputmode="numeric" value="' + esc(c.donors || 0) + '"></div>' +
         '<div><label>الحصيلة (يدوي)</label><input class="tt" inputmode="numeric" value="' + esc(c.total || 0) + '"></div>' +
@@ -295,6 +299,7 @@ $('rows').addEventListener('click', async (e) => {
   const id = tr.dataset.id, q = (s) => tr.querySelector(s), num = (s) => parseInt(latinDigits(q(s).value).replace(/[^\d]/g, ''), 10) || 0;
   const t = e.target.classList;
   try {
+    if (t.contains('closeNow')) { const m = q('details.all'), a = q('details.alloc'); m.open = true; a.open = true; q('.st').value = 'closed'; q('.rs').focus(); flash('اكتب نتيجة التخصيص ثم «حفظ البيانات» لإغلاق المشروع.'); return; }
     if (t.contains('sg')) { q('.lk').value = e.target.dataset.u; flash('وُضع الرابط في الخانة؛ تأكد منه ثم احفظ.'); return; }
     if (t.contains('fam')) { api('note', { id, a: 'أُرسل الرابط وصفحة الأسرة لمقدّم الطلب', family: true }).then(load).catch(() => {}); return; }
     if (t.contains('saveEdit')) {
