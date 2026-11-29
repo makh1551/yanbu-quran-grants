@@ -161,7 +161,7 @@ const SUM = (c) => Math.max(c.total || 0, c.live || 0);
 let ITEMS = [], TAB = '', Q = '', FIRST = true, ME = { role: 'admin', name: '' }, ROLES = {};
 async function load() {
   const L = await api('list'); ITEMS = L.items; ME = L.me || ME; ROLES = L.roles || {};
-  $('who').textContent = ME.name + ' · ' + (ROLES[ME.role] || ME.role); $('usersBox').hidden = ME.role !== 'admin'; $('adminTools').hidden = $('adminSum').hidden = ME.role !== 'admin'; if (ME.role === 'admin' && !USERS_LOADED) loadUsers();
+  $('who').textContent = ME.name + ' · ' + (ROLES[ME.role] || ME.role); $('usersBox').hidden = ME.role !== 'admin'; $('adminTools').hidden = ME.role !== 'admin'; $('adminSum').hidden = false; if (ME.role === 'admin' && !USERS_LOADED) loadUsers();
   if (FIRST) {
     FIRST = false;
     const m = location.hash.match(/^#c-([a-z0-9]{6})$/), hit = m && ITEMS.find((c) => c.id === m[1]);
