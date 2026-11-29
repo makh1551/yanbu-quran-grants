@@ -293,5 +293,9 @@ fetch('/api/done').then((r) => r.json()).then((j) => {
   <div>الجمعية الخيرية لتحفيظ القرآن الكريم بمحافظة ينبع</div>
   <div>مسجلة لدى المركز الوطني لتنمية القطاع غير الربحي برقم ٣١٦٥</div>
 </footer>
+<script>
+// تتبّع مصدر الزيارة (?src=) ونقله إلى صفحة الطلب
+try { const sr = new URLSearchParams(location.search).get('src'); if (sr) sessionStorage.setItem('src', sr); const v = sr || sessionStorage.getItem('src'); if (v) document.querySelectorAll('a[href^="/talab"]').forEach((a) => { a.href += (a.href.includes('?') ? '&' : '?') + 'src=' + encodeURIComponent(v); }); } catch (e) {}
+</script>
 </body>
 </html>

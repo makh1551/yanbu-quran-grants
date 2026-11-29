@@ -296,6 +296,7 @@ async function createRequest(req, env, ip, ctx) {
     requester: clean(b.requester, 60), relation: clean(b.relation, 30), phone: digits(b.phone), remind: b.remind === true, commit: b.commit === true,
   };
   c.kind = KIND_OF(c.suffix);
+  c.src = clean(b.src, 30).replace(/[^\w\u0600-\u06FF-]/g, '') || 'مباشر';
   if (c.name.split(' ').length < 2) return json({ error: 'اكتب الاسم ثلاثيًا.' }, 400);
   if (!PROJECTS.includes(c.project)) return json({ error: 'اختر المشروع.' }, 400);
   if (PACKAGES[c.project]) {

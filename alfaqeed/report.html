@@ -45,6 +45,7 @@ const KSA = (t) => t ? new Date(new Date(t).getTime() + 3 * 36e5).toISOString().
 const now = new Date(Date.now() + 3 * 36e5), months = [];
 for (let i = 0; i < 12; i++) { const d = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() - i, 1)); months.push(d.toISOString().slice(0, 7)); }
 $('m').innerHTML = months.map((m, i) => '<option value="' + m + '"' + (i === 1 ? ' selected' : '') + '>' + m + '</option>').join('');
+const SRCN = { 'مباشر': 'مباشر', jumuah: 'رسالة الجمعة', qr: 'بطاقة QR مطبوعة', qr_aza: 'بطاقة العزاء', qr_sick: 'بطاقة المرضى', wa: 'واتساب عام', status: 'حالات واتساب', imam: 'إمام الجامع', sick: 'رسالة المريض', baby: 'رسالة المولود', birr: 'رسالة البرّ', aza: 'رسالة العزاء' };
 const NAMES = { halaqa: 'كفالة حلقة قرآنية', mushaf: 'ورِّث مصحفًا', waqf: 'أسهم في وقف الأم' };
 let ITEMS = [];
 function draw() {
@@ -60,6 +61,7 @@ function draw() {
     '<h2>أرقام الشهر</h2><div class="k"><div><b>' + ar(newM.length) + '</b><span>طلبات جديدة</span></div><div><b>' + ar(launched.length) + '</b><span>مشاريع أُطلقت</span></div><div><b>' + ar(closedM.length) + '</b><span>مشاريع أُغلقت</span></div><div><b>' + ar(closedM.reduce((s, c) => s + sum(c), 0)) + '</b><span>ريال حصيلة المُغلقة</span></div></div>' +
     '<h2>الإجمالي حتى تاريخه</h2><div class="k"><div><b>' + ar(act.length + done.length) + '</b><span>مشروعًا</span></div><div><b>' + ar(act.length) + '</b><span>جارٍ</span></div><div><b>' + ar(done.length) + '</b><span>مكتمل</span></div><div><b>' + ar(tot) + '</b><span>ريال مجموع التبرعات</span></div></div>' +
     '<h2>حسب المشروع</h2><table><tr><th>المشروع</th><th>العدد</th><th>المحصّل</th><th>المستهدف</th></tr>' + byP.map(([n, k, t, g]) => '<tr><td>' + n + '</td><td>' + ar(k) + '</td><td>' + ar(t) + '</td><td>' + ar(g) + '</td></tr>').join('') + '</table>' +
+    (newM.length ? '<h2>مصادر طلبات الشهر</h2><table><tr><th>المصدر</th><th>الطلبات</th></tr>' + Object.entries(newM.reduce((o, c) => { const k = c.src || 'مباشر'; o[k] = (o[k] || 0) + 1; return o; }, {})).sort((a, b) => b[1] - a[1]).map(([k, n]) => '<tr><td>' + esc(SRCN[k] || k) + '</td><td>' + ar(n) + '</td></tr>').join('') + '</table>' : '') +
     (closedM.length ? '<h2>مشاريع أُغلقت في الشهر</h2><table><tr><th>العزيز</th><th>المشروع</th><th>الحصيلة</th><th colspan="2">نتيجة التخصيص</th></tr>' + closedM.map((c) => '<tr><td>' + esc(c.name + (c.suffix ? ' ' + c.suffix : '')) + '</td><td>' + esc(NAMES[c.project] || '') + '</td><td>' + ar(sum(c)) + '</td><td colspan="2">' + esc(c.result || '—') + '</td></tr>').join('') + '</table>' : '') +
     '<h2>المشاريع الجارية</h2><table><tr><th>العزيز</th><th>المشروع</th><th>المحصّل / المستهدف</th><th colspan="2">النسبة</th></tr>' + (act.map(row).join('') || '<tr><td colspan="5">لا توجد</td></tr>') + '</table>' +
     '<p class="note">المبالغ من متجر الجمعية لحظة إعداد التقرير. أُعدّ آليًا من لوحة «صدقة لعزيز عليك» في ' + new Date().toLocaleDateString('ar-SA-u-ca-islamic-umalqura') + '.</p>';

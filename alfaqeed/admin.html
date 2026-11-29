@@ -291,7 +291,7 @@ function draw() {
       '<details class="more all"><summary>المزيد</summary>' +
       '<div class="meta"><span><em>الطلب:</em> <b dir="ltr">' + esc(c.id) + '</b></span><span><em>التاريخ:</em> ' + esc((c.created || '').slice(0, 10)) + '</span>' +
       '<span><em>مقدّم الطلب:</em> ' + esc(c.requester) + '</span><span><em>الجوال:</em> <a dir="ltr" href="tel:' + esc(c.phone) + '">' + esc(c.phone) + '</a></span>' +
-      '<span><em>التذكير:</em> ' + (c.remind ? 'نعم' : 'لا') + ((c.year || 1) > 1 ? ' · العام ' + ar(c.year) : '') + '</span><span><em>المتبرعون:</em> ' + ar(c.donors || 0) + '</span></div>' +
+      '<span><em>المصدر:</em> ' + esc(c.src || '—') + '</span>' + '<span><em>التذكير:</em> ' + (c.remind ? 'نعم' : 'لا') + ((c.year || 1) > 1 ? ' · العام ' + ar(c.year) : '') + '</span><span><em>المتبرعون:</em> ' + ar(c.donors || 0) + '</span></div>' +
       (!((c.status === 'pending' && c.verifiedAt) || (c.status === 'active' && !c.link)) ? isS && c.status !== 'rejected' && c.status !== 'closed' ? '<div class="grid" style="margin-top:8px"><div class="full"><label>رابط المشروع في المتجر</label><input class="lk" dir="ltr" placeholder="https://store.yq.org.sa/p/…" value="' + esc(c.link) + '"></div></div>' + (sug ? '<div class="acts">' + sug + '</div>' : '') +
         '<div class="acts">' + (c.status === 'pending' ? '<button class="chip hot launch" type="button"' + (!c.verifiedAt && !isA ? ' disabled title="بانتظار اعتماد اللجنة"' : '') + '>أطلق المشروع</button>' : '<button class="chip savelink" type="button">حفظ الرابط</button>') + (gen ? '<button class="chip genBtn" type="button" data-u="' + esc(gen) + '">صمّم صور المتجر</button>' : '') + '</div>' : '' : '') +
       // تعديل بيانات الطلب

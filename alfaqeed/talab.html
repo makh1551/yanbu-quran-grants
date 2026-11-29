@@ -200,7 +200,7 @@ $('f').addEventListener('submit', async (e) => {
   const err = $('err'); err.hidden = true;
   const [qty, goal] = pkg();
   const d = {
-    name: $('fName').value.trim(), suffix: SFX[S.kind][S.g === 'f' ? 1 : 0], kind: S.kind, project: S.project, qty, goal,
+    name: $('fName').value.trim(), suffix: SFX[S.kind][S.g === 'f' ? 1 : 0], kind: S.kind, src: (() => { try { return new URLSearchParams(location.search).get('src') || sessionStorage.getItem('src') || ''; } catch (e) { return ''; } })(), project: S.project, qty, goal,
     requester: $('fReq').value.trim(), relation: '', phone: latinDigits($('fPhone').value).replace(/[^\d]/g, ''),
     remind: $('fRemind').checked, commit: $('fCommit').checked, website: $('fWeb').value,
   };
