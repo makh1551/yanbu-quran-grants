@@ -1,4 +1,4 @@
-# نشر عامل «صدقة لعزيز عليك» من المستودع (GitHub Actions: .github/workflows/alfaqeed-deploy.yml)
+# نشر عامل «صدقة لعزيز عليك» من المستودع عبر Cloudflare Workers Builds (الجذر: alfaqeed)
 # الأسرار (ADMIN_CODE, WA_API_KEY, WA_TOKEN, WA_PHONE_ID, OURSMS_TOKEN, TS_SECRET) تبقى في Cloudflare ولا تُكتب هنا.
 name = "alfaqeed"
 main = "worker.js"
