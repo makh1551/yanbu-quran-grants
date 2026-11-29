@@ -110,7 +110,6 @@ async function notify(env, c) {
   ].filter((x, i) => x !== '' || i > 6).join('\n');
   const prev = await env.WA.get('tg_out');
   await env.WA.put('tg_out', prev ? prev + '\n\n— — —\n\n' + msg : msg);
-  // تنبيه واتساب للأرقام المحددة (المفتاح alert_phones في مخزن الحملات)، يرسله «واتسابي» خلال دقيقة
   // أُوقفت رسائل «واتسابي» للأرقام الثلاثة (29 نوفمبر): القروب وتيليجرام يكفيان
 }
 
@@ -440,7 +439,7 @@ async function admin(req, env, action, ip, ctx) {
   if (!b || !validId(b.id)) return json({ error: 'بيانات غير صالحة.' }, 400);
   const key = 'c:' + b.id, c = await env.CAMPAIGNS.get(key, 'json');
   if (!c) return json({ error: 'الطلب غير موجود.' }, 404);
-  if (action === 'delete') { await env.CAMPAIGNS.delete(key); return json({ ok: true }); }
+  if (action === 'delete') { if (me.role !== 'admin') return json({ error: 'حذف الطلب للمشرف العام فقط، ويمكنك رفضه بدلًا من حذفه.' }, 403); logIt(c, me.name, 'حُذف الطلب'); await env.CAMPAIGNS.put('del:' + c.id, JSON.stringify(c), { expirationTtl: 90 * 86400 }); await env.CAMPAIGNS.delete(key); return json({ ok: true }); }
   if (action === 'verify') {
     if (!can(me, 'verify')) return json({ error: 'ليست من صلاحياتك.' }, 403);
     if (!c.verifiedAt) { c.verifiedAt = new Date().toISOString(); c.verifiedBy = me.name; logIt(c, me.name, 'اعتُمد الطلب من اللوحة'); c.updated = c.verifiedAt; await env.CAMPAIGNS.put(key, JSON.stringify(c)); ctx.waitUntil(afterVerify(env, c).catch(() => {})); }
@@ -679,7 +678,7 @@ async function weekly(env) {
 }
 
 export default {
-  async scheduled(event, env, ctx) { ctx.waitUntil(event.cron === '0 14 * * 4' ? weekly(env) : hourly(env)); },
+  async scheduled(event, env, ctx) { ctx.waitUntil(/^0 14 \* \* (THU|5)$/i.test(event.cron) ? weekly(env) : hourly(env)); },
   async fetch(req, env, ctx) {
     const u = new URL(req.url), p = u.pathname.replace(/\/+$/, '') || '/';
     const ip = req.headers.get('cf-connecting-ip') || 'x';

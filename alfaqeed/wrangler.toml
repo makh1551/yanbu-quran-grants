@@ -26,4 +26,4 @@ database_name = "wa-server-db"
 database_id = "73312e19-3250-45c4-99da-2eb5a4c23ded"
 
 [triggers]
-crons = ["7 * * * *", "0 14 * * 4"]
+crons = ["7 * * * *", "0 14 * * THU"]
