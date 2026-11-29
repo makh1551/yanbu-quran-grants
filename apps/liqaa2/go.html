@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="ar" dir="rtl" data-theme="yq">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<meta name="theme-color" content="#123E52">
+<title>المطلوب منك — اللقاء الأسبوعي المتجدد</title>
+<link href="https://fonts.googleapis.com/css2?family=Almarai:wght@400;700;800&display=swap" rel="stylesheet">
+<link href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@3.19.0/dist/tabler-icons.min.css" rel="stylesheet">
+<link href="/a/app.css" rel="stylesheet">
+</head>
+<body class="bg-base-200 min-h-screen">
+<header class="bg-primary text-primary-content"><div class="max-w-xl mx-auto px-4 py-5 flex items-center justify-between gap-2">
+  <div><div class="text-xs opacity-80">اللقاء الأسبوعي المتجدد</div><h1 id="hi" class="text-xl font-extrabold">المطلوب منك</h1></div>
+  <div class="flex gap-1">
+    <a id="full" href="/staff" class="btn btn-sm btn-ghost text-white hidden"><i class="ti ti-layout-dashboard"></i> اللوحة الكاملة</a>
+    <button id="out" class="btn btn-sm btn-ghost text-white hidden" aria-label="خروج"><i class="ti ti-logout"></i></button>
+  </div>
+</div></header>
+<main class="max-w-xl mx-auto px-3 py-6 space-y-3" id="main"><div class="text-center py-10"><span class="loading loading-spinner loading-lg text-primary"></span></div></main>
+<footer class="text-center text-xs text-base-content/60 pb-6">احفظ هذا الرابط، فهو رابطك الوحيد لكل المهام.</footer>
+<script src="/a/core.js"></script>
+<script>
+const K = {
+  coord: { ic: "ti-phone-call", c: "border-warning", h: "حجز جديد — نسّقي مع الداعية" },
+  approve: { ic: "ti-circle-check", c: "border-primary", h: "بانتظار اعتمادك" },
+  permit: { ic: "ti-file-certificate", c: "border-accent", h: "مطلوب طلب الفسح من الوزارة" },
+  announce: { ic: "ti-speakerphone", c: "border-secondary", h: "الإعلان جاهز للنشر" },
+  hall: { ic: "ti-door-enter", c: "border-error", h: "محاضرة الليلة — افتحي القاعة 7:15 م" },
+};
+const head = (t) => `<div class="flex items-center gap-2 font-extrabold text-primary"><i class="ti ${K[t.kind].ic} text-xl"></i>${K[t.kind].h}</div>`;
+const meta = (t) => `<div><div class="text-xs text-base-content/70">${esc(t.when)} · بعد المغرب</div><div class="font-extrabold text-lg">«${esc(t.title)}»</div><div class="text-sm">الداعية: أ. ${esc(t.name)}</div></div>`;
+const noteBox = (t) => (t.note ? `<div class="alert alert-warning py-2 text-sm"><i class="ti ti-alert-triangle"></i>${esc(t.note)}</div>` : "");
+function permitText(t) { return ["يوم / " + t.day, "التاريخ / " + t.hText, "الداعية / " + t.name, "عنوان المحاضرة / " + t.title, "المحور / " + (t.axis || ""), "الوقت / بعد صلاة المغرب 7:30 م", "المكان / عن بُعد (زووم)"].join("\n"); }
+function card(t) {
+  let body = "";
+  if (t.kind === "coord") body = `
+    <div class="text-sm grid grid-cols-2 gap-1"><span>الجوال: <b dir="ltr">${esc(t.phone)}</b></span><span>تيسير: <b>${esc(t.taysir || "—")}</b></span><span class="col-span-2">الوقت المناسب لها: <b>${esc(t.ptime || "—")}</b></span></div>
+    ${t.summary ? `<p class="text-sm bg-base-200 rounded-lg p-2">${esc(t.summary)}</p>` : ""}${noteBox(t)}
+    <div class="grid grid-cols-2 gap-2"><a class="btn btn-outline" target="_blank" href="${waLink(t.phone)}"><i class="ti ti-brand-whatsapp"></i> تواصلي معها</a><button class="btn btn-primary" data-a="send" data-id="${t.id}"><i class="ti ti-send"></i> أرسليها للاعتماد</button></div>`;
+  if (t.kind === "approve") body = `
+    ${t.axis ? `<div class="text-sm">المحور: ${esc(t.axis)}</div>` : ""}${t.summary ? `<p class="text-sm bg-base-200 rounded-lg p-2">${esc(t.summary)}</p>` : ""}
+    <div class="grid grid-cols-2 gap-2"><button class="btn btn-primary" data-a="approve" data-id="${t.id}"><i class="ti ti-check"></i> اعتماد</button><button class="btn btn-outline" data-a="note" data-id="${t.id}"><i class="ti ti-message"></i> ملاحظة</button></div>`;
+  if (t.kind === "permit") body = `
+    <pre class="text-sm bg-base-200 rounded-lg p-3 whitespace-pre-wrap font-sans">${esc(permitText(t))}</pre>
+    <button class="btn btn-sm btn-ghost w-fit" data-a="copy" data-id="${t.id}"><i class="ti ti-copy"></i> نسخ البيانات</button>
+    <div class="join w-full"><input id="pm${t.id}" class="input input-bordered join-item w-full text-center" dir="ltr" inputmode="numeric" placeholder="رقم الفسح"><button class="btn btn-primary join-item" data-a="permit" data-id="${t.id}">أرسل</button></div>`;
+  if (t.kind === "announce") body = `
+    <div class="grid grid-cols-2 gap-2"><a class="btn btn-secondary" target="_blank" href="/poster/${t.date}"><i class="ti ti-photo"></i> فتح الإعلان</a><button class="btn btn-outline" data-a="announced" data-id="${t.id}"><i class="ti ti-check"></i> تم النشر</button></div>`;
+  if (t.kind === "hall") body = `
+    ${t.link ? `<a class="btn btn-outline" target="_blank" href="${esc(t.link)}"><i class="ti ti-video"></i> رابط الزووم</a>` : `<div class="alert alert-error py-2 text-sm">لا يوجد رابط زووم</div>`}
+    <button class="btn btn-error" data-a="hall" data-id="${t.id}"><i class="ti ti-check"></i> تم فتح القاعة</button>`;
+  return `<div class="card bg-base-100 shadow-sm border-r-4 ${K[t.kind].c}"><div class="card-body p-4 gap-3">${head(t)}${meta(t)}${body}</div></div>`;
+}
+const STEPS = ["booked", "approval", "permit", "ready"], LBL = ["الحجز", "التنسيق", "الاعتماد", "الفسح", "معتمدة"];
+function mine(l) {
+  const i = STEPS.indexOf(l.stage) + 1;
+  return `<div class="card bg-base-100 shadow-sm"><div class="card-body p-4 gap-2">
+    <div class="flex justify-between gap-2"><div><div class="text-xs text-base-content/70">${esc(l.when)} · بعد المغرب</div><div class="font-extrabold">«${esc(l.title)}»</div></div><span class="badge ${l.stage === "ready" ? "badge-success" : "badge-warning"} whitespace-nowrap">${esc(l.stageText)}</span></div>
+    <ul class="steps w-full text-[11px]">${LBL.map((x, k) => `<li class="step ${k <= i ? "step-secondary" : ""}">${x}</li>`).join("")}</ul>
+    ${l.note ? `<div class="alert alert-warning py-2 text-sm">توجد ملاحظة، وستتواصل معكِ المنسقة.</div>` : ""}
+    ${l.stage === "ready" ? `<a class="btn btn-primary" href="/l/${l.date}"><i class="ti ti-video"></i> صفحة المحاضرة ورابط الدخول</a>` : `<p class="text-sm text-base-content/70">لا مطلوب منكِ الآن، ويصلكِ إشعار عند الاعتماد بإذن الله.</p>`}
+  </div></div>`;
+}
+let T = [];
+async function load() {
+  try {
+    const j = await api("/api/go"); T = j.tasks;
+    $("#hi").textContent = "أهلاً " + (j.name || "");
+    $("#out").classList.remove("hidden"); if (j.full) $("#full").classList.remove("hidden");
+    let h = "";
+    if (T.length) h += `<p class="text-sm font-bold">المطلوب منك الآن (${T.length})</p>` + T.map(card).join("");
+    else if (j.staff) h += `<div class="card bg-base-100 shadow-sm"><div class="card-body items-center text-center py-10"><i class="ti ti-circle-check text-5xl text-secondary"></i><p class="font-extrabold text-lg">لا يوجد مطلوب منك الآن</p><p class="text-sm text-base-content/70">يصلك تنبيه على الواتساب عند وصول مهمة جديدة.</p></div></div>`;
+    if (j.waiting && j.waiting.length) h += `<details class="collapse collapse-arrow bg-base-100"><summary class="collapse-title text-sm font-bold">قيد المتابعة عند غيرك (${j.waiting.length})</summary><div class="collapse-content text-sm space-y-1">${j.waiting.map((w) => `<div>• «${esc(w.title)}» — ${esc(w.name)} — <span class="badge badge-ghost badge-sm">${esc(w.stageText)}</span></div>`).join("")}</div></details>`;
+    if (j.mine && j.mine.length) h += `<p class="text-sm font-bold mt-4">محاضراتي</p>` + j.mine.map(mine).join("");
+    if (!j.staff && !(j.mine || []).length) h += `<div class="alert">لا توجد محاضرات بهذا الرقم.</div>`;
+    if (!j.staff) h += `<a class="btn btn-outline w-full" href="/"><i class="ti ti-calendar-plus"></i> حجز موعد جديد</a>`;
+    $("#main").innerHTML = h;
+  } catch (x) {
+    if (x.status === 401) { $("#main").innerHTML = '<div id="lg"></div><a class="btn btn-ghost w-full mt-3" href="/"><i class="ti ti-calendar-plus"></i> داعية جديدة؟ احجزي موعداً</a>'; otpLogin($("#lg"), load, "اكتب رقم جوالك مرة واحدة، ويصلك رمز على الواتساب. بعدها يفتح الرابط مباشرة ثلاثة أشهر."); }
+    else $("#main").innerHTML = `<div class="alert alert-error">${esc(x.message)}</div>`;
+  }
+}
+document.addEventListener("click", async (e) => {
+  const b = e.target.closest("[data-a]"); if (!b) return;
+  const id = +b.dataset.id, a = b.dataset.a, t = T.find((x) => x.id === id);
+  if (a === "copy") return navigator.clipboard.writeText(permitText(t)).then(() => toast("نُسخت البيانات"), () => prompt("انسخ البيانات:", permitText(t)));
+  let path, data = { id }, ok;
+  if (a === "send") { path = "/api/staff/send"; ok = "أُرسلت للاعتماد"; }
+  if (a === "approve") { if (!confirm("اعتماد محاضرة «" + t.title + "»؟ سيُرسل طلب الفسح إلى مسؤول الفسح.")) return; path = "/api/staff/approve"; ok = "تم الاعتماد، وأُرسل طلب الفسح"; }
+  if (a === "note") { const n = prompt("اكتب الملاحظة، وتصل إلى المنسقة:"); if (!n) return; path = "/api/staff/note"; data.note = n; ok = "أُرسلت الملاحظة إلى المنسقة"; }
+  if (a === "permit") { const v = $("#pm" + id).value.trim(); if (!v) return toast("اكتب رقم الفسح", 1); path = "/api/staff/permit"; data.permit = v; ok = "تم، وأُبلغت الداعية والمنسقة"; }
+  if (a === "announced") { path = "/api/staff/mark"; data.what = "announced"; ok = "سُجّل النشر"; }
+  if (a === "hall") { path = "/api/staff/mark"; data.what = "hall"; ok = "سُجّل فتح القاعة"; }
+  await busy(b, async () => { try { await api(path, data); toast(ok); await load(); } catch (x) { toast(x.message, 1); } });
+});
+$("#out").onclick = async () => { await api("/api/auth/logout", {}); location.reload(); };
+load();
+</script>
+</body>
+</html>
