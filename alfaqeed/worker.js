@@ -108,7 +108,7 @@ async function serveFile(file, env, ctx) {
     }
   } else body = env ? await pullFile(env, file).catch(() => null) : null;
   if (!body) return new Response('غير متاح', { status: 502, headers: NOINDEX });
-  return new Response(body, { headers: { 'content-type': TYPES[ext], 'cache-control': ext === 'html' ? 'public, max-age=60' : 'public, max-age=300', ...(file === 'index.html' || file === 'athar.html' ? { 'x-content-type-options': 'nosniff' } : NOINDEX) } });
+  return new Response(body, { headers: { 'content-type': TYPES[ext], 'cache-control': ext === 'html' || ext === 'js' || ext === 'css' ? 'public, max-age=60' : 'public, max-age=300', ...(file === 'index.html' || file === 'athar.html' ? { 'x-content-type-options': 'nosniff' } : NOINDEX) } });
 }
 
 // حد للمحاولات لكل عنوان: n محاولة في الساعة
