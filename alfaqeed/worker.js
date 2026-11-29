@@ -671,6 +671,14 @@ async function admin(req, env, action, ip, ctx) {
   return json({ error: 'غير موجود' }, 404);
 }
 
+const MODEL_LINE = { halaqa: 'حلقةٌ قرآنية باسمه في جمعية تحفيظ القرآن بينبع، يُتلى فيها كتاب الله ويُحفظ، ويبقى أجرها له بإذن الله.', mushaf: 'مصاحف تُوقف باسمه في جمعية تحفيظ القرآن بينبع، يُتلى فيها كتاب الله، ويبقى أجرها له بإذن الله.', waqf: 'أسهمٌ باسمه في «وقف الأم» بجمعية تحفيظ القرآن بينبع، يُنفق ريعها على حلقات القرآن، ويبقى أجرها له بإذن الله.' };
+const MODEL_DUA = { dead: 'بالرحمة', sick: 'بالشفاء والعافية', alive: 'بالحفظ والبركة', newborn: 'بالبركة والصلاح' };
+function modelMessage(c) {
+  const k = KIND_OF(c.suffix), f = /ها الله|فيها$/.test(c.suffix || ''), g = (t) => f ? t.replace(/باسمه/g, 'باسمها').replace(/ له /g, ' لها ') : t;
+  return ['صدقةٌ جارية عن ' + c.name + (c.suffix ? ' ' + c.suffix : ''), g(MODEL_LINE[c.project] || MODEL_LINE.halaqa),
+    k === 'dead' ? 'قال ﷺ: «إذا مات الإنسان انقطع عمله إلا من ثلاث: صدقةٍ جارية، أو علمٍ يُنتفع به، أو ولدٍ صالحٍ يدعو له» رواه مسلم.' : 'قال ﷺ: «خيركم من تعلّم القرآن وعلّمه» رواه البخاري.',
+    g('شارك ولو بالقليل، وادعُ له ' + MODEL_DUA[k] + '.'), 'رابط المساهمة:', c.link || OFFICIAL_SITE, '', 'ولمن أراد صدقةً جارية باسم عزيزٍ عليه، تواصل عبر واتساب: 0553671414'].join('\n');
+}
 async function sendAlert(env, msg, tag) {
   if (!env.WA) return;
   const prev = await env.WA.get('tg_out');
@@ -717,7 +725,7 @@ async function endSweep(env) {
         const full = s80 >= c.goal;
         if (full) { await sendAlert(env, ['اكتمل مستهدف مشروع — صدقة لعزيز عليك', ...lines, '', 'خصّص المبلغ وأغلق المشروع:', 'https://sadaqa.yanbuquran.app/admin#c-' + c.id].join('\n'), 'full-' + c.id); await groupSend(env, ['✅ *اكتمل مستهدف المشروع*', '━━━━━━━━━━', '*المبادرة:* صدقة لعزيز عليك', ...lines.map((x) => '*' + x.replace(': ', ':* ')), '━━━━━━━━━━', 'لا حاجة للنشر الرسمي. خصّص المبلغ وأغلق المشروع:', 'https://sadaqa.yanbuquran.app/admin#c-' + c.id].join('\n'), 'اكتمل — ' + c.name); }
         else await sendAlert(env, ['مشروع جاهز للنشر الرسمي — صدقة لعزيز عليك', ...lines, '', 'رابط التبرع للنشر:', c.link, '', 'بعد النشر سجّله في اللوحة:', 'https://sadaqa.yanbuquran.app/admin#c-' + c.id].join('\n'), 'off-' + c.id);
-        if (!full) await groupSend(env, ['🟢 *مشروع جاهز للنشر الرسمي*', '━━━━━━━━━━', '*المبادرة:* صدقة لعزيز عليك', ...lines.map((x) => '*' + x.replace(': ', ':* ')), '━━━━━━━━━━', 'رابط التبرع للنشر في قنوات الجمعية:', c.link, '', 'بعد النشر سجّله في اللوحة:', 'https://sadaqa.yanbuquran.app/admin#c-' + c.id].join('\n'), 'جاهز للنشر الرسمي — ' + c.name);
+        if (!full) await groupSend(env, ['🟢 *مشروع جاهز للنشر الرسمي*', '━━━━━━━━━━', '*المبادرة:* صدقة لعزيز عليك', ...lines.map((x) => '*' + x.replace(': ', ':* ')), '━━━━━━━━━━', 'بعد النشر سجّله في اللوحة:', 'https://sadaqa.yanbuquran.app/admin#c-' + c.id].join('\n'), 'جاهز للنشر الرسمي — ' + c.name); if (!full) await groupSend(env, modelMessage(c), 'نص النشر الرسمي — ' + c.name);
         c.officialNotified = new Date().toISOString();
         if (full && !c.fullAt) { c.fullAt = c.officialNotified; logIt(c, 'النظام', 'اكتمل المستهدف'); }
         await env.CAMPAIGNS.put(k.name, JSON.stringify(c));

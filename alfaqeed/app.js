@@ -31,6 +31,18 @@ const latinDigits = (s) => String(s || '').replace(/[٠-٩]/g, (d) => '٠١٢٣�
 const waLink = (text, to) => 'https://wa.me/' + (to || WA) + '?text=' + encodeURIComponent(text);
 const shareLink = (text) => 'https://wa.me/?text=' + encodeURIComponent(text);
 
+// الرسالة المعتمدة للنشر (نموذج لجنة التنمية): الاسم، المشروع، الحديث، الدعاء، رابط المساهمة، والتواصل لطلب صدقة جديدة
+const MODEL_LINE = { halaqa: 'حلقةٌ قرآنية باسمه في جمعية تحفيظ القرآن بينبع، يُتلى فيها كتاب الله ويُحفظ، ويبقى أجرها له بإذن الله.', mushaf: 'مصاحف تُوقف باسمه في جمعية تحفيظ القرآن بينبع، يُتلى فيها كتاب الله، ويبقى أجرها له بإذن الله.', waqf: 'أسهمٌ باسمه في «وقف الأم» بجمعية تحفيظ القرآن بينبع، يُنفق ريعها على حلقات القرآن، ويبقى أجرها له بإذن الله.' };
+const MODEL_DUA = { dead: 'بالرحمة', sick: 'بالشفاء والعافية', alive: 'بالحفظ والبركة', newborn: 'بالبركة والصلاح' };
+function modelMessage(name, suffix, project, link) {
+  const k = kindOf(suffix), f = fem(suffix), g = (t) => f ? t.replace(/باسمه/g, 'باسمها').replace(/ له /g, ' لها ') : t;
+  return ['صدقةٌ جارية عن ' + name + (suffix ? ' ' + suffix : ''),
+    g(MODEL_LINE[project] || MODEL_LINE.halaqa),
+    k === 'dead' ? 'قال ﷺ: «إذا مات الإنسان انقطع عمله إلا من ثلاث: صدقةٍ جارية، أو علمٍ يُنتفع به، أو ولدٍ صالحٍ يدعو له» رواه مسلم.' : 'قال ﷺ: «خيركم من تعلّم القرآن وعلّمه» رواه البخاري.',
+    g('شارك ولو بالقليل، وادعُ له ' + MODEL_DUA[k] + '.'),
+    'رابط المساهمة:', link || SITE, '',
+    'ولمن أراد صدقةً جارية باسم عزيزٍ عليه، تواصل عبر واتساب: 0553671414'].join('\n');
+}
 function mournerMessage(name, suffix, projectKey, url) {
   const p = PROJECTS[projectKey] || PROJECTS.mushaf;
   const K = KIND[kindOf(suffix)];

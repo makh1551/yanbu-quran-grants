@@ -102,7 +102,7 @@ const $ = (id) => document.getElementById(id);
     : 'أهدِه برًّا يصل إليه بإذن الله: شارك في صدقته الجارية ضمن مشروع «' + p.name + '» لدى الجمعية الخيرية لتحفيظ القرآن الكريم بمحافظة ينبع.';
   $('donate').href = c.link || p.link;
   $('donate').hidden = closed;
-  $('share').href = shareLink(mournerMessage(c.name, c.suffix, c.project, url));
+  $('share').href = shareLink(modelMessage(c.name, c.suffix, c.project, c.link || url));
   $('hBtns').hidden = false;
   $('sTotal').textContent = ar(c.total); $('sDonors').textContent = ar(c.donors);
   $('sImpact').textContent = ar(Math.floor((c.total || 0) / p.unit)); $('sImpactL').textContent = p.countLabel + ' بهذه الحصيلة';

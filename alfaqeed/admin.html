@@ -309,6 +309,7 @@ function draw() {
       '<div class="acts">' +
       (c.link && !c.familySentAt && (isC || isS) ? '<button class="chip hot osend" type="button" data-k="fam">أرسل للأسرة (رقم الجمعية)</button>' : '') +
       (OFF(c) && isC ? '<button class="chip hot official" type="button">تم النشر الرسمي</button>' : '') +
+      (c.link && c.status === 'active' ? '<button class="chip cpModel" type="button">انسخ نص النشر</button>' : '') +
       ((FULL(c) || ph === 'ended') && isC ? '<button class="chip hot closeNow" type="button">خصّص وأغلق</button>' : '') +
       (ph === 'active' && half && goal && pct < 50 && c.link && isC && !(left !== null && left <= 3) ? '<button class="chip osend" type="button" data-k="mid">تذكير منتصف المدة</button>' : '') +
       (ph === 'active' && left !== null && left <= 3 && c.link && isC ? '<button class="chip hot osend" type="button" data-k="near">تذكير الأسرة (بقي ' + ar(left) + ')</button>' : '') +
@@ -363,6 +364,7 @@ $('rows').addEventListener('click', async (e) => {
       if (w) w.location = u; else location.href = u; return;
     }
     if (t.contains('sg')) { q('.lk').value = e.target.dataset.u; flash('وُضع الرابط في الخانة؛ تأكد منه ثم احفظ.'); return; }
+    if (t.contains('cpModel')) { const c0 = ITEMS.find((x) => x.id === id); try { await navigator.clipboard.writeText(modelMessage(c0.name, c0.suffix, c0.project, c0.link)); flash('نُسخ نص النشر المعتمد.'); } catch (x) { prompt('انسخ النص:', modelMessage(c0.name, c0.suffix, c0.project, c0.link)); } return; }
     if (t.contains('osend')) { e.target.disabled = true; try { await api('send_req', { id, k: e.target.dataset.k }); flash('أُرسلت من رقم الجمعية الرسمي.'); await load(); } catch (x) { e.target.disabled = false; flash(x.message); } return; }
     if (t.contains('saveEdit')) {
       const st = q('.eStart').value;
