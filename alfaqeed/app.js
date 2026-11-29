@@ -1,13 +1,13 @@
-// أدوات مشتركة لموقع «حملة الفقيد»
+// أدوات مشتركة لموقع «مشروع الفقيد»
 const SITE = 'https://sadaqa.yanbuquran.app';
 const WA = '966553671414';
 const PROJECTS = {
   halaqa: { name: 'كفالة حلقة قرآنية', unit: 7000, goal: 7000, unitLabel: 'حلقة سنويًا', countLabel: 'الحلقات المكفولة', desc: 'حلقةٌ يُحفظ فيها كتاب الله عامًا دراسيًا كاملًا.', link: 'https://store.yq.org.sa' },
   mushaf: { name: 'ورِّث مصحفًا', unit: 30, goal: 3000, unitLabel: 'مصحف', countLabel: 'المصاحف', desc: 'مصاحف يُتلى فيها كتاب الله آناء الليل وأطراف النهار.', link: 'https://store.yq.org.sa' },
   student: { name: 'كفالة طالب أو طالبة', unit: 300, goal: 3000, unitLabel: 'طالب سنويًا', countLabel: 'الطلاب المكفولون', desc: 'طالبٌ يحفظ كتاب الله عامًا دراسيًا كاملًا.', link: 'https://store.yq.org.sa' },
-  waqf: { name: 'سهم في وقف الأم', unit: 100, goal: 3000, unitLabel: 'سهم', countLabel: 'أسهم الوقف', desc: 'وقفٌ قائم ينفع ما بقي.', link: 'https://store.yq.org.sa/p/173745' },
+  waqf: { name: 'أسهم في وقف الأم', unit: 100, goal: 3000, unitLabel: 'سهم', countLabel: 'أسهم الوقف', desc: 'وقفٌ قائم ينفع ما بقي.', link: 'https://store.yq.org.sa/p/173745' },
 };
-// باقات الطلب (مطابقة لنموذج «صدقة جارية لعزيز عليك»): [الكمية، المبلغ]
+// باقات الطلب (مطابقة لنموذج «صدقة لعزيز عليك»): [الكمية، المبلغ]
 const PACKAGES = {
   halaqa: [[1, 7000], [2, 14000]],
   mushaf: [[50, 1500], [100, 3000], [150, 4500], [200, 6000]],
@@ -22,8 +22,8 @@ const shareLink = (text) => 'https://wa.me/?text=' + encodeURIComponent(text);
 function mournerMessage(name, suffix, projectKey, url) {
   const p = PROJECTS[projectKey] || PROJECTS.mushaf;
   return 'عظّم الله أجرنا وأجركم في فقيدنا ' + name + ' ' + suffix + '.\n' +
-    'أنشأنا له حملة صدقة جارية لدى الجمعية الخيرية لتحفيظ القرآن الكريم بمحافظة ينبع، في مشروع «' + p.name + '».\n' +
-    'من أراد أن يُهدي له برًّا فهذا رابط حملته:\n' + (url || SITE) + '\n' +
+    'أنشأنا له مشروع صدقة جارية لدى الجمعية الخيرية لتحفيظ القرآن الكريم بمحافظة ينبع، في مشروع «' + p.name + '».\n' +
+    'من أراد أن يُهدي له برًّا فهذا رابط مشروعه:\n' + (url || SITE) + '\n' +
     'جزاكم الله خيرًا، ولا تنسوه من دعائكم.';
 }
 
@@ -60,7 +60,7 @@ async function drawCard(canvas, o) {
   do { c.font = '700 ' + fs + 'px "IBM Plex Sans Arabic", Tahoma'; fs -= 4; } while (c.measureText(name).width > 940 && fs > 36);
   c.fillText(name, W / 2, 520);
   c.fillStyle = '#E0C27A'; c.font = '400 52px "Amiri", serif'; c.fillText(suffix, W / 2, 600);
-  const pill = 'مشروع الحملة: ' + p.name;
+  const pill = 'المشروع: ' + p.name;
   c.font = '700 30px "IBM Plex Sans Arabic", Tahoma';
   const pw = c.measureText(pill).width + 76;
   c.fillStyle = '#358141'; roundRect(c, (W - pw) / 2, 648, pw, 66, 33); c.fill();
@@ -72,7 +72,7 @@ async function drawCard(canvas, o) {
   const tx = hasQR ? 930 : W / 2;
   c.fillStyle = '#fff'; c.font = '700 36px "IBM Plex Sans Arabic", Tahoma'; c.fillText('أهدِه برًّا يصل إليه', tx, 850);
   c.fillStyle = '#e6f3f8'; c.font = '400 26px "IBM Plex Sans Arabic", Tahoma';
-  c.fillText(hasQR ? 'امسح الرمز للمشاركة' : 'للمشاركة عبر رابط الحملة', tx, 900);
+  c.fillText(hasQR ? 'امسح الرمز للمشاركة' : 'للمشاركة عبر رابط المشروع', tx, 900);
   c.fillText('ولا تنسوه من دعائكم', tx, 944);
 }
 function roundRect(c, x, y, w, h, r) { c.beginPath(); c.moveTo(x + r, y); c.arcTo(x + w, y, x + w, y + h, r); c.arcTo(x + w, y + h, x, y + h, r); c.arcTo(x, y + h, x, y, r); c.arcTo(x, y, x + w, y, r); c.closePath(); }
@@ -91,12 +91,12 @@ function downloadCanvas(canvas, filename) {
   canvas.toBlob((b) => { const a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = filename; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 4000); }, 'image/png');
 }
 
-// هدف الحملة: ٣٠٠٠ ريال حدًّا أدنى مستهدفًا (وكفالة الحلقة: قيمة الحلقة)، والمتبقي لبلوغه
+// هدف المشروع: ٣٠٠٠ ريال حدًّا أدنى مستهدفًا (وكفالة الحلقة: قيمة الحلقة)، والمتبقي لبلوغه
 function campaignGoal(projectKey, total, goal) {
   const p = PROJECTS[projectKey] || PROJECTS.mushaf, t = total || 0, g = goal > 0 ? goal : p.goal;
   return { p, goal: g, reached: t >= g, remaining: Math.max(0, g - t), over: Math.max(0, t - g), pct: Math.min(100, Math.round(t / g * 100)), units: Math.floor(g / p.unit) };
 }
-// الذكرى السنوية: تاريخ الذكرى القادمة للحملة، وهل حان وقت التذكير (قبلها بأسبوعين)
+// الذكرى السنوية: تاريخ الذكرى القادمة للمشروع، وهل حان وقت التذكير (قبلها بأسبوعين)
 function anniversary(c, now) {
   const d = new Date(c.created); d.setFullYear(d.getFullYear() + (c.year || 1));
   const open = new Date(d); open.setDate(open.getDate() - 14);

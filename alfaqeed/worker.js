@@ -1,11 +1,11 @@
-// عامل موقع «حملة الفقيد» — sadaqa.yanbuquran.app
+// عامل مبادرة «صدقة لعزيز عليك» (حملة الفقيد سابقًا) — sadaqa.yanbuquran.app
 // الصفحات من مستودع الجمعية، والحملات في مخزن KV (الربط: CAMPAIGNS)، ورمز الإدارة في ADMIN_CODE.
 // تنبيه تيليجرام لكل طلب جديد عبر مخزن واتسابي (الربط: WA، المفتاح tg_out).
 const BASE = 'https://raw.githubusercontent.com/makh1551/yanbu-quran-grants/main/alfaqeed';
 const FILES = { '/': 'index.html', '/majlis': 'majlis.html', '/admin': 'admin.html', '/talab': 'talab.html', '/style.css': 'style.css', '/app.js': 'app.js', '/logo.png': 'logo.png', '/waqf.jpg': 'waqf.jpg', '/talab.jpg': 'talab.jpg', '/ahl-photo.jpg': 'ahl-photo.jpg', '/ahl-logo.png': 'ahl-logo.png' };
 const TYPES = { html: 'text/html; charset=utf-8', css: 'text/css; charset=utf-8', js: 'text/javascript; charset=utf-8', png: 'image/png', jpg: 'image/jpeg' };
 const PROJECTS = ['halaqa', 'mushaf', 'student', 'waqf'];
-const PROJECT_NAMES = { halaqa: 'كفالة حلقة', mushaf: 'ورّث مصحفًا', student: 'كفالة طالب', waqf: 'أسهم في وقف الأم' };
+const PROJECT_NAMES = { halaqa: 'كفالة حلقة قرآنية', mushaf: 'ورِّث مصحفًا', student: 'كفالة طالب', waqf: 'أسهم في وقف الأم' };
 // باقات الطلب (مطابقة لنموذج «صدقة جارية لعزيز عليك»): [الكمية، المبلغ]
 const PACKAGES = { halaqa: [[1, 7000], [2, 14000]], mushaf: [[50, 1500], [100, 3000], [150, 4500], [200, 6000]], waqf: [[30, 3000], [50, 5000], [100, 10000]] };
 const UNITS = { halaqa: 'حلقة', mushaf: 'مصحف', waqf: 'سهم' };
@@ -69,7 +69,7 @@ async function readBody(req) {
 async function notify(env, c) {
   if (!env.WA) return;
   const msg = [
-    'طلب صدقة جارية جديد',
+    'طلب جديد — مبادرة «صدقة لعزيز عليك»',
     'العزيز: ' + c.name + ' ' + c.suffix,
     'المشروع: ' + (PROJECT_NAMES[c.project] || c.project),
     c.qty ? 'الكمية: ' + c.qty + ' ' + (UNITS[c.project] || '') + ' — ' + c.goal + ' ريال' : '',
@@ -93,6 +93,32 @@ async function notify(env, c) {
 // إرسال «طلب يحتاج اعتماد» إلى قروب لجنة التنمية عبر خادم الواتساب (evo.wasl.uk) — السر WA_API_KEY
 const WA_API = 'https://evo.wasl.uk/v1';
 const WA_GROUP = 'لجنة التنمية';
+// إشعار مقدّم الطلب من رقم الجمعية الرسمي (واتساب ميتا، قالب yq_campaign_update)، وعند تعذّره رسالة نصية OurSMS
+const OFFICIAL_SITE = 'https://sadaqa.yanbuquran.app';
+function ksaPhone(p) { let to = String(p || '').replace(/\D/g, ''); if (/^05\d{8}$/.test(to)) to = '966' + to.slice(1); else if (/^5\d{8}$/.test(to)) to = '966' + to; return /^9665\d{8}$/.test(to) ? to : null; }
+async function waOfficial(env, to, p1, p2, p3) {
+  if (!env.WA_TOKEN || !env.WA_PHONE_ID) return false;
+  const r = await fetch('https://graph.facebook.com/v23.0/' + env.WA_PHONE_ID + '/messages', { method: 'POST', headers: { 'content-type': 'application/json', authorization: 'Bearer ' + env.WA_TOKEN }, body: JSON.stringify({ messaging_product: 'whatsapp', to, type: 'template', template: { name: 'yq_campaign_update', language: { code: 'ar' }, components: [{ type: 'body', parameters: [p1, p2, p3].map((x) => ({ type: 'text', text: String(x).replace(/\s+/g, ' ').trim().slice(0, 900) })) }] } }) });
+  const d = await r.json().catch(() => ({}));
+  if (r.ok && d.messages && d.messages[0] && env.RDB) await env.RDB.prepare("INSERT OR IGNORE INTO rasmi_msgs(wamid,dir,phone,name,type,text,template,status,ts,read) VALUES(?,?,?,?,?,?,?,?,?,1)").bind(d.messages[0].id, 'out', to, 'صدقة لعزيز عليك', 'template', [p1, p2, p3].join(' | '), 'yq_campaign_update', 'sent', Date.now()).run().catch(() => {});
+  return r.ok && !!(d.messages && d.messages[0]);
+}
+async function smsTo(env, to, body) {
+  if (!env.OURSMS_TOKEN) return;
+  await fetch('https://api.oursms.com/msgs/sms', { method: 'POST', headers: { 'content-type': 'application/json', authorization: 'Bearer ' + env.OURSMS_TOKEN }, body: JSON.stringify({ src: 'YQorgsa', dests: [to], body }) });
+}
+const reqTitle = (c) => 'صدقة جارية عن ' + c.name + (c.suffix ? ' ' + c.suffix : '');
+async function smsRequester(env, c) {
+  const to = ksaPhone(c.phone); if (!to) return;
+  if (await waOfficial(env, to, reqTitle(c), 'تم استلام طلبكم، وسيُراجع ويُعتمد قريبًا بإذن الله.', OFFICIAL_SITE).catch(() => false)) return;
+  await smsTo(env, to, 'جمعية تحفيظ القرآن بينبع: استلمنا طلبكم، وسيُعتمد قريباً');
+}
+async function approvedRequester(env, c) {
+  const to = ksaPhone(c.phone); if (!to) return;
+  const link = c.link || OFFICIAL_SITE;
+  if (await waOfficial(env, to, reqTitle(c), 'تم اعتماد طلبكم وإطلاق المشروع، فانشروا رابطه للتبرع عبر قنواتكم الخاصة.', link).catch(() => false)) return;
+  await smsTo(env, to, 'جمعية تحفيظ ينبع: اعتُمد مشروعكم، انشروا رابطه: ' + link);
+}
 async function groupNotify(env, c) {
   if (!env.WA_API_KEY) return;
   const h = { 'content-type': 'application/json', 'x-api-key': env.WA_API_KEY };
@@ -110,7 +136,8 @@ async function groupNotify(env, c) {
   const text = [
     '📌 *طلب يحتاج اعتماد*',
     '━━━━━━━━━━',
-    '*النوع:* صدقة جارية — ' + (PROJECT_NAMES[c.project] || c.project),
+    '*المبادرة:* صدقة لعزيز عليك',
+    '*المشروع:* ' + (PROJECT_NAMES[c.project] || c.project),
     '*العزيز:* ' + c.name + (c.suffix ? ' ' + c.suffix : ''),
     c.qty ? '*الكمية:* ' + c.qty + ' ' + (UNITS[c.project] || '') + ' — ' + c.goal + ' ريال' : '',
     '*مقدّم الطلب:* ' + c.requester + (c.relation ? ' (' + c.relation + ')' : ''),
@@ -120,8 +147,17 @@ async function groupNotify(env, c) {
     'للاعتماد ووضع رابط المتجر:',
     'https://sadaqa.yanbuquran.app/admin#c-' + c.id,
   ].filter(Boolean).join('\n');
-  const r = await fetch(WA_API + '/send', { method: 'POST', headers: h, body: JSON.stringify({ to: gid, text, sms: false, queue: true, min_delay: 1, max_delay: 3, name_campaign: 'طلب يحتاج اعتماد — ' + c.name }) });
+  const r = await fetch(WA_API + '/send', { method: 'POST', headers: h, body: JSON.stringify({ to: gid, from: 'ja430', text, sms: false, queue: true, min_delay: 1, max_delay: 3, name_campaign: 'طلب يحتاج اعتماد — ' + c.name }) });
   if (!r.ok) { const prev = await env.WA.get('tg_out'); await env.WA.put('tg_out', (prev ? prev + '\n\n— — —\n\n' : '') + 'تنبيه: تعذّر إرسال طلب ' + c.name + ' لقروب لجنة التنمية (رمز ' + r.status + ').'); }
+}
+
+// رسالة عامة إلى قروب لجنة التنمية عبر طابور خادم الواتساب
+async function groupSend(env, text, label) {
+  if (!env.WA_API_KEY) return false;
+  const gid = (await env.CAMPAIGNS.get('wa_group_id')) || '120363403219823007@g.us';
+  const r = await fetch(WA_API + '/send', { method: 'POST', headers: { 'content-type': 'application/json', 'x-api-key': env.WA_API_KEY }, body: JSON.stringify({ to: gid, from: 'ja430', text, sms: false, queue: true, min_delay: 1, max_delay: 3, name_campaign: label }) });
+  if (!r.ok) { const prev = await env.WA.get('tg_out'); await env.WA.put('tg_out', (prev ? prev + '\n\n— — —\n\n' : '') + 'تنبيه: تعذّر إرسال «' + label + '» لقروب لجنة التنمية (رمز ' + r.status + ').'); }
+  return r.ok;
 }
 
 async function createRequest(req, env, ip, ctx) {
@@ -133,7 +169,7 @@ async function createRequest(req, env, ip, ctx) {
     requester: clean(b.requester, 60), relation: clean(b.relation, 30), phone: digits(b.phone), remind: b.remind === true, commit: b.commit === true,
   };
   if (c.name.split(' ').length < 2) return json({ error: 'اكتب الاسم ثلاثيًا.' }, 400);
-  if (!PROJECTS.includes(c.project)) return json({ error: 'اختر مشروع الحملة.' }, 400);
+  if (!PROJECTS.includes(c.project)) return json({ error: 'اختر المشروع.' }, 400);
   if (PACKAGES[c.project]) {
     const pk = PACKAGES[c.project].find(([q, a]) => q === Number(b.qty) && a === Number(b.goal));
     if (!pk) return json({ error: 'اختر الصدقة الجارية المناسبة لكم.' }, 400);
@@ -141,7 +177,7 @@ async function createRequest(req, env, ip, ctx) {
   }
   if (c.requester.length < 3) return json({ error: 'اكتب اسمك.' }, 400);
   if (!/^05\d{8}$/.test(c.phone)) return json({ error: 'اكتب رقم الجوال بصيغة 05xxxxxxxx.' }, 400);
-  if (!c.commit) return json({ error: 'الموافقة على مدة الحملة وآلية تخصيص المبلغ شرط لتقديم الطلب.' }, 400);
+  if (!c.commit) return json({ error: 'الموافقة على مدة المشروع وآلية التخصيص ونشره عبر قنواتكم شرط لتقديم الطلب.' }, 400);
   if (await limited(env, 'req:' + ip, 5)) return json({ error: 'تجاوزت عدد الطلبات المسموح به مؤقتًا.' }, 429);
   let id = newId();
   while (await env.CAMPAIGNS.get('c:' + id)) id = newId();
@@ -150,6 +186,7 @@ async function createRequest(req, env, ip, ctx) {
   await env.CAMPAIGNS.put('c:' + id, JSON.stringify(c));
   ctx.waitUntil(notify(env, c).catch(() => {}));
   ctx.waitUntil(groupNotify(env, c).catch(() => {}));
+  ctx.waitUntil(smsRequester(env, c).catch(() => {}));
   return json({ id });
 }
 
@@ -180,7 +217,7 @@ async function family(req, env, id, key, action, ctx) {
   return json({
     id, name: c.name, suffix: c.suffix || '', project: c.project, qty: c.qty || 0, goal: c.goal || 0, requester: c.requester,
     status: c.status, link: c.link || '', total: liveTotal(c, st), donors: c.donors || 0, live: !!(st && st.ok),
-    created: c.created, started: c.started || '', days, ends, remind: !!c.remind, photo: c.photo || '', result: c.result || '', year: c.year || 1,
+    created: c.created, started: c.started || '', days, ends, remind: !!c.remind, photo: c.photo || '', result: c.result || '', officialAt: c.officialAt || '', year: c.year || 1,
   });
 }
 
@@ -212,6 +249,7 @@ async function admin(req, env, action, ip) {
   if (action === 'update') {
     if (b.status !== undefined) {
       if (!STATUSES.includes(b.status)) return json({ error: 'حالة غير صالحة.' }, 400);
+      if (b.status === 'active' && c.status !== 'active' && !c.approvedNotified) { c.approvedNotified = new Date().toISOString(); c._notifyApproved = true; }
       c.status = b.status;
       if (b.status === 'active' && !c.started) c.started = new Date().toISOString();
       if (b.status === 'closed' && !c.closedAt) c.closedAt = new Date().toISOString();
@@ -219,6 +257,7 @@ async function admin(req, env, action, ip) {
     if (b.started !== undefined) { const d = new Date(String(b.started)); c.started = isNaN(d) ? '' : d.toISOString(); }
     if (b.photo !== undefined) { let ok = ''; try { const u = new URL(clean(b.photo, 400)); if (u.protocol === 'https:') ok = u.href; } catch (e) {} c.photo = ok; }
     if (b.result !== undefined) c.result = clean(b.result, 300);
+    if (b.official !== undefined) c.officialAt = b.official ? (c.officialAt || new Date().toISOString()) : '';
     if (b.link !== undefined) {
       const link = clean(b.link, 300);
       if (link) {
@@ -231,13 +270,15 @@ async function admin(req, env, action, ip) {
     if (b.donors !== undefined) c.donors = Math.max(0, Math.min(1e7, parseInt(b.donors, 10) || 0));
     if (b.remind !== undefined) c.remind = b.remind === true;
     c.updated = new Date().toISOString();
+    const notifyApproved = c._notifyApproved; delete c._notifyApproved;
     await env.CAMPAIGNS.put(key, JSON.stringify(c));
+    if (notifyApproved) await approvedRequester(env, c).catch(() => {});
     return json({ ok: true });
   }
   // الذكرى السنوية: تسجيل التذكير، أو تجديد الحملة لعام جديد
   if (action === 'reminded' || action === 'renew') {
     c.reminded = new Date().toISOString();
-    if (action === 'renew') { c.year = (c.year || 1) + 1; c.status = 'active'; c.started = new Date().toISOString(); c.closedAt = ''; c.result = ''; c.endNotified = ''; }
+    if (action === 'renew') { c.year = (c.year || 1) + 1; c.status = 'active'; c.started = new Date().toISOString(); c.closedAt = ''; c.result = ''; c.endNotified = ''; c.officialNotified = ''; c.officialAt = ''; }
     c.updated = c.reminded;
     await env.CAMPAIGNS.put(key, JSON.stringify(c));
     return json({ ok: true });
@@ -261,20 +302,41 @@ async function endSweep(env) {
     const l = await env.CAMPAIGNS.list({ prefix: 'c:', cursor });
     for (const k of l.keys) {
       const c = await env.CAMPAIGNS.get(k.name, 'json');
-      if (!c || c.status !== 'active' || !c.started || c.endNotified) continue;
-      if (now < new Date(c.started).getTime() + DAYS(c.project) * 864e5) continue;
+      if (!c || c.status !== 'active' || !c.started) continue;
+      const endsAt = new Date(c.started).getTime() + DAYS(c.project) * 864e5;
+      const who = c.name + (c.suffix ? ' ' + c.suffix : '');
+      // بلوغ ٨٠٪ من المستهدف: المشروع جاهز للنشر في قنوات الجمعية الرسمية (مرة واحدة)
+      if (now < endsAt) {
+        if (c.officialNotified || c.officialAt || !c.goal) continue;
+        const s80 = liveTotal(c, await storeLive(c.link));
+        if (s80 < c.goal * 0.8) continue;
+        const pct = Math.round(s80 / c.goal * 100), left = Math.ceil((endsAt - now) / 864e5);
+        const lines = [
+          'المشروع: ' + (PROJECT_NAMES[c.project] || c.project),
+          'العزيز: ' + who,
+          'المجموع: ' + s80 + ' من ' + c.goal + ' ريال (' + pct + '٪)',
+          'الأيام المتبقية: ' + left,
+        ];
+        await sendAlert(env, ['مشروع جاهز للنشر الرسمي — صدقة لعزيز عليك', ...lines, '', 'رابط التبرع للنشر:', c.link, '', 'بعد النشر سجّله في اللوحة:', 'https://sadaqa.yanbuquran.app/admin#c-' + c.id].join('\n'), 'off-' + c.id);
+        await groupSend(env, ['🟢 *مشروع جاهز للنشر الرسمي*', '━━━━━━━━━━', '*المبادرة:* صدقة لعزيز عليك', ...lines.map((x) => '*' + x.replace(': ', ':* ')), '━━━━━━━━━━', 'رابط التبرع للنشر في قنوات الجمعية:', c.link, '', 'بعد النشر سجّله في اللوحة:', 'https://sadaqa.yanbuquran.app/admin#c-' + c.id].join('\n'), 'جاهز للنشر الرسمي — ' + c.name);
+        c.officialNotified = new Date().toISOString();
+        await env.CAMPAIGNS.put(k.name, JSON.stringify(c));
+        continue;
+      }
+      if (c.endNotified) continue;
       const sum = liveTotal(c, await storeLive(c.link));
       const msg = [
-        'انتهت مدة حملة صدقة جارية',
-        'العزيز: ' + c.name + (c.suffix ? ' ' + c.suffix : ''),
-        'المسار: ' + (PROJECT_NAMES[c.project] || c.project) + (c.qty ? ' — ' + c.qty + ' ' + (UNITS[c.project] || '') : ''),
+        'انتهت مدة مشروع — صدقة لعزيز عليك',
+        'العزيز: ' + who,
+        'المشروع: ' + (PROJECT_NAMES[c.project] || c.project) + (c.qty ? ' — ' + c.qty + ' ' + (UNITS[c.project] || '') : ''),
         'المبلغ المجموع: ' + sum + ' ريال' + (c.goal ? ' من ' + c.goal : ''),
         'مقدّم الطلب: ' + c.requester + ' — ' + c.phone,
         '',
-        'لتخصيص المبلغ وإغلاق الحملة:',
+        'لتخصيص المبلغ وإغلاق المشروع:',
         'https://sadaqa.yanbuquran.app/admin#c-' + c.id,
       ].join('\n');
       await sendAlert(env, msg, 'end-' + c.id);
+      await groupSend(env, ['⏳ *انتهت مدة مشروع*', '━━━━━━━━━━', ...msg.split('\n').slice(1, 5).map((x) => '*' + x.replace(': ', ':* ')), '━━━━━━━━━━', 'لتخصيص المبلغ وإغلاق المشروع:', 'https://sadaqa.yanbuquran.app/admin#c-' + c.id].join('\n'), 'انتهت المدة — ' + c.name);
       c.endNotified = new Date().toISOString();
       await env.CAMPAIGNS.put(k.name, JSON.stringify(c));
     }

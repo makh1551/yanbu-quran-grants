@@ -103,7 +103,7 @@
 
     <div class="box" id="kit">
       <h2>حقيبة النشر</h2>
-      <p class="muted" style="margin-bottom:10px">انشروا الرابط بين الأهل والمحبين؛ كل ريال يُكتب أجره بإذن الله.</p>
+      <p class="muted" style="margin-bottom:10px">انشروا الرابط عبر قنواتكم بين الأهل والمحبين، وعند بلوغ ٨٠٪ من المستهدف تنشره الجمعية في قنواتها الرسمية. كل ريال يُكتب أجره بإذن الله.</p>
       <div class="linkbox"><code id="lk"></code><button class="b sm l" type="button" id="copyLk">نسخ</button></div>
       <div class="bs" style="margin-bottom:16px"><a class="b g" id="openLk" target="_blank" rel="noopener">صفحة التبرع</a><a class="b" id="waLk" target="_blank" rel="noopener">أرسله واتساب</a></div>
       <div id="texts"></div>
@@ -118,7 +118,7 @@
     </div>
 
     <div class="box">
-      <h2>مراحل الحملة</h2>
+      <h2>مراحل المشروع</h2>
       <ol class="steps" id="steps"></ol>
     </div>
 
@@ -186,7 +186,7 @@ function render() {
   document.title = 'صدقة جارية عن ' + C.name;
   $('hName').textContent = C.name; $('hSfx').textContent = C.suffix || '';
   $('hTrack').textContent = TRACK[C.project] + (C.qty ? ' · ' + pkgLabel(C.project, C.qty, C.goal).split(' — ')[0] : '');
-  const ST = { pending: 'قيد التجهيز', active: 'الحملة جارية', ended: 'انتهت المدة', closed: 'اكتملت' };
+  const ST = { pending: 'قيد التجهيز', active: 'المشروع جارٍ', ended: 'انتهت المدة', closed: 'اكتملت' };
   $('hState').textContent = ST[ph]; $('hState').className = 'pill st-' + ph;
   $('body').hidden = false;
   $('pendingBox').hidden = ph !== 'pending';
@@ -201,7 +201,7 @@ function render() {
     const left = Math.max(0, Math.ceil((new Date(C.ends) - Date.now()) / 864e5));
     $('cDays').textContent = ar(left); $('cDaysL').textContent = 'يومًا متبقية من ' + ar(C.days);
     $('cNote').textContent = 'بدأت ' + hijri(C.started) + '، وتنتهي ' + hijri(C.ends) + '.' + (C.live ? ' المبلغ يتحدث تلقائيًا من المتجر.' : '');
-  } else { $('cDays').textContent = ar(C.days); $('cDaysL').textContent = 'يومًا مدة الحملة'; }
+  } else { $('cDays').textContent = ar(C.days); $('cDaysL').textContent = 'يومًا مدة المشروع'; }
   $('cTotal').textContent = ar(total);
   $('fill').style.width = pct + '%'; $('bar').setAttribute('aria-valuenow', pct);
   $('cPct').textContent = ar(pct) + '٪ من الهدف' + (C.donors ? ' · ' + ar(C.donors) + ' متبرعًا' : '');
@@ -210,8 +210,8 @@ function render() {
   // الأثر
   let im = '';
   if (C.project === 'halaqa') im = total >= 7000 ? '<b>اكتمل مبلغ الكفالة</b>، وستُسمّى الحلقة باسم' + G + ' بإذن الله.' : 'بلغ المجموع <b>' + ar(Math.round(total / 7000 * 100)) + '٪</b> من كفالة حلقة كاملة (٧٬٠٠٠ ريال). عند اكتماله تُسمّى الحلقة باسم' + G + '، وإن لم يكتمل يُخصَّص المبلغ لكفالة حلقات قائمة عددًا من الأشهر بحسبه.';
-  else if (C.project === 'mushaf') im = 'المبلغ المجموع يعادل <b>' + ar(Math.floor(total / 30)) + ' مصحفًا</b> تُوقف عن' + G + ' بنهاية الحملة.';
-  else if (C.project === 'waqf') im = 'المبلغ المجموع يعادل <b>' + ar(Math.floor(total / 100)) + ' سهمًا</b> في وقف الأم عن' + G + ' بنهاية الحملة.';
+  else if (C.project === 'mushaf') im = 'المبلغ المجموع يعادل <b>' + ar(Math.floor(total / 30)) + ' مصحفًا</b> تُوقف عن' + G + ' بنهاية المشروع.';
+  else if (C.project === 'waqf') im = 'المبلغ المجموع يعادل <b>' + ar(Math.floor(total / 100)) + ' سهمًا</b> في وقف الأم عن' + G + ' بنهاية المشروع.';
   else im = 'المبلغ المجموع <b>' + ar(total) + ' ريال</b>.';
   $('impact').innerHTML = im;
 
@@ -220,7 +220,7 @@ function render() {
     $('lk').textContent = C.link; $('openLk').href = C.link;
     const who = C.name + (C.suffix ? ' ' + C.suffix : ''), days = C.days === 45 ? '٤٥ يومًا' : 'شهرًا كاملًا';
     const T = [
-      ['رسالة للمجموعات', 'السلام عليكم ورحمة الله\nفتحنا صدقةً جاريةً عن ' + who + ': ' + L[2] + '، لدى جمعية تحفيظ القرآن الكريم بينبع.\nتستمر الحملة ' + days + '، وكل ريال يُكتب أجره بإذن الله.\nرابط التبرع:\n' + C.link + '\nجزاكم الله خيرًا على المشاركة والنشر.'],
+      ['رسالة للمجموعات', 'السلام عليكم ورحمة الله\nفتحنا صدقةً جاريةً عن ' + who + ': ' + L[2] + '، لدى جمعية تحفيظ القرآن الكريم بينبع.\nيستمر المشروع ' + days + '، وكل ريال يُكتب أجره بإذن الله.\nرابط التبرع:\n' + C.link + '\nجزاكم الله خيرًا على المشاركة والنشر.'],
       ['حالة واتساب', 'صدقةٌ جارية عن ' + who + '\n' + L[0] + '\nللتبرع:\n' + C.link],
       ['رسالة للمعزّين والمحبين', 'بدل الورد والهدايا.. شاركونا صدقةً جاريةً عن ' + who + '؛ ' + L[2] + ' لدى جمعية تحفيظ القرآن الكريم بينبع:\n' + C.link],
     ];
@@ -241,9 +241,11 @@ function render() {
   const S = [
     ['استلام الطلب', hijri(C.created), true],
     ['فتح رابط التبرع', C.started ? hijri(C.started) : 'بعد التواصل معكم', !!C.started],
-    ['الحملة جارية', C.ends ? 'حتى ' + hijri(C.ends) : (C.days === 45 ? '٤٥ يومًا' : 'شهر كامل'), ph === 'ended' || ph === 'closed'],
+    ['النشر عبر قنواتكم', 'حتى بلوغ ٨٠٪ من المستهدف', !!C.officialAt || ph === 'ended' || ph === 'closed' || (C.goal > 0 && C.total >= C.goal * 0.8)],
+    ['النشر الرسمي للجمعية', C.officialAt ? 'منذ ' + hijri(C.officialAt) : (ph === 'ended' || ph === 'closed') ? 'لم يبلغ المشروع ٨٠٪' : 'عند بلوغ ٨٠٪', !!C.officialAt || ph === 'ended' || ph === 'closed'],
+    ['المشروع جارٍ', C.ends ? 'حتى ' + hijri(C.ends) : (C.days === 45 ? '٤٥ يومًا' : 'شهر كامل'), ph === 'ended' || ph === 'closed'],
     ['انتهاء المدة', C.ends ? hijri(C.ends) : '', ph === 'ended' || ph === 'closed'],
-    ['تخصيص المبلغ', 'وفق المسار المختار', ph === 'closed'],
+    ['تخصيص المبلغ', 'وفق المشروع المختار', ph === 'closed'],
     ['بيان الحصيلة', 'يُرسل لكم ويظهر هنا', ph === 'closed'],
   ];
   const nowI = S.findIndex((s) => !s[2]);
@@ -259,8 +261,8 @@ function render() {
   $('resBox').hidden = !(ph === 'closed' || ph === 'ended');
   if (!$('resBox').hidden) {
     const tx = ph === 'closed'
-      ? 'جُمع في الحملة <b>' + ar(total) + ' ريال</b>' + (C.donors ? ' من <b>' + ar(C.donors) + '</b> متبرعًا' : '') + '. ' + (C.result ? '' : 'خُصِّص المبلغ وفق المسار المختار.') + ' تقبّل الله منكم.'
-      : 'انتهت مدة الحملة، وجُمع فيها <b>' + ar(total) + ' ريال</b>. نعمل الآن على تخصيص المبلغ، وسيظهر البيان هنا.';
+      ? 'جُمع في المشروع <b>' + ar(total) + ' ريال</b>' + (C.donors ? ' من <b>' + ar(C.donors) + '</b> متبرعًا' : '') + '. ' + (C.result ? '' : 'خُصِّص المبلغ وفق المشروع المختار.') + ' تقبّل الله منكم.'
+      : 'انتهت مدة المشروع، وجُمع فيها <b>' + ar(total) + ' ريال</b>. نعمل الآن على تخصيص المبلغ، وسيظهر البيان هنا.';
     $('resText').innerHTML = tx;
     if (C.result) { const p = document.createElement('div'); p.style.marginTop = '6px'; p.textContent = C.result; $('resText').append(p); }
     if (C.photo) { $('resImg').src = C.photo; $('resImg').hidden = false; }
@@ -330,7 +332,7 @@ function drawCert() {
     if (IMG.logo) { const lh = 150, lw = IMG.logo.width * lh / IMG.logo.height; x.drawImage(IMG.logo, W / 2 - lw / 2, 95, lw, lh); }
     x.textAlign = 'center'; x.direction = 'rtl';
     x.fillStyle = '#0b3441'; x.font = '700 92px Amiri, serif'; x.fillText('شهادة صدقة جارية', W / 2, 370);
-    x.fillStyle = '#3d4b54'; x.font = F(400, 38); x.fillText('تشهد الجمعية الخيرية لتحفيظ القرآن الكريم بمحافظة ينبع بأن حملة الصدقة الجارية عن', W / 2, 470);
+    x.fillStyle = '#3d4b54'; x.font = F(400, 38); x.fillText('تشهد الجمعية الخيرية لتحفيظ القرآن الكريم بمحافظة ينبع بأن مشروع الصدقة الجارية عن', W / 2, 470);
     x.fillStyle = '#b8902f'; x.font = F(700, fitText(x, C.name, W - 300, 110, 60, 700)); x.fillText(C.name, W / 2, 610);
     if (C.suffix) { x.fillStyle = '#3d4b54'; x.font = F(400, 40); x.fillText(C.suffix, W / 2, 680); }
     const line = 'في مسار «' + TRACK[C.project] + '» جُمع فيها ' + ar(C.total) + ' ريال' + (C.donors ? ' من ' + ar(C.donors) + ' متبرعًا' : '');
