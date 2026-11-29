@@ -171,7 +171,14 @@ async function usersOf(env, role) { return ((await env.CAMPAIGNS.get('admin_user
 async function toStore(env, c, msg, tag) {
   if (!env.WA) return;
   const us = await usersOf(env, 'store');
-  await Promise.all(us.slice(0, 5).map((u, i) => env.WA.put('wa_out:sadaqa-' + tag + '-' + i, JSON.stringify({ phone: String(u.phone), text: msg }))));
+  // من رقم الجمعية الرسمي (قالب yq_campaign_update)، وعند تعذّره رسالة نصية
+  const lines = msg.split('\n').filter((l) => l && !/^https?:/.test(l) && !/:$/.test(l));
+  const link = 'https://sadaqa.yanbuquran.app/admin#c-' + c.id;
+  await Promise.all(us.slice(0, 5).map(async (u) => {
+    const to = ksaPhone(u.phone); if (!to) return;
+    if (await waOfficial(env, to, lines[0], lines.slice(1).join(' — '), link).catch(() => false)) return;
+    await smsTo(env, to, 'جمعية تحفيظ ينبع: ' + lines[0] + ' — ' + c.name + ' ' + link).catch(() => {});
+  }));
   const prev = await env.WA.get('tg_out');
   await env.WA.put('tg_out', prev ? prev + '\n\n— — —\n\n' + msg : msg);
 }
