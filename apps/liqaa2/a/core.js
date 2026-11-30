@@ -32,33 +32,40 @@ window.pkRegister = async () => {
 };
 window.otpLogin = (box, onDone, hint) => {
   box.innerHTML = `
-  <div class="card bg-base-100 shadow-xl w-full max-w-md mx-auto"><div class="card-body gap-3">
-    <h2 class="text-xl font-extrabold text-primary text-center">الدخول</h2>
-    <p class="text-sm text-center text-base-content/70">${esc(hint || "اختر طريقة الدخول. بعد الدخول يفتح الرابط مباشرة ثلاثة أشهر.")}</p>
-    <button id="lgWa" class="btn btn-secondary w-full"><i class="ti ti-brand-whatsapp text-xl"></i> ادخل عبر الواتساب</button>
-    <div id="lgWaBox" class="hidden flex-col gap-2 bg-base-200 rounded-2xl p-4 text-center">
-      <p class="text-sm">اضغط «فتح الواتساب» وأرسل الرسالة الجاهزة كما هي إلى رقم الجمعية، ثم ارجع إلى هذه الصفحة فتدخل تلقائياً.</p>
-      <div class="text-2xl font-extrabold tracking-wide" id="lgWaCode" dir="rtl"></div>
+  <div class="card bg-base-100 shadow-xl w-full max-w-md mx-auto"><div class="card-body gap-4 p-5 sm:p-7">
+    <div class="text-center">
+      <span class="inline-grid place-items-center w-14 h-14 rounded-2xl bg-primary/10 text-primary mb-2"><i class="ti ti-login text-3xl"></i></span>
+      <p class="font-extrabold text-lg">${esc(hint || "اختر طريقة الدخول")}</p>
+      <p class="text-sm text-base-content/60">يبقى دخولك محفوظاً على هذا الجهاز ثلاثة أشهر</p>
+    </div>
+    <button id="lgWa" class="btn btn-secondary w-full h-auto py-3 flex-col gap-0.5"><span class="flex items-center gap-2 text-lg"><i class="ti ti-brand-whatsapp text-2xl"></i> ادخل عبر الواتساب</span><span class="text-xs font-normal opacity-90">الأسرع: رسالة جاهزة إلى رقم الجمعية، بلا رمز</span></button>
+    <div id="lgWaBox" class="hidden flex-col gap-3 rounded-2xl border border-secondary/30 bg-secondary/5 p-4 text-center">
+      <ol class="text-sm text-start space-y-1 list-decimal ps-5"><li>اضغط «فتح الواتساب».</li><li>أرسل الرسالة الجاهزة كما هي.</li><li>ارجع إلى هذه الصفحة، وتدخل تلقائياً.</li></ol>
+      <div class="rounded-xl bg-base-100 py-2 text-2xl font-extrabold tracking-wide" id="lgWaCode"></div>
       <a id="lgWaLink" class="btn btn-secondary" target="_blank" rel="noopener"><i class="ti ti-brand-whatsapp"></i> فتح الواتساب</a>
       <div class="text-sm text-base-content/70"><span class="loading loading-dots loading-sm align-middle"></span> بانتظار رسالتك…</div>
     </div>
-    <button id="lgPk" class="btn btn-outline w-full hidden"><i class="ti ti-fingerprint text-xl"></i> الدخول بالبصمة</button>
-    <div class="divider text-sm text-base-content/60 my-1">أو برقم الجوال</div>
-    <input id="otpP" class="input input-bordered text-center text-lg w-full" dir="ltr" inputmode="tel" autocomplete="tel" placeholder="05xxxxxxxx" aria-label="رقم الجوال">
-    <div class="grid grid-cols-2 gap-2"><button id="otpSend" class="btn btn-primary"><i class="ti ti-message-2"></i> إرسال رمز</button><button id="lgPinBtn" class="btn btn-outline"><i class="ti ti-lock"></i> رقم سري</button></div>
-    <div id="otpStep2" class="hidden flex-col gap-2">
-      <label class="form-control"><span class="label-text mb-1">الرمز المرسل إليك على الواتساب</span>
-        <input id="otpC" class="input input-bordered text-center text-2xl tracking-[0.4em]" dir="ltr" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="------"></label>
-      <button id="otpOk" class="btn btn-secondary">دخول</button>
-    </div>
-    <div id="lgPinStep" class="hidden flex-col gap-2">
-      <label class="form-control"><span class="label-text mb-1">رقمك السري (6 أرقام)</span>
-        <input id="lgPin" type="password" class="input input-bordered text-center text-2xl tracking-[0.4em]" dir="ltr" inputmode="numeric" autocomplete="current-password" maxlength="6"></label>
-      <button id="lgPinOk" class="btn btn-secondary">دخول</button>
-    </div>
-    <div id="lgApBox" class="hidden text-center text-sm bg-base-200 rounded-2xl p-3"><span class="loading loading-dots loading-sm align-middle"></span> أُرسل طلبك للمشرف. ابقَ في هذه الصفحة، وتدخل تلقائياً عند موافقته.</div>
-    <button id="lgAp" class="btn btn-ghost btn-sm text-base-content/70"><i class="ti ti-user-check"></i> لم يصلك شيء؟ اطلب موافقة المشرف</button>
-    <p id="otpMsg" class="text-sm text-center text-error min-h-5" role="alert"></p>
+    <button id="lgPk" class="btn btn-outline w-full h-auto py-3 hidden"><i class="ti ti-fingerprint text-2xl"></i> الدخول بالبصمة</button>
+    <details id="lgMore" class="rounded-2xl border border-base-300 group">
+      <summary class="flex items-center justify-between gap-2 p-3 cursor-pointer list-none font-bold text-base-content/80"><span><i class="ti ti-device-mobile"></i> طرق أخرى برقم الجوال</span><i class="ti ti-chevron-down transition group-open:rotate-180"></i></summary>
+      <div class="flex flex-col gap-3 p-3 pt-0">
+        <input id="otpP" class="input input-bordered text-center text-lg w-full" dir="ltr" inputmode="tel" autocomplete="tel" placeholder="05xxxxxxxx" aria-label="رقم الجوال">
+        <div class="grid grid-cols-2 gap-2"><button id="otpSend" class="btn btn-primary"><i class="ti ti-message-2"></i> إرسال رمز</button><button id="lgPinBtn" class="btn btn-outline"><i class="ti ti-lock"></i> رقم سري</button></div>
+        <div id="otpStep2" class="hidden flex-col gap-2">
+          <label class="form-control"><span class="label-text mb-1">الرمز المرسل إليك</span>
+            <input id="otpC" class="input input-bordered text-center text-2xl tracking-[0.4em]" dir="ltr" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="------"></label>
+          <button id="otpOk" class="btn btn-secondary">دخول</button>
+        </div>
+        <div id="lgPinStep" class="hidden flex-col gap-2">
+          <label class="form-control"><span class="label-text mb-1">رقمك السري (6 أرقام)</span>
+            <input id="lgPin" type="password" class="input input-bordered text-center text-2xl tracking-[0.4em]" dir="ltr" inputmode="numeric" autocomplete="current-password" maxlength="6"></label>
+          <button id="lgPinOk" class="btn btn-secondary">دخول</button>
+        </div>
+        <div id="lgApBox" class="hidden text-center text-sm bg-base-200 rounded-xl p-3"><span class="loading loading-dots loading-sm align-middle"></span> أُرسل طلبك للمشرف. ابقَ في هذه الصفحة، وتدخل تلقائياً عند موافقته.</div>
+        <button id="lgAp" class="btn btn-ghost btn-sm text-base-content/70"><i class="ti ti-user-check"></i> طلب موافقة المشرف</button>
+      </div>
+    </details>
+    <p id="otpMsg" class="text-sm text-center text-error min-h-5 -mt-2" role="alert"></p>
   </div></div>`;
   const msg = (t) => ($("#otpMsg").textContent = t || "");
   const show = (id) => { ["otpStep2", "lgPinStep"].forEach((x) => { $("#" + x).classList.add("hidden"); $("#" + x).classList.remove("flex"); }); if (id) { $("#" + id).classList.remove("hidden"); $("#" + id).classList.add("flex"); } };
@@ -70,7 +77,7 @@ window.otpLogin = (box, onDone, hint) => {
   };
   const waShow = (o) => { $("#lgWaCode").textContent = "دخول " + o.code; $("#lgWaLink").href = o.link; $("#lgWaBox").classList.remove("hidden"); $("#lgWaBox").classList.add("flex"); $("#lgWa").classList.add("hidden"); poll("/api/auth/wa-check", o.nonce, "l2wa"); };
   try { const s = JSON.parse(sessionStorage.getItem("l2wa") || "null"); if (s && Date.now() - s.t < 14 * 60e3) waShow(s); } catch (_) {}
-  try { const s = JSON.parse(sessionStorage.getItem("l2ap") || "null"); if (s && Date.now() - s.t < 14 * 60e3) { $("#lgApBox").classList.remove("hidden"); $("#lgAp").classList.add("hidden"); poll("/api/auth/ap-check", s.nonce, "l2ap"); } } catch (_) {}
+  try { const s = JSON.parse(sessionStorage.getItem("l2ap") || "null"); if (s && Date.now() - s.t < 14 * 60e3) { $("#lgMore").open = true; $("#lgApBox").classList.remove("hidden"); $("#lgAp").classList.add("hidden"); poll("/api/auth/ap-check", s.nonce, "l2ap"); } } catch (_) {}
   $("#lgWa").onclick = (e) => busy(e.currentTarget, async () => { msg(); try { const o = await api("/api/auth/wa-start", {}); o.t = Date.now(); try { sessionStorage.setItem("l2wa", JSON.stringify(o)); } catch (_) {} waShow(o); } catch (x) { msg(x.message); } });
   if (pkOK()) { $("#lgPk").classList.remove("hidden"); $("#lgPk").onclick = (e) => busy(e.currentTarget, async () => { msg(); try { const o = await api("/api/auth/pk-start", {}), pk = o.publicKey; pk.challenge = ub(pk.challenge); let c; try { c = await navigator.credentials.get({ publicKey: pk }); } catch (_) { throw new Error("لم تكتمل البصمة. إن لم تفعّلها من قبل فادخل بطريقة أخرى ثم فعّلها"); } await api("/api/auth/pk-finish", { nonce: o.nonce, id: c.id, clientDataJSON: bu(c.response.clientDataJSON), authenticatorData: bu(c.response.authenticatorData), signature: bu(c.response.signature) }); try { localStorage.setItem("l2pk", "1"); } catch (_) {} onDone(); } catch (x) { msg(x.message); } }); }
   $("#otpSend").onclick = (e) => busy(e.currentTarget, async () => { msg(); try { await api("/api/auth/otp", { phone: $("#otpP").value }); show("otpStep2"); $("#otpC").focus(); toast("أُرسل الرمز على الواتساب"); } catch (x) { msg(x.message); } });
