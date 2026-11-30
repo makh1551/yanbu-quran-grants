@@ -5,97 +5,174 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex,nofollow">
 <meta name="theme-color" content="#123E52">
-<title>المطلوب منك — اللقاء الأسبوعي المتجدد</title>
+<title>اللقاء الأسبوعي المتجدد</title>
 <link href="https://fonts.googleapis.com/css2?family=Almarai:wght@400;700;800&display=swap" rel="stylesheet">
 <link href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@3.19.0/dist/tabler-icons.min.css" rel="stylesheet">
 <link href="/a/app.css" rel="stylesheet">
 </head>
 <body class="bg-base-200 min-h-screen">
-<header class="bg-primary text-primary-content"><div class="max-w-xl mx-auto px-4 py-5 flex items-center justify-between gap-2">
-  <div><div class="text-xs opacity-80">اللقاء الأسبوعي المتجدد</div><h1 id="hi" class="text-xl font-extrabold">المطلوب منك</h1></div>
-  <div class="flex gap-1">
-    <a id="full" href="/staff" class="btn btn-sm btn-ghost text-white hidden"><i class="ti ti-layout-dashboard"></i> اللوحة الكاملة</a>
-    <button id="out" class="btn btn-sm btn-ghost text-white hidden" aria-label="خروج"><i class="ti ti-logout"></i></button>
+<div id="testBar" class="hidden bg-warning text-warning-content text-sm font-bold text-center py-2 px-3"><i class="ti ti-flask"></i> وضع التجربة — الرسائل تصل إلى المشرف التقني فقط، لا لأصحابها</div>
+<header class="bg-primary text-primary-content"><div class="max-w-xl mx-auto px-4 py-4 flex items-center justify-between gap-2">
+  <div class="flex items-center gap-2">
+    <button id="back" class="btn btn-sm btn-circle btn-ghost text-white hidden" aria-label="رجوع"><i class="ti ti-arrow-right text-lg"></i></button>
+    <div><div class="text-xs opacity-80">اللقاء الأسبوعي المتجدد</div><h1 id="hi" class="text-lg font-extrabold">المطلوب منك</h1></div>
   </div>
+  <button id="out" class="btn btn-sm btn-ghost text-white hidden"><i class="ti ti-logout"></i> خروج</button>
 </div></header>
-<main class="max-w-xl mx-auto px-3 py-6 space-y-3" id="main"><div class="text-center py-10"><span class="loading loading-spinner loading-lg text-primary"></span></div></main>
-<footer class="text-center text-xs text-base-content/60 pb-6">احفظ هذا الرابط، فهو رابطك الوحيد لكل المهام.</footer>
+<main class="max-w-xl mx-auto px-3 py-5 space-y-3" id="main"><div class="text-center py-10"><span class="loading loading-spinner loading-lg text-primary"></span></div></main>
+<dialog id="dlg" class="modal"><div class="modal-box max-w-lg" id="dlgBox"></div><form method="dialog" class="modal-backdrop"><button>إغلاق</button></form></dialog>
+<!-- grid-cols-1 grid-cols-2 grid-cols-3 -->
 <script src="/a/core.js"></script>
 <script>
+let G = null, S = null, VIEW = "";
+const addD = (d, n) => new Date(Date.parse(d + "T00:00:00Z") + n * 864e5).toISOString().slice(0, 10);
+const can = (r) => G && (G.roles.includes(r) || G.roles.includes("tech"));
+const STG = { booked: ["بانتظار التنسيق", "badge-warning"], approval: ["بانتظار الاعتماد", "badge-info"], permit: ["بانتظار الفسح", "badge-accent"], ready: ["معتمدة", "badge-success"] };
+const ROLE = { coord: "المنسقة", approver: "الاعتماد", permit: "الفسح", tech: "المشرف التقني", exec: "المدير التنفيذي" };
+
+// ===== المهام
 const K = {
-  coord: { ic: "ti-phone-call", c: "border-warning", h: "حجز جديد — نسّقي مع الداعية" },
-  approve: { ic: "ti-circle-check", c: "border-primary", h: "بانتظار اعتمادك" },
-  permit: { ic: "ti-file-certificate", c: "border-accent", h: "مطلوب طلب الفسح من الوزارة" },
-  announce: { ic: "ti-speakerphone", c: "border-secondary", h: "الإعلان جاهز للنشر" },
-  hall: { ic: "ti-door-enter", c: "border-error", h: "محاضرة الليلة — افتحي القاعة 7:15 م" },
+  hall: ["ti-door-enter", "محاضرة الليلة — افتحي القاعة 7:15 م"],
+  nolink: ["ti-link-off", "محاضرة قريبة بلا رابط زووم"],
+  coord: ["ti-phone-call", "حجز جديد — نسّقي مع الداعية"],
+  approve: ["ti-circle-check", "بانتظار اعتمادك"],
+  permit: ["ti-file-certificate", "مطلوب طلب الفسح من الوزارة"],
+  announce: ["ti-speakerphone", "الإعلان جاهز للنشر"],
+  attend: ["ti-users", "سجّلي عدد الحاضرات"],
 };
-const head = (t) => `<div class="flex items-center gap-2 font-extrabold text-primary"><i class="ti ${K[t.kind].ic} text-xl"></i>${K[t.kind].h}</div>`;
-const meta = (t) => `<div><div class="text-xs text-base-content/70">${esc(t.when)} · بعد المغرب</div><div class="font-extrabold text-lg">«${esc(t.title)}»</div><div class="text-sm">الداعية: أ. ${esc(t.name)}</div></div>`;
-const noteBox = (t) => (t.note ? `<div class="alert alert-warning py-2 text-sm"><i class="ti ti-alert-triangle"></i>${esc(t.note)}</div>` : "");
-function permitText(t) { return ["يوم / " + t.day, "التاريخ / " + t.hText, "الداعية / " + t.name, "عنوان المحاضرة / " + t.title, "المحور / " + (t.axis || ""), "الوقت / بعد صلاة المغرب 7:30 م", "المكان / عن بُعد (زووم)"].join("\n"); }
-function card(t) {
-  let body = "";
-  if (t.kind === "coord") body = `
-    <div class="text-sm grid grid-cols-2 gap-1"><span>الجوال: <b dir="ltr">${esc(t.phone)}</b></span><span>تيسير: <b>${esc(t.taysir || "—")}</b></span><span class="col-span-2">الوقت المناسب لها: <b>${esc(t.ptime || "—")}</b></span></div>
-    ${t.summary ? `<p class="text-sm bg-base-200 rounded-lg p-2">${esc(t.summary)}</p>` : ""}${noteBox(t)}
-    <div class="grid grid-cols-2 gap-2"><a class="btn btn-outline" target="_blank" href="${waLink(t.phone)}"><i class="ti ti-brand-whatsapp"></i> تواصلي معها</a><button class="btn btn-primary" data-a="send" data-id="${t.id}"><i class="ti ti-send"></i> أرسليها للاعتماد</button></div>`;
-  if (t.kind === "approve") body = `
-    ${t.axis ? `<div class="text-sm">المحور: ${esc(t.axis)}</div>` : ""}${t.summary ? `<p class="text-sm bg-base-200 rounded-lg p-2">${esc(t.summary)}</p>` : ""}
-    <div class="grid grid-cols-2 gap-2"><button class="btn btn-primary" data-a="approve" data-id="${t.id}"><i class="ti ti-check"></i> اعتماد</button><button class="btn btn-outline" data-a="note" data-id="${t.id}"><i class="ti ti-message"></i> ملاحظة</button></div>`;
-  if (t.kind === "permit") body = `
-    <pre class="text-sm bg-base-200 rounded-lg p-3 whitespace-pre-wrap font-sans">${esc(permitText(t))}</pre>
-    <button class="btn btn-sm btn-ghost w-fit" data-a="copy" data-id="${t.id}"><i class="ti ti-copy"></i> نسخ البيانات</button>
-    <div class="join w-full"><input id="pm${t.id}" class="input input-bordered join-item w-full text-center" dir="ltr" inputmode="numeric" placeholder="رقم الفسح"><button class="btn btn-primary join-item" data-a="permit" data-id="${t.id}">أرسل</button></div>`;
-  if (t.kind === "announce") body = `
-    <div class="grid grid-cols-2 gap-2"><a class="btn btn-secondary" target="_blank" href="/poster/${t.date}"><i class="ti ti-photo"></i> فتح الإعلان</a><button class="btn btn-outline" data-a="announced" data-id="${t.id}"><i class="ti ti-check"></i> تم النشر</button></div>`;
-  if (t.kind === "hall") body = `
-    ${t.link ? `<a class="btn btn-outline" target="_blank" href="${esc(t.link)}"><i class="ti ti-video"></i> رابط الزووم</a>` : `<div class="alert alert-error py-2 text-sm">لا يوجد رابط زووم</div>`}
-    <button class="btn btn-error" data-a="hall" data-id="${t.id}"><i class="ti ti-check"></i> تم فتح القاعة</button>`;
-  return `<div class="card bg-base-100 shadow-sm border-r-4 ${K[t.kind].c}"><div class="card-body p-4 gap-3">${head(t)}${meta(t)}${body}</div></div>`;
+const permitText = (t) => ["يوم / " + t.day, "التاريخ / " + t.hText, "الداعية / " + t.name, "عنوان المحاضرة / " + t.title, "المحور / " + (t.axis || ""), "الوقت / بعد صلاة المغرب 7:30 م", "المكان / عن بُعد (زووم)"].join("\n");
+const two = (a, b) => `<div class="grid grid-cols-2 gap-2">${a}${b}</div>`;
+function task(t) {
+  let b = "";
+  if (t.kind === "coord") b = `<div class="flex flex-wrap gap-1"><span class="badge badge-outline">تيسير: ${esc(t.taysir || "—")}</span><span class="badge badge-outline">يناسبها: ${esc(t.ptime || "—")}</span></div>${t.summary ? `<p class="text-sm bg-base-200 rounded-lg p-2">${esc(t.summary)}</p>` : ""}` + two(`<a class="btn btn-outline" target="_blank" href="${waLink(t.phone)}"><i class="ti ti-brand-whatsapp"></i> تواصلي معها</a>`, `<button class="btn btn-primary" data-a="send" data-id="${t.id}"><i class="ti ti-send"></i> أرسليها للاعتماد</button>`);
+  if (t.kind === "approve") b = `${t.summary ? `<p class="text-sm bg-base-200 rounded-lg p-2">${esc(t.summary)}</p>` : ""}` + two(`<button class="btn btn-primary" data-a="approve" data-id="${t.id}"><i class="ti ti-check"></i> اعتماد</button>`, `<button class="btn btn-outline" data-a="note" data-id="${t.id}"><i class="ti ti-message"></i> ملاحظة</button>`);
+  if (t.kind === "permit") b = `<pre class="text-sm bg-base-200 rounded-lg p-3 whitespace-pre-wrap font-sans">${esc(permitText(t))}</pre><button class="btn btn-sm btn-ghost w-fit" data-a="copy" data-id="${t.id}"><i class="ti ti-copy"></i> نسخ البيانات</button><div class="join w-full"><input id="pm${t.id}" class="input input-bordered join-item w-full text-center" dir="ltr" inputmode="numeric" placeholder="رقم الفسح" aria-label="رقم الفسح"><button class="btn btn-primary join-item" data-a="permit" data-id="${t.id}">أرسل</button></div>`;
+  if (t.kind === "announce") b = two(`<a class="btn btn-secondary" target="_blank" href="/poster/${t.date}"><i class="ti ti-photo"></i> فتح الإعلان</a>`, `<button class="btn btn-outline" data-a="announced" data-id="${t.id}"><i class="ti ti-check"></i> تم النشر</button>`);
+  if (t.kind === "hall") b = two(t.link ? `<a class="btn btn-outline" target="_blank" href="${esc(t.link)}"><i class="ti ti-video"></i> الزووم</a>` : `<span class="text-error text-sm self-center">لا يوجد رابط</span>`, `<button class="btn btn-primary" data-a="hall" data-id="${t.id}"><i class="ti ti-check"></i> فُتحت القاعة</button>`);
+  if (t.kind === "nolink") b = `<div class="join w-full"><input id="ln${t.id}" class="input input-bordered join-item w-full" dir="ltr" placeholder="https://zoom.us/j/..." aria-label="رابط الزووم"><button class="btn btn-primary join-item" data-a="link" data-id="${t.id}">حفظ</button></div>`;
+  if (t.kind === "attend") b = `<div class="join w-full"><input id="at${t.id}" class="input input-bordered join-item w-full text-center" inputmode="numeric" placeholder="العدد" aria-label="عدد الحاضرات"><button class="btn btn-primary join-item" data-a="att" data-id="${t.id}">حفظ</button></div>`;
+  return `<article class="card bg-base-100 shadow-sm"><div class="card-body p-4 gap-3">
+    <div class="flex items-center gap-2 text-sm font-extrabold text-primary"><i class="ti ${K[t.kind][0]} text-lg"></i>${K[t.kind][1]}</div>
+    <div><div class="text-xs text-base-content/70">${esc(t.when)} · بعد المغرب</div><div class="font-extrabold text-lg leading-snug">«${esc(t.title)}»</div><div class="text-sm">أ. ${esc(t.name)}</div></div>
+    ${t.note ? `<div class="alert alert-warning py-2 text-sm"><i class="ti ti-alert-triangle"></i>${esc(t.note)}</div>` : ""}${b}</div></article>`;
 }
-const STEPS = ["booked", "approval", "permit", "ready"], LBL = ["الحجز", "التنسيق", "الاعتماد", "الفسح", "معتمدة"];
-function mine(l) {
-  const i = STEPS.indexOf(l.stage) + 1;
-  return `<div class="card bg-base-100 shadow-sm"><div class="card-body p-4 gap-2">
-    <div class="flex justify-between gap-2"><div><div class="text-xs text-base-content/70">${esc(l.when)} · بعد المغرب</div><div class="font-extrabold">«${esc(l.title)}»</div></div><span class="badge ${l.stage === "ready" ? "badge-success" : "badge-warning"} whitespace-nowrap">${esc(l.stageText)}</span></div>
-    <ul class="steps w-full text-[11px]">${LBL.map((x, k) => `<li class="step ${k <= i ? "step-secondary" : ""}">${x}</li>`).join("")}</ul>
-    ${l.note ? `<div class="alert alert-warning py-2 text-sm">توجد ملاحظة، وستتواصل معكِ المنسقة.</div>` : ""}
+function mineCard(l) {
+  const i = ["booked", "approval", "permit", "ready"].indexOf(l.stage);
+  return `<article class="card bg-base-100 shadow-sm"><div class="card-body p-4 gap-2">
+    <div class="flex justify-between gap-2"><div><div class="text-xs text-base-content/70">${esc(l.when)} · بعد المغرب</div><div class="font-extrabold">«${esc(l.title)}»</div></div><span class="badge ${STG[l.stage][1]} whitespace-nowrap">${esc(l.stageText)}</span></div>
+    <progress class="progress progress-secondary w-full" value="${i + 1}" max="4" aria-label="مرحلة الطلب"></progress>
     ${l.stage === "ready" ? `<a class="btn btn-primary" href="/l/${l.date}"><i class="ti ti-video"></i> صفحة المحاضرة ورابط الدخول</a>` : `<p class="text-sm text-base-content/70">لا مطلوب منكِ الآن، ويصلكِ إشعار عند الاعتماد بإذن الله.</p>`}
-  </div></div>`;
+  </div></div></article>`;
 }
-let T = [];
+function home() {
+  let h = "";
+  if (G.tasks.length) h += `<h2 class="text-sm font-extrabold">المطلوب منك الآن <span class="badge badge-primary">${G.tasks.length}</span></h2>` + G.tasks.map(task).join("");
+  else if (G.staff) h += `<div class="card bg-base-100 shadow-sm"><div class="card-body items-center text-center py-8"><i class="ti ti-circle-check text-5xl text-secondary"></i><p class="font-extrabold text-lg">لا يوجد مطلوب منك الآن</p><p class="text-sm text-base-content/70">يصلك تنبيه على الواتساب عند وصول مهمة جديدة.</p></div></div>`;
+  const M = [can("coord") || can("exec") ? ["lectures", "ti-list-details", "المحاضرات"] : null, can("coord") ? ["weeks", "ti-calendar-week", "المواعيد والدعوات"] : null, G.roles.includes("tech") ? ["settings", "ti-settings", "الإعدادات"] : null].filter(Boolean);
+  if (M.length) h += `<div class="grid grid-cols-${M.length} gap-2 pt-2">${M.map(([k, i, t]) => `<a href="#${k}" class="btn h-auto py-4 flex-col gap-1 bg-base-100 border-base-300"><i class="ti ${i} text-2xl text-primary"></i><span class="text-sm">${t}</span></a>`).join("")}</div>`;
+  if (G.mine.length) h += `<h2 class="text-sm font-extrabold pt-3">محاضراتي</h2>` + G.mine.map(mineCard).join("");
+  if (!G.staff) h += (G.mine.length ? "" : `<div class="alert">لا توجد محاضرات قادمة بهذا الرقم.</div>`) + `<a class="btn btn-outline w-full" href="/"><i class="ti ti-calendar-plus"></i> حجز موعد جديد</a>`;
+  return h;
+}
+
+// ===== المحاضرات
+const LS = () => S.weeks.filter((w) => w.lecture).map((w) => w.lecture);
+function lectures() {
+  const td = S.today, all = LS(), up = all.filter((l) => l.date >= td), done = all.filter((l) => l.stage === "ready" && l.date < td);
+  const st = (t, v) => `<div class="bg-base-100 rounded-xl p-3 text-center shadow-sm"><div class="text-2xl font-extrabold text-primary">${v}</div><div class="text-xs text-base-content/70">${t}</div></div>`;
+  return `<div class="grid grid-cols-3 gap-2">${st("قادمة", up.length)}${st("معتمدة قادمة", up.filter((l) => l.stage === "ready").length)}${st("نُفّذت (60 يوماً)", done.length)}</div>
+  <div class="bg-base-100 rounded-2xl shadow-sm divide-y divide-base-200 overflow-hidden">${up.map(row).join("") || '<p class="p-4 text-sm text-base-content/60">لا توجد محاضرات قادمة.</p>'}</div>
+  ${done.length ? `<details class="bg-base-100 rounded-2xl shadow-sm"><summary class="p-4 text-sm font-bold cursor-pointer">السابقة (${done.length})</summary><div class="divide-y divide-base-200">${done.reverse().map(row).join("")}</div></details>` : ""}`;
+}
+const row = (l) => `<button type="button" class="w-full text-start flex items-center gap-3 p-3 hover:bg-base-200" data-a="open" data-id="${l.id}"><div class="flex-1 min-w-0"><div class="text-xs text-base-content/60">${esc(l.when)}</div><div class="truncate text-sm"><b>«${esc(l.title)}»</b> — أ. ${esc(l.name)}</div></div><span class="badge ${STG[l.stage][1]} whitespace-nowrap">${STG[l.stage][0]}</span></button>`;
+function openL(id) {
+  const l = LS().find((x) => x.id === id), td = S.today, fut = l.date > td, isC = can("coord");
+  const steps = [["الحجز", l.booked_at], ["أُرسلت للاعتماد", l.sent_at], ["الاعتماد", l.approved_at], ["الفسح" + (l.permit ? " " + l.permit : ""), l.permit_at], ["نشر الإعلان", l.announced_at], ["فتح القاعة", l.hall_at]];
+  let h = `<h3 class="font-extrabold text-lg text-primary">«${esc(l.title)}»</h3><p class="text-sm">أ. ${esc(l.name)} · ${esc(l.when)}</p>
+  <ul class="text-sm space-y-1 bg-base-200 rounded-xl p-3 my-3">${steps.map(([t, v]) => `<li class="${v ? "text-success" : "text-base-content/50"}"><i class="ti ${v ? "ti-circle-check" : "ti-circle"}"></i> ${t} ${v ? `<span class="text-xs text-base-content/60">${esc(v)}</span>` : ""}</li>`).join("")}</ul>`;
+  if (isC) h += `<div class="grid grid-cols-2 gap-2">${[["name", "الداعية"], ["phone", "الجوال"], ["title", "العنوان"], ["link", "رابط زووم خاص (اختياري)"]].map(([k, t]) => `<label class="form-control ${k === "title" || k === "link" ? "col-span-2" : ""}"><span class="label-text text-xs">${t}</span><input class="input input-bordered input-sm" data-f="${k}" ${k === "phone" || k === "link" ? 'dir="ltr"' : ""} value="${esc(l[k] || "")}"></label>`).join("")}</div>`;
+  if (l.events && l.events.length) h += `<details class="mt-3"><summary class="text-sm font-bold cursor-pointer">سجل الحركات (${l.events.length})</summary><ul class="text-xs mt-2 space-y-1">${l.events.map((e) => `<li><b>${esc(e.who)}</b> — ${esc(e.what)} <span class="text-base-content/50">${esc(e.at)}</span></li>`).join("")}</ul></details>`;
+  if (isC) h += `<div class="flex flex-wrap gap-2 mt-4"><button class="btn btn-sm btn-primary" data-a="save" data-id="${l.id}"><i class="ti ti-device-floppy"></i> حفظ</button><a class="btn btn-sm btn-ghost" target="_blank" href="${waLink(l.phone)}"><i class="ti ti-brand-whatsapp"></i> مراسلة</a>${l.stage === "ready" ? `<a class="btn btn-sm btn-ghost" target="_blank" href="/poster/${l.date}"><i class="ti ti-photo"></i> الإعلان</a>` : ""}${fut ? `<button class="btn btn-sm btn-ghost" data-a="day" data-id="${l.id}" data-d="${l.day === "tue" ? "wed" : "tue"}"><i class="ti ti-arrows-exchange"></i> ${l.day === "tue" ? "إلى الأربعاء" : "إلى الثلاثاء"}</button><button class="btn btn-sm btn-ghost text-error" data-a="cancel" data-id="${l.id}"><i class="ti ti-trash"></i> إلغاء</button>` : ""}</div>`;
+  h += `<div class="modal-action"><form method="dialog"><button class="btn btn-sm">إغلاق</button></form></div>`;
+  $("#dlgBox").innerHTML = h; dlg.showModal();
+}
+
+// ===== المواعيد والدعوات
+function weeks() {
+  const free = S.weeks.filter((w) => w.wed > S.today && !w.lecture);
+  return `<section class="card bg-base-100 shadow-sm"><div class="card-body p-4 gap-2"><h2 class="font-extrabold text-primary"><i class="ti ti-send"></i> دعوة داعية</h2>
+    <div class="grid grid-cols-2 gap-2"><input id="invN" class="input input-bordered input-sm" placeholder="الاسم (اختياري)" aria-label="الاسم"><input id="invP" class="input input-bordered input-sm" dir="ltr" inputmode="tel" placeholder="05xxxxxxxx" aria-label="الجوال"></div>
+    <button class="btn btn-secondary btn-sm" data-a="invite"><i class="ti ti-brand-whatsapp"></i> إرسال رابط الحجز</button>
+    ${S.invites.length ? `<details><summary class="text-xs cursor-pointer text-base-content/70">دعوات آخر 30 يوماً (${S.invites.length})</summary><ul class="text-xs mt-1 space-y-1">${S.invites.map((v) => `<li>${esc(v.name || v.phone)} — ${esc(v.sent_at.slice(0, 10))}${LS().some((l) => l.phone === v.phone) ? " · حجزت ✓" : ""}</li>`).join("")}</ul></details>` : ""}</div></section>
+  ${S.wishes.length ? `<section class="card bg-base-100 shadow-sm"><div class="card-body p-4 gap-2"><h2 class="font-extrabold text-primary"><i class="ti ti-calendar-question"></i> يرغبن في يوم آخر (${S.wishes.length})</h2>${S.wishes.map((w) => `<div class="flex justify-between items-center gap-2 text-sm"><div><b>${esc(w.name)}</b> <span class="text-xs text-base-content/60">${w.pref === "tue" ? "الثلاثاء" : "يوم آخر"}${w.notified ? " · نُبّهت" : ""}</span></div><div class="flex"><a class="btn btn-ghost btn-xs" target="_blank" href="${waLink(w.phone)}" aria-label="مراسلة"><i class="ti ti-brand-whatsapp"></i></a><button class="btn btn-ghost btn-xs text-error" data-a="wdel" data-w="${w.id}" aria-label="حذف"><i class="ti ti-trash"></i></button></div></div>`).join("")}</div></section>` : ""}
+  <h2 class="font-extrabold text-primary pt-2">المواعيد الشاغرة (${free.length})</h2>
+  <div class="bg-base-100 rounded-2xl shadow-sm divide-y divide-base-200 overflow-hidden">${free.map((w) => `<div class="flex items-center gap-3 p-3"><div class="flex-1 min-w-0"><div class="text-sm font-bold">الأربعاء ${esc(w.hText)}</div><div class="text-xs text-base-content/60 truncate">${w.status === "closed" ? "مغلق — لا لقاء" : esc(w.axis)}${w.tueOpen ? ' · <b class="text-success">الثلاثاء مفتوح</b>' : ""}</div></div>
+    ${w.status !== "closed" ? `<button class="btn btn-xs ${w.tueOpen ? "btn-secondary" : "btn-ghost"}" data-a="tue" data-w="${w.wed}" data-v="${w.tueOpen ? 0 : 1}">${w.tueOpen ? "الثلاثاء ✓" : "فتح الثلاثاء"}</button>` : ""}<button class="btn btn-xs btn-ghost" data-a="close" data-w="${w.wed}" data-v="${w.status === "closed" ? 0 : 1}">${w.status === "closed" ? "فتح" : "إغلاق"}</button></div>`).join("") || '<p class="p-4 text-sm text-base-content/60">لا مواعيد شاغرة.</p>'}</div>
+  <section class="card bg-base-100 shadow-sm"><div class="card-body p-4 gap-2"><h2 class="font-extrabold text-primary"><i class="ti ti-video"></i> رابط الزووم الثابت</h2><div class="join w-full"><input id="defl" class="input input-bordered input-sm join-item w-full" dir="ltr" aria-label="رابط الزووم الثابت" value="${esc(S.defLink)}"><button class="btn btn-sm btn-primary join-item" data-a="deflink">حفظ</button></div></div></section>`;
+}
+
+// ===== الإعدادات
+let T = null;
+function settings() {
+  const sw = (k, on, t, d) => `<div class="flex items-center justify-between gap-3 bg-base-100 rounded-2xl p-4 shadow-sm"><div><div class="font-bold">${t}</div><div class="text-xs text-base-content/60">${d}</div></div><button class="btn btn-sm min-w-24 ${on ? "btn-success" : "btn-ghost border-base-300"}" data-a="tg" data-k="${k}" data-v="${on ? 0 : 1}">${on ? '<i class="ti ti-circle-check"></i> مفعّل' : '<i class="ti ti-circle-off"></i> متوقف'}</button></div>`;
+  const ok = T.msgs.filter((m) => m.q && m.q.status === "sent").length, bad = T.msgs.filter((m) => m.q && m.q.status === "failed").length;
+  return `${sw("test_mode", T.test_mode === "1", "وضع التجربة", "عند تفعيله تصل كل الرسائل إليك وحدك.")}${sw("cc", T.cc === "1", "نسخة لك من كل رسالة", "تعمل عند إيقاف وضع التجربة.")}
+  <div class="grid grid-cols-2 gap-2"><button class="btn btn-sm btn-outline" data-a="runtest"><i class="ti ti-player-play"></i> تجربة كاملة</button><button class="btn btn-sm btn-outline" data-a="cleantest"><i class="ti ti-eraser"></i> حذف بيانات التجربة</button></div>
+  <h2 class="font-extrabold text-primary pt-2">الأشخاص</h2>
+  <div class="bg-base-100 rounded-2xl shadow-sm divide-y divide-base-200">${T.people.map((p) => `<div class="flex items-center justify-between gap-2 p-3 text-sm ${p.active ? "" : "opacity-50"}"><div><div class="text-xs text-base-content/60">${esc(ROLE[p.role] || p.role)}</div><b>${esc(p.name)}</b></div><span dir="ltr" class="text-base-content/70">${esc(p.phone)}</span></div>`).join("")}</div>
+  <details class="bg-base-100 rounded-2xl shadow-sm"><summary class="p-4 text-sm font-bold cursor-pointer">آخر الرسائل — <span class="text-success">${ok} ✓</span>${bad ? ` <span class="text-error">${bad} ✗</span>` : ""}</summary><div class="divide-y divide-base-200">${T.msgs.map((m) => `<div class="flex items-center gap-2 px-4 py-2 text-xs" title="${esc(m.text)}"><span class="${m.q ? (m.q.status === "sent" ? "text-success" : m.q.status === "failed" ? "text-error" : "text-warning") : ""}">${m.q ? (m.q.status === "sent" ? "✓" : m.q.status === "failed" ? "✗" : "…") : "—"}</span><span class="flex-1">${esc(m.kind)}</span><span dir="ltr" class="text-base-content/60">${esc(m.to_phone)}</span><span class="text-base-content/50">${esc(m.at.slice(5))}</span></div>`).join("")}</div></details>`;
+}
+
+// ===== الرسم والتنقل
+const TITLE = { lectures: "المحاضرات", weeks: "المواعيد والدعوات", settings: "الإعدادات" };
+async function draw() {
+  VIEW = location.hash.slice(1); const m = $("#main");
+  if (!TITLE[VIEW] || !G.staff) { VIEW = ""; $("#back").classList.add("hidden"); $("#hi").textContent = "أهلاً " + (G.name || ""); m.innerHTML = home(); return; }
+  $("#back").classList.remove("hidden"); $("#hi").textContent = TITLE[VIEW];
+  m.innerHTML = '<div class="skeleton h-40 w-full"></div>';
+  try {
+    if (VIEW === "settings") { T = await api("/api/tech/state"); m.innerHTML = settings(); }
+    else { S = await api("/api/staff/state"); m.innerHTML = VIEW === "lectures" ? lectures() : weeks(); }
+  } catch (x) { m.innerHTML = `<div class="alert alert-error">${esc(x.message)}</div>`; }
+}
 async function load() {
   try {
-    const j = await api("/api/go"); T = j.tasks;
-    $("#hi").textContent = "أهلاً " + (j.name || "");
-    $("#out").classList.remove("hidden"); if (j.full) $("#full").classList.remove("hidden");
-    let h = "";
-    if (T.length) h += `<p class="text-sm font-bold">المطلوب منك الآن (${T.length})</p>` + T.map(card).join("");
-    else if (j.staff) h += `<div class="card bg-base-100 shadow-sm"><div class="card-body items-center text-center py-10"><i class="ti ti-circle-check text-5xl text-secondary"></i><p class="font-extrabold text-lg">لا يوجد مطلوب منك الآن</p><p class="text-sm text-base-content/70">يصلك تنبيه على الواتساب عند وصول مهمة جديدة.</p></div></div>`;
-    if (j.waiting && j.waiting.length) h += `<details class="collapse collapse-arrow bg-base-100"><summary class="collapse-title text-sm font-bold">قيد المتابعة عند غيرك (${j.waiting.length})</summary><div class="collapse-content text-sm space-y-1">${j.waiting.map((w) => `<div>• «${esc(w.title)}» — ${esc(w.name)} — <span class="badge badge-ghost badge-sm">${esc(w.stageText)}</span></div>`).join("")}</div></details>`;
-    if (j.mine && j.mine.length) h += `<p class="text-sm font-bold mt-4">محاضراتي</p>` + j.mine.map(mine).join("");
-    if (!j.staff && !(j.mine || []).length) h += `<div class="alert">لا توجد محاضرات بهذا الرقم.</div>`;
-    if (!j.staff) h += `<a class="btn btn-outline w-full" href="/"><i class="ti ti-calendar-plus"></i> حجز موعد جديد</a>`;
-    $("#main").innerHTML = h;
+    G = await api("/api/go");
+    $("#out").classList.remove("hidden"); $("#testBar").classList.toggle("hidden", !(G.test && G.staff));
+    await draw();
   } catch (x) {
     if (x.status === 401) { $("#main").innerHTML = '<div id="lg"></div><a class="btn btn-ghost w-full mt-3" href="/"><i class="ti ti-calendar-plus"></i> داعية جديدة؟ احجزي موعداً</a>'; otpLogin($("#lg"), load, "اكتب رقم جوالك مرة واحدة، ويصلك رمز على الواتساب. بعدها يفتح الرابط مباشرة ثلاثة أشهر."); }
     else $("#main").innerHTML = `<div class="alert alert-error">${esc(x.message)}</div>`;
   }
 }
+addEventListener("hashchange", () => G && draw());
+$("#back").onclick = () => { location.hash = ""; };
+$("#out").onclick = async () => { await api("/api/auth/logout", {}); location.href = "/go"; };
+const run = (b, path, data, ok) => busy(b, async () => { try { const r = await api(path, data); toast(ok); if (dlg.open) dlg.close(); await load(); return r; } catch (x) { toast(x.message, 1); } });
 document.addEventListener("click", async (e) => {
   const b = e.target.closest("[data-a]"); if (!b) return;
-  const id = +b.dataset.id, a = b.dataset.a, t = T.find((x) => x.id === id);
+  const a = b.dataset.a, id = +b.dataset.id || 0, t = G.tasks.find((x) => x.id === id);
+  if (a === "open") return openL(id);
   if (a === "copy") return navigator.clipboard.writeText(permitText(t)).then(() => toast("نُسخت البيانات"), () => prompt("انسخ البيانات:", permitText(t)));
-  let path, data = { id }, ok;
-  if (a === "send") { path = "/api/staff/send"; ok = "أُرسلت للاعتماد"; }
-  if (a === "approve") { if (!confirm("اعتماد محاضرة «" + t.title + "»؟ سيُرسل طلب الفسح إلى مسؤول الفسح.")) return; path = "/api/staff/approve"; ok = "تم الاعتماد، وأُرسل طلب الفسح"; }
-  if (a === "note") { const n = prompt("اكتب الملاحظة، وتصل إلى المنسقة:"); if (!n) return; path = "/api/staff/note"; data.note = n; ok = "أُرسلت الملاحظة إلى المنسقة"; }
-  if (a === "permit") { const v = $("#pm" + id).value.trim(); if (!v) return toast("اكتب رقم الفسح", 1); path = "/api/staff/permit"; data.permit = v; ok = "تم، وأُبلغت الداعية والمنسقة"; }
-  if (a === "announced") { path = "/api/staff/mark"; data.what = "announced"; ok = "سُجّل النشر"; }
-  if (a === "hall") { path = "/api/staff/mark"; data.what = "hall"; ok = "سُجّل فتح القاعة"; }
-  await busy(b, async () => { try { await api(path, data); toast(ok); await load(); } catch (x) { toast(x.message, 1); } });
+  if (a === "send") return run(b, "/api/staff/send", { id }, "أُرسلت للاعتماد");
+  if (a === "approve") { if (confirm("اعتماد محاضرة «" + t.title + "»؟ سيُرسل طلب الفسح.")) run(b, "/api/staff/approve", { id }, "تم الاعتماد، وأُرسل طلب الفسح"); return; }
+  if (a === "note") { const n = prompt("اكتب الملاحظة، وتصل إلى المنسقة:"); if (n) run(b, "/api/staff/note", { id, note: n }, "أُرسلت الملاحظة"); return; }
+  if (a === "permit") { const v = $("#pm" + id).value.trim(); if (!v) return toast("اكتب رقم الفسح", 1); return run(b, "/api/staff/permit", { id, permit: v }, "تم، وأُبلغت الداعية والمنسقة"); }
+  if (a === "announced" || a === "hall") return run(b, "/api/staff/mark", { id, what: a }, "تم التسجيل");
+  if (a === "link") return run(b, "/api/staff/edit", { id, link: $("#ln" + id).value }, "حُفظ الرابط");
+  if (a === "att") return run(b, "/api/staff/attendees", { id, n: $("#at" + id).value }, "حُفظ العدد");
+  if (a === "save") { const f = {}; $$("#dlgBox [data-f]").forEach((i) => (f[i.dataset.f] = i.value)); return run(b, "/api/staff/edit", { id, ...f }, "حُفظت التعديلات"); }
+  if (a === "day") { if (confirm("تغيير يوم المحاضرة؟ يصل الداعية إشعار.")) run(b, "/api/staff/day", { id, day: b.dataset.d }, "تغيّر اليوم"); return; }
+  if (a === "cancel") { if (confirm("إلغاء الحجز وإعادة الموعد شاغراً؟")) run(b, "/api/staff/cancel", { id }, "أُلغي الحجز"); return; }
+  if (a === "tue") return run(b, "/api/staff/week", { wed: b.dataset.w, tue: b.dataset.v === "1" }, b.dataset.v === "1" ? "فُتح الثلاثاء، ونُبّهت الراغبات" : "أُغلق الثلاثاء");
+  if (a === "close") return run(b, "/api/staff/week", { wed: b.dataset.w, closed: b.dataset.v === "1" }, "تم");
+  if (a === "deflink") return run(b, "/api/staff/deflink", { link: $("#defl").value }, "حُفظ رابط الزووم");
+  if (a === "invite") return run(b, "/api/staff/invite", { name: $("#invN").value, phone: $("#invP").value }, "أُرسلت الدعوة");
+  if (a === "wdel") { if (confirm("حذف الرغبة؟")) run(b, "/api/staff/wish-del", { wid: +b.dataset.w }, "حُذفت"); return; }
+  if (a === "tg") { if (b.dataset.k === "test_mode" && b.dataset.v === "0" && !confirm("إيقاف وضع التجربة؟ ستصل الرسائل بعدها إلى أصحابها الحقيقيين.")) return; return run(b, "/api/tech/settings", { [b.dataset.k]: b.dataset.v }, "تم"); }
+  if (a === "runtest") return run(b, "/api/tech/run-test", {}, "اكتملت التجربة، وتصلك رسائلها");
+  if (a === "cleantest") { if (confirm("حذف كل بيانات التجربة؟")) run(b, "/api/tech/clean-test", {}, "حُذفت بيانات التجربة"); return; }
 });
-$("#out").onclick = async () => { await api("/api/auth/logout", {}); location.reload(); };
 load();
 </script>
 </body>
