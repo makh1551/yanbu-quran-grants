@@ -22,7 +22,9 @@ function ics(l) {
 function tick(l) {
   const start = Date.parse(l.date + "T19:30:00+03:00"), open = start - 15 * 60e3, end = start + 75 * 60e3, n = Date.now();
   const s = Math.max(0, Math.floor((start - n) / 1000));
-  $("#cd").textContent = n >= end ? "انتهت المحاضرة، جزاكم الله خيراً" : n >= start ? "المحاضرة الآن" : (Math.floor(s / 86400) ? Math.floor(s / 86400) + " يوم و" : "") + String(Math.floor(s % 86400 / 3600)).padStart(2, "0") + ":" + String(Math.floor(s % 3600 / 60)).padStart(2, "0") + ":" + String(s % 60).padStart(2, "0");
+  const dd = Math.floor(s / 86400), dw = dd === 1 ? "يوم واحد" : dd === 2 ? "يومان" : dd <= 10 ? dd + " أيام" : dd + " يوماً";
+  const hms = String(Math.floor(s % 86400 / 3600)).padStart(2, "0") + ":" + String(Math.floor(s % 3600 / 60)).padStart(2, "0") + ":" + String(s % 60).padStart(2, "0");
+  $("#cd").innerHTML = n >= end ? "انتهت المحاضرة، جزاكم الله خيراً" : n >= start ? "المحاضرة الآن" : (dd ? dw + " و " : "") + '<bdi dir="ltr">' + hms + "</bdi>";
   const j = $("#join"); if (l.link && n >= open && n < end) { j.classList.remove("btn-disabled"); j.removeAttribute("aria-disabled"); j.href = l.link; }
   $("#rate").classList.toggle("hidden", n < start);
 }
