@@ -55,7 +55,8 @@ table.t tr { page-break-inside: avoid; }
 table.t th { background: var(--p); color: #fff; font-family: Almarai; font-weight: 700; padding: 2mm 1.6mm; border: .25mm solid var(--p); text-align: center; font-size: 8.5pt; }
 table.t td { padding: 1.7mm 1.6mm; border: .25mm solid var(--line); vertical-align: middle; }
 table.t tbody tr:nth-child(even) td { background: #F7F9FA; }
-table.t td.c { text-align: center; font-size: 8.5pt; line-height: 1.35; }
+table.t td.c { text-align: center; white-space: nowrap; font-size: 8.5pt; }
+table.t td.w { white-space: normal; line-height: 1.35; }
 table.t td.n { text-align: center; font-family: Almarai; font-weight: 700; color: var(--p); white-space: nowrap; }
 table.t tfoot td { background: var(--soft); font-family: Almarai; font-weight: 800; color: var(--p); border: .25mm solid var(--line); padding: 2mm 1.6mm; }
 .two { display: grid; grid-template-columns: 1fr 1fr; gap: 5mm; }
@@ -85,11 +86,11 @@ function body(D) {
   if (D.kind === "permits") {
     return `${kpis([["طلبات الفسح في الفترة", K.permitReq, "", true], ["فسوح مسجّلة", K.permitDone], ["بانتظار الفسح", K.permitWait], ["متوسط مدة الفسح", K.permitDays, "يوم"]])}
     <h2>سجل الفسوح</h2>
-    ${table([{ h: "م", k: "#", cls: "c", w: "7mm" }, { h: "موعد المحاضرة", k: "date", cls: "c", w: "24mm" }, { h: "عنوان المحاضرة", k: "title" }, { h: "الداعية", k: "name", w: "28mm" }, { h: "طلب الفسح", k: "req", cls: "c", w: "20mm" }, { h: "تاريخ الفسح", k: "done", cls: "c", w: "20mm" }, { h: "المدة (يوم)", k: "days", cls: "n", w: "13mm" }, { h: "رقم الفسح", k: "permit", cls: "n", w: "20mm" }], D.permits)}
+    ${table([{ h: "م", k: "#", cls: "c", w: "7mm" }, { h: "موعد المحاضرة", k: "date", cls: "c w", w: "24mm" }, { h: "عنوان المحاضرة", k: "title" }, { h: "الداعية", k: "name", w: "28mm" }, { h: "طلب الفسح", k: "req", cls: "c", w: "20mm" }, { h: "تاريخ الفسح", k: "done", cls: "c", w: "20mm" }, { h: "المدة (يوم)", k: "days", cls: "n", w: "13mm" }, { h: "رقم الفسح", k: "permit", cls: "n", w: "20mm" }], D.permits)}
     <p class="note">المدة: من طلب الفسح (بعد الاعتماد) حتى تسجيل رقم الفسح. التواريخ بالتقويم الهجري.</p>`;
   }
   let h = kpis([["المحاضرات المنفّذة", K.done, "", true], ["إجمالي الحاضرات", K.att, "", true], ["متوسط الحاضرات", K.attAvg], ["متوسط التقييم", K.rating, "من 5", true], ["الداعيات المشاركات", K.speakers], ["داعيات جديدات", K.newSpk], ["نسبة إشغال المواعيد", K.occ, "٪"], ["محاضرات قادمة معتمدة", K.upReady]]);
-  h += `<h2>سجل المحاضرات</h2>` + table([{ h: "م", k: "#", cls: "c", w: "7mm" }, { h: "التاريخ", k: "date", cls: "c", w: "24mm" }, { h: "عنوان المحاضرة", k: "title" }, { h: "الداعية", k: "name", w: "28mm" }, { h: "المحور", k: "axis", w: "24mm" }, { h: "الحاضرات", k: "att", cls: "n", w: "15mm" }, { h: "التقييم", k: "rt", cls: "n", w: "13mm" }, { h: "رقم الفسح", k: "permit", cls: "n", w: "19mm" }], D.lectures, D.lectures.length ? [{ v: "الإجمالي", span: 5 }, { v: K.att, cls: "n" }, { v: K.rating == null ? "—" : K.rating, cls: "n" }, { v: "" }] : null);
+  h += `<h2>سجل المحاضرات</h2>` + table([{ h: "م", k: "#", cls: "c", w: "7mm" }, { h: "التاريخ", k: "date", cls: "c w", w: "24mm" }, { h: "عنوان المحاضرة", k: "title" }, { h: "الداعية", k: "name", w: "28mm" }, { h: "المحور", k: "axis", w: "24mm" }, { h: "الحاضرات", k: "att", cls: "n", w: "15mm" }, { h: "التقييم", k: "rt", cls: "n", w: "13mm" }, { h: "رقم الفسح", k: "permit", cls: "n", w: "19mm" }], D.lectures, D.lectures.length ? [{ v: "الإجمالي", span: 5 }, { v: K.att, cls: "n" }, { v: K.rating == null ? "—" : K.rating, cls: "n" }, { v: "" }] : null);
   h += `<div class="two"><div><h2>المحاور</h2>${table([{ h: "المحور", k: "axis" }, { h: "المحاضرات", k: "n", cls: "n", w: "17mm" }, { h: "الحاضرات", k: "att", cls: "n", w: "17mm" }], D.axes)}</div>
     <div><h2>الداعيات</h2>${table([{ h: "الداعية", k: "name" }, { h: "المحاضرات", k: "n", cls: "n", w: "17mm" }, { h: "متوسط التقييم", k: "rt", cls: "n", w: "20mm" }], D.speakers)}</div></div>`;
   h += `<h2>مراحل الإنجاز</h2>` + table([{ h: "المرحلة", k: "t" }, { h: "متوسط المدة", k: "v", cls: "n", w: "35mm" }], D.stages);
