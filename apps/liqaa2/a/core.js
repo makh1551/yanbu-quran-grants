@@ -40,3 +40,10 @@ window.otpLogin = (box, onDone, hint) => {
   $("#otpC").addEventListener("keydown", (e) => { if (e.key === "Enter") $("#otpOk").click(); });
   $("#otpP").addEventListener("keydown", (e) => { if (e.key === "Enter") $("#otpSend").click(); });
 };
+
+// شريط الشعارات الثلاثة
+(() => { const b = document.getElementById("brand"); if (!b) return;
+  const L = [["moia", "وزارة الشؤون الإسلامية والدعوة والإرشاد"], ["dawa", "جمعية الدعوة والإرشاد بينبع"], ["yq", "جمعية تحفيظ القرآن الكريم بمحافظة ينبع"]];
+  b.className = "bg-white border-b border-base-300";
+  b.innerHTML = `<div class="max-w-4xl mx-auto px-4 py-3 flex items-center justify-center gap-6 sm:gap-12">${L.map(([k, t]) => `<img src="/a/logo-${k}.png" alt="${t}" title="${t}" class="h-14 sm:h-20 w-auto object-contain">`).join("")}</div>`;
+})();
