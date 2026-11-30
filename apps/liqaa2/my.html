@@ -7,8 +7,8 @@
 <title>حجوزاتي — اللقاء الأسبوعي المتجدد</title>
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Almarai:wght@400;700;800&display=swap" rel="stylesheet">
-<link href="/a/icons.css?v=2611314" rel="stylesheet">
-<link href="/a/app.css?v=2611314" rel="stylesheet">
+<link href="/a/icons.css?v=2611315" rel="stylesheet">
+<link href="/a/app.css?v=2611315" rel="stylesheet">
 </head>
 <body class="bg-base-200 min-h-screen">
 <header class="bg-primary text-primary-content"><div class="max-w-2xl mx-auto px-4 py-5 flex items-center justify-between gap-2">
@@ -16,7 +16,7 @@
   <div class="flex gap-2"><a href="/" class="btn btn-sm btn-ghost text-white"><i class="ti ti-calendar-plus"></i> حجز موعد</a><button id="out" class="btn btn-sm btn-ghost text-white hidden"><i class="ti ti-logout"></i> خروج</button></div>
 </div></header>
 <main class="max-w-2xl mx-auto px-3 py-6 space-y-3" id="main"></main>
-<script src="/a/core.js?v=2611314"></script>
+<script src="/a/core.js?v=2611315"></script>
 <script>
 const STEPS = ["booked", "approval", "permit", "ready"], LBL = ["الحجز", "التنسيق", "الاعتماد", "الفسح", "معتمدة"];
 function bar(st) { const i = STEPS.indexOf(st) + 1; return `<ul class="steps steps-horizontal w-full text-[11px] mt-2">${LBL.map((l, k) => `<li class="step ${k <= i ? "step-secondary" : ""}">${l}</li>`).join("")}</ul>`; }
