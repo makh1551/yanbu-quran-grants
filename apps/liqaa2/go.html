@@ -8,27 +8,27 @@
 <title>اللقاء الأسبوعي المتجدد</title>
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Almarai:wght@400;700;800&display=swap" rel="stylesheet">
-<link href="/a/icons.css?v=2611307" rel="stylesheet">
-<link href="/a/app.css?v=2611307" rel="stylesheet">
+<link href="/a/icons.css?v=2611308" rel="stylesheet">
+<link href="/a/app.css?v=2611308" rel="stylesheet">
 <link rel="manifest" href="/manifest.json">
 <link rel="apple-touch-icon" href="/a/icon-180.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="اللقاء الأسبوعي">
 </head>
 <body class="bg-base-200 min-h-screen">
-<div id="brand"></div>
+<div id="brand" data-size="sm"></div>
 <div id="testBar" class="hidden bg-warning text-warning-content text-sm font-bold text-center py-2 px-3"><i class="ti ti-flask"></i> وضع التجربة — الرسائل تصل إلى المشرف التقني فقط، لا لأصحابها</div>
-<header class="bg-primary text-primary-content"><div class="max-w-4xl mx-auto px-4 py-4 flex items-center justify-between gap-2">
-  <div class="flex items-center gap-2">
-    <button id="back" class="btn btn-sm btn-circle btn-ghost text-white hidden" aria-label="رجوع"><i class="ti ti-arrow-right text-lg"></i></button>
-    <div><div class="text-sm opacity-80">اللقاء الأسبوعي المتجدد</div><h1 id="hi" class="text-xl font-extrabold">المطلوب منك</h1></div>
+<header class="bg-base-100 border-b border-base-300 sticky top-0 z-30"><div class="max-w-4xl mx-auto px-4 py-2.5 flex items-center justify-between gap-2">
+  <div class="flex items-center gap-1 min-w-0">
+    <button id="back" class="btn btn-sm btn-circle btn-ghost hidden" aria-label="رجوع"><i class="ti ti-arrow-right text-lg"></i></button>
+    <div class="min-w-0"><div class="text-xs text-base-content/60">اللقاء الأسبوعي المتجدد</div><h1 id="hi" class="text-lg font-extrabold text-primary truncate">المطلوب منك</h1></div>
   </div>
-  <button id="out" class="btn btn-sm btn-ghost text-white hidden"><i class="ti ti-logout"></i> خروج</button>
+  <button id="out" class="btn btn-sm btn-ghost text-base-content/70 hidden"><i class="ti ti-logout"></i> خروج</button>
 </div></header>
 <main class="max-w-4xl mx-auto px-3 sm:px-4 py-5 space-y-4" id="main"><div class="text-center py-10"><span class="loading loading-spinner loading-lg text-primary"></span></div></main>
 <dialog id="dlg" class="modal"><div class="modal-box max-w-lg" id="dlgBox"></div><form method="dialog" class="modal-backdrop"><button>إغلاق</button></form></dialog>
 <!-- grid-cols-1 grid-cols-2 grid-cols-3 -->
-<script src="/a/core.js?v=2611307"></script>
+<script src="/a/core.js?v=2611308"></script>
 <script>
 let G = null, S = null, VIEW = "";
 const addD = (d, n) => new Date(Date.parse(d + "T00:00:00Z") + n * 864e5).toISOString().slice(0, 10);
@@ -67,23 +67,23 @@ function task(t) {
     ${t.note ? `<div class="alert alert-warning py-2 text-sm"><i class="ti ti-alert-triangle"></i>${esc(t.note)}</div>` : ""}${b}</div></article>`;
 }
 function mineCard(l) {
-  const i = ["booked", "approval", "permit", "ready"].indexOf(l.stage);
-  return `<article class="card bg-base-100 shadow-sm"><div class="card-body p-4 gap-2">
-    <div class="flex justify-between gap-2"><div><div class="text-xs text-base-content/70">${esc(l.when)} · بعد المغرب</div><div class="font-extrabold">«${esc(l.title)}»</div></div><span class="badge ${STG[l.stage][1]} whitespace-nowrap">${esc(l.stageText)}</span></div>
-    <progress class="progress progress-secondary w-full" value="${i + 1}" max="4" aria-label="مرحلة الطلب"></progress>
+  const i = ["booked", "approval", "permit", "ready"].indexOf(l.stage), ST = ["الحجز", "الاعتماد", "الفسح", "جاهزة"];
+  return `<article class="card bg-base-100 shadow-sm border border-base-300"><div class="card-body p-4 gap-3">
+    <div class="flex justify-between items-start gap-2"><div class="min-w-0"><div class="text-sm text-base-content/60">${esc(l.when)} · بعد المغرب</div><div class="font-extrabold text-lg leading-snug">«${esc(l.title)}»</div></div><span class="badge ${STG[l.stage][1]} whitespace-nowrap">${esc(l.stageText)}</span></div>
+    <ul class="steps steps-horizontal w-full text-xs">${ST.map((t, k) => `<li class="step ${k <= i ? "step-secondary" : ""}">${t}</li>`).join("")}</ul>
     ${l.stage === "booked" ? `<button class="btn btn-sm btn-outline" data-a="myedit" data-id="${l.id}"><i class="ti ti-pencil"></i> تعديل العنوان والنبذة</button>` : ""}
-    ${l.stage === "ready" ? `<a class="btn btn-primary" href="/l/${l.date}"><i class="ti ti-video"></i> صفحة المحاضرة ورابط الدخول</a>` : `<p class="text-sm text-base-content/70">لا مطلوب منكِ الآن، ويصلكِ إشعار عند الاعتماد بإذن الله.</p>`}
+    ${l.stage === "ready" ? `<a class="btn btn-primary" href="/l/${l.date}"><i class="ti ti-video"></i> صفحة المحاضرة ورابط الدخول</a>` : `<p class="text-sm text-base-content/70">لا مطلوب منكِ الآن، ويصلكِ إشعار عند كل خطوة بإذن الله.</p>`}
   </div></div></article>`;
 }
 function home() {
-  let h = "";
+  let h = `<div id="pkBanner"></div>`;
   if (G.tasks.length) h += `<h2 class="text-lg font-extrabold">المطلوب منك الآن <span class="badge badge-primary">${G.tasks.length}</span></h2>` + G.tasks.map(task).join("");
   else if (G.staff) h += `<div class="card bg-base-100 shadow-sm"><div class="card-body items-center text-center py-8"><i class="ti ti-circle-check text-secondary" style="font-size:3rem"></i><p class="font-extrabold text-lg">لا يوجد مطلوب منك الآن</p><p class="text-sm text-base-content/70">يصلك تنبيه على الواتساب عند وصول مهمة جديدة.</p></div></div>`;
   const M = [can("coord") ? ["weeks", "ti-calendar-week", "جدول المواعيد", "حالة كل يوم، وإدخال داعية، والإغلاق"] : null, can("coord") || can("exec") ? ["lectures", "ti-list-details", "المحاضرات", "القادمة والسابقة ومراحل كل طلب"] : null, can("coord") ? ["invite", "ti-send", "دعوة الداعيات", "إرسال رابط الحجز ورابط الزووم"] : null, G.roles.includes("tech") ? ["settings", "ti-settings", "الإعدادات", "للمشرف التقني"] : null].filter(Boolean);
   if (M.length) h += `<div class="grid sm:grid-cols-2 gap-3 pt-2">${M.map(([k, i, t, d]) => `<a href="#${k}" class="flex items-center gap-4 bg-base-100 rounded-2xl shadow-sm p-4 border border-base-300 hover:border-primary"><span class="grid place-items-center w-10 h-10 rounded-xl bg-primary/10 text-primary shrink-0"><i class="ti ${i} text-xl"></i></span><span class="min-w-0"><span class="block font-extrabold text-primary">${t}</span><span class="block text-sm text-base-content/70">${d}</span></span><i class="ti ti-chevron-left ms-auto text-base-content/40"></i></a>`).join("")}</div>`;
   if (!matchMedia("(display-mode: standalone)").matches && !navigator.standalone && !localStorage.getItem("l2inst")) h += `<div class="alert bg-base-100 shadow-sm text-sm"><i class="ti ti-device-mobile text-xl text-primary"></i><span>ثبّت الرابط على شاشة جوالك ليفتح كتطبيق.</span><div class="flex gap-1"><button class="btn btn-sm btn-primary" data-a="install">تثبيت</button><button class="btn btn-sm btn-ghost" data-a="noinst" aria-label="إخفاء"><i class="ti ti-x"></i></button></div></div>`;
-  if (G.mine.length) h += `<h2 class="text-lg font-extrabold pt-3">محاضراتي</h2>` + G.mine.map(mineCard).join("");
-  if (!G.staff) h += (G.mine.length ? "" : `<div class="alert">لا توجد محاضرات قادمة بهذا الرقم.</div>`) + `<a class="btn btn-outline w-full" href="/"><i class="ti ti-calendar-plus"></i> حجز موعد جديد</a>`;
+  if (G.mine.length) h += `<h2 class="text-lg font-extrabold pt-1">محاضراتي</h2>` + G.mine.map(mineCard).join("");
+  if (!G.staff) h += (G.mine.length ? "" : `<div class="alert">لا توجد محاضرات قادمة بهذا الرقم.</div>`) + `<a class="flex items-center justify-center gap-1 text-sm font-bold text-primary py-2" href="/"><i class="ti ti-calendar-plus"></i> حجز موعد جديد</a>`;
   h += `<div id="authCard"></div>`;
   return h;
 }
@@ -171,12 +171,15 @@ function settings() {
 async function authCard() {
   const box = $("#authCard"); if (!box) return;
   let a; try { a = await api("/api/auth/me"); } catch (_) { return; }
-  const here = (() => { try { return localStorage.getItem("l2pk") === "1"; } catch (_) { return false; } })();
-  const pk = !pkOK() ? `<span class="text-sm text-base-content/60">غير متاحة في هذا المتصفح</span>` : here && a.pk ? `<span class="text-success font-bold"><i class="ti ti-circle-check"></i> مفعّلة على هذا الجهاز</span>` : `<button class="btn btn-sm btn-primary" data-a="pkreg"><i class="ti ti-fingerprint"></i> تفعيل على هذا الجهاز</button>`;
-  const pin = a.pin ? `<span class="text-success font-bold"><i class="ti ti-circle-check"></i> معيّن</span> <button class="btn btn-sm btn-ghost" data-a="pinset">تغيير</button>` : `<button class="btn btn-sm btn-outline" data-a="pinset"><i class="ti ti-lock"></i> تعيين رقم سري</button>`;
-  box.innerHTML = `<details class="bg-base-100 rounded-2xl shadow-sm" ${here && a.pk && a.pin ? "" : "open"}><summary class="p-4 font-extrabold text-primary cursor-pointer"><i class="ti ti-key"></i> طرق الدخول السريع</summary><div class="px-4 pb-4 space-y-3">
-    <div class="flex flex-wrap items-center justify-between gap-2"><div><div class="font-bold"><i class="ti ti-fingerprint"></i> البصمة أو بصمة الوجه</div><div class="text-sm text-base-content/60">تدخل بلمسة، دون رمز ولا رسالة.</div></div>${pk}</div>
-    <div class="flex flex-wrap items-center justify-between gap-2"><div><div class="font-bold"><i class="ti ti-lock"></i> الرقم السري</div><div class="text-sm text-base-content/60">6 أرقام تختارها، وتدخل به مع رقم جوالك.</div></div>${pin}</div>
+  const ls = (k) => { try { return localStorage.getItem(k); } catch (_) { return null; } };
+  const here = ls("l2pk") === "1" && a.pk > 0;
+  const bn = $("#pkBanner");
+  if (bn && pkOK() && !here && ls("l2pkx") !== "1") bn.innerHTML = `<div class="flex items-center gap-3 rounded-2xl bg-secondary/10 border border-secondary/20 px-3 py-2"><i class="ti ti-fingerprint text-secondary"></i><span class="flex-1 text-sm">فعّل الدخول بالبصمة</span><button class="btn btn-sm btn-secondary" data-a="pkreg">تفعيل</button><button class="btn btn-sm btn-ghost btn-square" data-a="pkx" aria-label="إخفاء"><i class="ti ti-x"></i></button></div>`;
+  const pk = !pkOK() ? `<span class="text-sm text-base-content/50">غير متاحة هنا</span>` : here ? `<span class="text-sm text-success"><i class="ti ti-circle-check"></i> مفعّلة</span>` : `<button class="btn btn-xs btn-outline" data-a="pkreg">تفعيل</button>`;
+  const pin = a.pin ? `<span class="text-sm text-success"><i class="ti ti-circle-check"></i> معيّن</span> <button class="btn btn-xs btn-ghost" data-a="pinset">تغيير</button>` : `<button class="btn btn-xs btn-outline" data-a="pinset">تعيين</button>`;
+  box.innerHTML = `<details class="rounded-2xl border border-base-300 bg-base-100/60 mt-2"><summary class="flex items-center justify-between px-4 py-3 cursor-pointer list-none text-sm text-base-content/70"><span><i class="ti ti-key"></i> طرق الدخول السريع</span><i class="ti ti-chevron-down"></i></summary><div class="px-4 pb-3 space-y-2 text-sm">
+    <div class="flex items-center justify-between gap-2"><span><i class="ti ti-fingerprint"></i> البصمة أو بصمة الوجه</span>${pk}</div>
+    <div class="flex items-center justify-between gap-2"><span><i class="ti ti-lock"></i> الرقم السري</span><span>${pin}</span></div>
   </div></details>`;
 }
 async function apCheck() {
@@ -228,6 +231,7 @@ document.addEventListener("click", async (e) => {
       <div class="modal-action"><form method="dialog"><button class="btn btn-sm btn-ghost">إلغاء</button></form><button class="btn btn-sm btn-primary" data-a="psave" data-id="${p ? p.id : 0}">حفظ</button></div>`; return dlg.showModal(); }
   if (a === "psave") return run(b, "/api/tech/person", { id: id || 0, name: $("#pN").value, phone: $("#pP").value, active: $("#pA") ? $("#pA").checked : true, role: $("#pR") ? $("#pR").value : "" }, "حُفظ");
   if (a === "openT") return busy(b, async () => { try { S = await api("/api/staff/state"); openL(id); } catch (x) { toast(x.message, 1); } });
+  if (a === "pkx") { try { localStorage.setItem("l2pkx", "1"); } catch (_) {} $("#pkBanner").innerHTML = ""; return; }
   if (a === "pkreg") return busy(b, async () => { try { await pkRegister(); toast("فُعّلت البصمة على هذا الجهاز"); authCard(); } catch (x) { toast(x.message, 1); } });
   if (a === "pinset") { $("#dlgBox").innerHTML = `<h3 class="font-extrabold text-lg text-primary mb-2"><i class="ti ti-lock"></i> الرقم السري</h3><p class="text-sm text-base-content/70 mb-3">اختر 6 أرقام يسهل عليك تذكّرها ويصعب تخمينها، وتدخل بها مع رقم جوالك.</p><input id="pinA" type="password" class="input input-bordered w-full text-center text-2xl tracking-[0.4em]" dir="ltr" inputmode="numeric" maxlength="6" autocomplete="new-password" aria-label="الرقم السري"><input id="pinB" type="password" class="input input-bordered w-full text-center text-2xl tracking-[0.4em] mt-2" dir="ltr" inputmode="numeric" maxlength="6" autocomplete="new-password" placeholder="أعده للتأكيد" aria-label="تأكيد الرقم السري"><div class="modal-action"><form method="dialog"><button class="btn btn-sm btn-ghost">إلغاء</button></form><button class="btn btn-sm btn-primary" data-a="pingo">حفظ</button></div>`; return dlg.showModal(); }
   if (a === "pingo") { if ($("#pinA").value !== $("#pinB").value) return toast("الرقمان غير متطابقين", 1); return busy(b, async () => { try { await api("/api/auth/pin-set", { pin: $("#pinA").value }); toast("حُفظ الرقم السري"); dlg.close(); authCard(); } catch (x) { toast(x.message, 1); } }); }

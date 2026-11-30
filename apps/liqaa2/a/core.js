@@ -91,6 +91,7 @@ window.otpLogin = (box, onDone, hint) => {
 // شريط الشعارات الثلاثة
 (() => { const b = document.getElementById("brand"); if (!b) return;
   const L = [["moia", "وزارة الشؤون الإسلامية والدعوة والإرشاد"], ["dawa", "جمعية الدعوة والإرشاد بينبع"], ["yq", "جمعية تحفيظ القرآن الكريم بمحافظة ينبع"]];
-  b.className = "bg-white border-b border-base-300";
-  b.innerHTML = `<div class="max-w-4xl mx-auto px-4 py-3 flex items-center justify-center gap-6 sm:gap-12">${L.map(([k, t]) => `<img src="/a/logo-${k}.png" alt="${t}" title="${t}" class="h-14 sm:h-20 w-auto object-contain">`).join("")}</div>`;
+  const sm = b.dataset.size === "sm";
+  b.className = "bg-white" + (sm ? "" : " border-b border-base-300");
+  b.innerHTML = `<div class="max-w-4xl mx-auto px-4 ${sm ? "py-2 gap-5 sm:gap-10" : "py-3 gap-6 sm:gap-12"} flex items-center justify-center">${L.map(([k, t]) => `<img src="/a/logo-${k}.png" alt="${t}" title="${t}" class="${sm ? "h-9 sm:h-14" : "h-14 sm:h-20"} w-auto object-contain">`).join("")}</div>`;
 })();
