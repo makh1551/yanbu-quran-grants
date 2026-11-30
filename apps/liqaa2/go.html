@@ -8,8 +8,8 @@
 <title>اللقاء الأسبوعي المتجدد</title>
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Almarai:wght@400;700;800&display=swap" rel="stylesheet">
-<link href="/a/icons.css?v=2611303" rel="stylesheet">
-<link href="/a/app.css?v=2611303" rel="stylesheet">
+<link href="/a/icons.css?v=2611304" rel="stylesheet">
+<link href="/a/app.css?v=2611304" rel="stylesheet">
 <link rel="manifest" href="/manifest.json">
 <link rel="apple-touch-icon" href="/a/icon-180.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -28,7 +28,7 @@
 <main class="max-w-4xl mx-auto px-3 sm:px-4 py-5 space-y-4" id="main"><div class="text-center py-10"><span class="loading loading-spinner loading-lg text-primary"></span></div></main>
 <dialog id="dlg" class="modal"><div class="modal-box max-w-lg" id="dlgBox"></div><form method="dialog" class="modal-backdrop"><button>إغلاق</button></form></dialog>
 <!-- grid-cols-1 grid-cols-2 grid-cols-3 -->
-<script src="/a/core.js?v=2611303"></script>
+<script src="/a/core.js?v=2611304"></script>
 <script>
 let G = null, S = null, VIEW = "";
 const addD = (d, n) => new Date(Date.parse(d + "T00:00:00Z") + n * 864e5).toISOString().slice(0, 10);
@@ -51,7 +51,7 @@ const permitText = (t) => ["يوم / " + t.day, "التاريخ / " + t.hText, "
 const two = (a, b) => `<div class="grid grid-cols-2 gap-2">${a}${b}</div>`;
 function task(t) {
   let b = "";
-  if (t.kind === "coord") b = `<div class="flex flex-wrap gap-1"><span class="badge badge-outline">تيسير: ${esc(t.taysir || "—")}</span><span class="badge badge-outline">يناسبها: ${esc(t.ptime || "—")}</span></div>${t.summary ? `<p class="text-sm bg-base-200 rounded-lg p-2">${esc(t.summary)}</p>` : ""}` + two(`<a class="btn btn-outline" target="_blank" href="${waLink(t.phone)}"><i class="ti ti-brand-whatsapp"></i> تواصلي معها</a>`, `<button class="btn btn-primary" data-a="send" data-id="${t.id}"><i class="ti ti-send"></i> أرسليها للاعتماد</button>`);
+  if (t.kind === "coord") b = `<div class="flex flex-wrap gap-1"><span class="badge badge-outline">تيسير: ${esc(t.taysir || "—")}</span><span class="badge badge-outline">يناسبها: ${esc(t.ptime || "—")}</span></div>${t.summary ? `<p class="text-sm bg-base-200 rounded-lg p-2">${esc(t.summary)}</p>` : ""}` + two(`<a class="btn btn-outline" target="_blank" href="${waLink(t.phone)}"><i class="ti ti-brand-whatsapp"></i> تواصلي معها</a>`, `<button class="btn btn-primary" data-a="send" data-id="${t.id}"><i class="ti ti-send"></i> أرسليها للاعتماد</button>`) + `<button class="btn btn-ghost border-base-300" data-a="openT" data-id="${t.id}"><i class="ti ti-pencil"></i> تعديل البيانات أو اليوم أو إلغاء الحجز</button>`;
   if (t.kind === "approve") b = `${t.summary ? `<p class="text-sm bg-base-200 rounded-lg p-2">${esc(t.summary)}</p>` : ""}` + two(`<button class="btn btn-primary" data-a="approve" data-id="${t.id}"><i class="ti ti-check"></i> اعتماد</button>`, `<button class="btn btn-outline" data-a="note" data-id="${t.id}"><i class="ti ti-message"></i> ملاحظة</button>`);
   if (t.kind === "permit") b = `<pre class="text-sm bg-base-200 rounded-lg p-3 whitespace-pre-wrap font-sans">${esc(permitText(t))}</pre><button class="btn btn-sm btn-ghost w-fit" data-a="copy" data-id="${t.id}"><i class="ti ti-copy"></i> نسخ البيانات</button><div class="join w-full"><input id="pm${t.id}" class="input input-bordered join-item w-full text-center" dir="ltr" inputmode="numeric" placeholder="رقم الفسح" aria-label="رقم الفسح"><button class="btn btn-primary join-item" data-a="permit" data-id="${t.id}">أرسل</button></div>`;
   if (t.kind === "announce") b = two(`<a class="btn btn-secondary" target="_blank" href="/poster/${t.date}"><i class="ti ti-photo"></i> فتح الإعلان</a>`, `<button class="btn btn-outline" data-a="announced" data-id="${t.id}"><i class="ti ti-check"></i> تم النشر</button>`);
@@ -84,6 +84,7 @@ function home() {
   if (!matchMedia("(display-mode: standalone)").matches && !navigator.standalone && !localStorage.getItem("l2inst")) h += `<div class="alert bg-base-100 shadow-sm text-sm"><i class="ti ti-device-mobile text-xl text-primary"></i><span>ثبّت الرابط على شاشة جوالك ليفتح كتطبيق.</span><div class="flex gap-1"><button class="btn btn-sm btn-primary" data-a="install">تثبيت</button><button class="btn btn-sm btn-ghost" data-a="noinst" aria-label="إخفاء"><i class="ti ti-x"></i></button></div></div>`;
   if (G.mine.length) h += `<h2 class="text-lg font-extrabold pt-3">محاضراتي</h2>` + G.mine.map(mineCard).join("");
   if (!G.staff) h += (G.mine.length ? "" : `<div class="alert">لا توجد محاضرات قادمة بهذا الرقم.</div>`) + `<a class="btn btn-outline w-full" href="/"><i class="ti ti-calendar-plus"></i> حجز موعد جديد</a>`;
+  h += `<div id="authCard"></div>`;
   return h;
 }
 
@@ -160,17 +161,38 @@ function settings() {
   <div class="bg-base-100 rounded-2xl p-4 shadow-sm flex items-center justify-between gap-3"><div><div class="font-bold">النسخ الاحتياطي</div><div class="text-xs text-base-content/60">نسخة يومية تلقائية تُحفظ 60 يوماً. آخر نسخة: ${esc(T.last_backup || "لم تُؤخذ بعد")}</div></div><button class="btn btn-sm btn-outline" data-a="backup"><i class="ti ti-download"></i> نسخة الآن</button></div>
   <div class="grid grid-cols-2 gap-2"><button class="btn btn-sm btn-outline" data-a="runtest"><i class="ti ti-player-play"></i> تجربة كاملة</button><button class="btn btn-sm btn-outline" data-a="cleantest"><i class="ti ti-eraser"></i> حذف بيانات التجربة</button><button class="btn btn-sm btn-ghost text-error col-span-2" data-a="logoutall"><i class="ti ti-logout-2"></i> إخراج كل الأجهزة الأخرى (عند فقد جوال مثلاً)</button></div>
   <h2 class="font-extrabold text-primary pt-2">الأشخاص</h2>
-  <div class="bg-base-100 rounded-2xl shadow-sm divide-y divide-base-200">${T.people.map((p) => `<div class="flex items-center justify-between gap-2 p-3 text-sm ${p.active ? "" : "opacity-50"}"><div><div class="text-xs text-base-content/60">${esc(ROLE[p.role] || p.role)}</div><b>${esc(p.name)}</b></div><span dir="ltr" class="text-base-content/70">${esc(p.phone)}</span></div>`).join("")}</div>
+  <div class="bg-base-100 rounded-2xl shadow-sm divide-y divide-base-200">${T.people.map((p) => `<div class="flex items-center justify-between gap-2 p-3 text-sm ${p.active ? "" : "opacity-50"}"><div><div class="text-xs text-base-content/60">${esc(ROLE[p.role] || p.role)}</div><b>${esc(p.name)}</b></div><div class="flex items-center gap-2">${p.pk ? `<span class="badge badge-outline" title="بصمات مسجلة"><i class="ti ti-fingerprint"></i> ${p.pk}</span>` : ""}${p.pin ? `<span class="badge badge-outline" title="رقم سري"><i class="ti ti-lock"></i></span>` : ""}${p.pk || p.pin ? `<button class="btn btn-ghost btn-xs text-error" data-a="authclear" data-p="${esc(p.phone)}" aria-label="مسح طرق الدخول"><i class="ti ti-eraser"></i></button>` : ""}<span dir="ltr" class="text-base-content/70">${esc(p.phone)}</span></div></div>`).join("")}</div>
   <details class="bg-base-100 rounded-2xl shadow-sm"><summary class="p-4 text-sm font-bold cursor-pointer">قوالب الرقم الرسمي — <span class="text-success">${Object.values(T.meta_st || {}).filter((v) => v === "APPROVED").length} معتمد</span>${Object.values(T.meta_st || {}).some((v) => v === "PENDING") ? ` · <span class="text-warning">${Object.values(T.meta_st || {}).filter((v) => v === "PENDING").length} قيد المراجعة</span>` : ""}${Object.values(T.meta_st || {}).some((v) => v === "REJECTED") ? ` · <span class="text-error">${Object.values(T.meta_st || {}).filter((v) => v === "REJECTED").length} مرفوض</span>` : ""}</summary><div class="divide-y divide-base-200">${Object.entries(T.meta_st || {}).sort().map(([k, v]) => `<div class="flex justify-between px-4 py-2 text-xs"><span dir="ltr">${esc(k)}</span><span class="${v === "APPROVED" ? "text-success" : v === "PENDING" ? "text-warning" : "text-error"}">${v === "APPROVED" ? "معتمد" : v === "PENDING" ? "قيد المراجعة" : v === "REJECTED" ? "مرفوض" : esc(v)}</span></div>`).join("") || '<p class="p-4 text-xs text-base-content/60">تُحدَّث كل ساعة.</p>'}</div></details>
   <details class="bg-base-100 rounded-2xl shadow-sm"><summary class="p-4 text-sm font-bold cursor-pointer">آخر الردود الواردة (${(T.replies || []).length}) — <span class="text-success">${(T.replies || []).filter((r) => r.forwarded).length} حُوّلت للمنسقة</span></summary><div class="divide-y divide-base-200">${(T.replies || []).map((r) => `<div class="px-4 py-2 text-xs"><div class="flex justify-between gap-2"><b>${esc(r.name)}</b><span class="text-base-content/50">${esc(r.at.slice(5))}</span></div><div class="text-sm my-1">${esc(r.text)}</div><div class="${r.forwarded ? "text-success" : "text-base-content/60"}">${r.forwarded ? "✓ حُوّل للمنسقة" : "لم يُحوَّل: " + esc(r.reason)}</div></div>`).join("") || '<p class="p-4 text-xs text-base-content/60">لا ردود بعد.</p>'}</div></details>
   <details class="bg-base-100 rounded-2xl shadow-sm"><summary class="p-4 text-sm font-bold cursor-pointer">آخر الرسائل — <span class="text-success">${ok} ✓</span>${bad ? ` <span class="text-error">${bad} ✗</span>` : ""}</summary><div class="divide-y divide-base-200">${T.msgs.map((m) => `<div class="flex items-center gap-2 px-4 py-2 text-xs" title="${esc(m.text)}"><span class="${m.q ? (m.q.status === "sent" ? "text-success" : m.q.status === "failed" ? "text-error" : "text-warning") : ""}">${m.q ? (m.q.status === "sent" ? "✓" : m.q.status === "failed" ? "✗" : "…") : "—"}</span><span class="flex-1">${esc(m.kind)}</span><span dir="ltr" class="text-base-content/60">${esc(m.to_phone)}</span><span class="text-base-content/50">${esc(m.at.slice(5))}</span></div>`).join("")}</div></details>`;
+}
+
+// ===== طرق الدخول (البصمة والرقم السري)
+async function authCard() {
+  const box = $("#authCard"); if (!box) return;
+  let a; try { a = await api("/api/auth/me"); } catch (_) { return; }
+  const here = (() => { try { return localStorage.getItem("l2pk") === "1"; } catch (_) { return false; } })();
+  const pk = !pkOK() ? `<span class="text-sm text-base-content/60">غير متاحة في هذا المتصفح</span>` : here && a.pk ? `<span class="text-success font-bold"><i class="ti ti-circle-check"></i> مفعّلة على هذا الجهاز</span>` : `<button class="btn btn-sm btn-primary" data-a="pkreg"><i class="ti ti-fingerprint"></i> تفعيل على هذا الجهاز</button>`;
+  const pin = a.pin ? `<span class="text-success font-bold"><i class="ti ti-circle-check"></i> معيّن</span> <button class="btn btn-sm btn-ghost" data-a="pinset">تغيير</button>` : `<button class="btn btn-sm btn-outline" data-a="pinset"><i class="ti ti-lock"></i> تعيين رقم سري</button>`;
+  box.innerHTML = `<details class="bg-base-100 rounded-2xl shadow-sm" ${here && a.pk && a.pin ? "" : "open"}><summary class="p-4 font-extrabold text-primary cursor-pointer"><i class="ti ti-key"></i> طرق الدخول السريع</summary><div class="px-4 pb-4 space-y-3">
+    <div class="flex flex-wrap items-center justify-between gap-2"><div><div class="font-bold"><i class="ti ti-fingerprint"></i> البصمة أو بصمة الوجه</div><div class="text-sm text-base-content/60">تدخل بلمسة، دون رمز ولا رسالة.</div></div>${pk}</div>
+    <div class="flex flex-wrap items-center justify-between gap-2"><div><div class="font-bold"><i class="ti ti-lock"></i> الرقم السري</div><div class="text-sm text-base-content/60">6 أرقام تختارها، وتدخل به مع رقم جوالك.</div></div>${pin}</div>
+  </div></details>`;
+}
+async function apCheck() {
+  const h = location.hash; if (!h.startsWith("#ap-") || !G.roles.includes("tech")) return;
+  const id = h.slice(4); history.replaceState(null, "", "/go");
+  try { const r = await api("/api/auth/ap-info", { id });
+    $("#dlgBox").innerHTML = `<h3 class="font-extrabold text-lg text-primary mb-2"><i class="ti ti-user-check"></i> طلب دخول بموافقتك</h3><p class="mb-1"><b>${esc(r.name || "—")}</b></p><p dir="ltr" class="text-end mb-1">${esc(r.phone)}</p><p class="text-sm text-base-content/60">طُلب الساعة ${esc(r.at)}</p>${r.status !== "wait" ? `<div class="alert mt-3">سبق التعامل مع هذا الطلب.</div>` : `<div class="grid grid-cols-2 gap-2 mt-4"><button class="btn btn-secondary" data-a="apok" data-ap="${esc(id)}" data-v="1"><i class="ti ti-check"></i> موافقة</button><button class="btn btn-outline text-error" data-a="apok" data-ap="${esc(id)}" data-v="0"><i class="ti ti-x"></i> رفض</button></div>`}<div class="modal-action"><form method="dialog"><button class="btn btn-sm">إغلاق</button></form></div>`;
+    dlg.showModal();
+  } catch (x) { toast(x.message, 1); }
 }
 
 // ===== الرسم والتنقل
 const TITLE = { lectures: "المحاضرات", weeks: "جدول المواعيد", invite: "دعوة الداعيات", settings: "الإعدادات" };
 async function draw() {
   VIEW = location.hash.slice(1); const m = $("#main");
-  if (!TITLE[VIEW] || !G.staff) { VIEW = ""; $("#back").classList.add("hidden"); $("#hi").textContent = "أهلاً " + (G.name || ""); m.innerHTML = home(); return; }
+  if (!TITLE[VIEW] || !G.staff) { VIEW = ""; $("#back").classList.add("hidden"); $("#hi").textContent = "أهلاً " + (G.name || ""); m.innerHTML = home(); authCard(); apCheck(); return; }
   $("#back").classList.remove("hidden"); $("#hi").textContent = TITLE[VIEW];
   m.innerHTML = '<div class="skeleton h-40 w-full"></div>';
   try {
@@ -184,7 +206,7 @@ async function load() {
     $("#out").classList.remove("hidden"); $("#testBar").classList.toggle("hidden", !(G.test && G.staff));
     await draw();
   } catch (x) {
-    if (x.status === 401) { $("#hi").textContent = "الدخول"; $("#main").innerHTML = '<div id="lg"></div><a class="btn btn-ghost w-full mt-3" href="/"><i class="ti ti-calendar-plus"></i> داعية جديدة؟ احجزي موعداً</a>'; otpLogin($("#lg"), load, "اكتب رقم جوالك مرة واحدة، ويصلك رمز على الواتساب. بعدها يفتح الرابط مباشرة ثلاثة أشهر."); }
+    if (x.status === 401) { $("#hi").textContent = "الدخول"; $("#main").innerHTML = '<div id="lg"></div><a class="btn btn-ghost w-full mt-3" href="/"><i class="ti ti-calendar-plus"></i> داعية جديدة؟ احجزي موعداً</a>'; otpLogin($("#lg"), load); }
     else $("#main").innerHTML = `<div class="alert alert-error">${esc(x.message)}</div>`;
   }
 }
@@ -196,6 +218,12 @@ document.addEventListener("click", async (e) => {
   const b = e.target.closest("[data-a]"); if (!b) return;
   const a = b.dataset.a, id = +b.dataset.id || 0, t = G.tasks.find((x) => x.id === id);
   if (a === "open") return openL(id);
+  if (a === "openT") return busy(b, async () => { try { S = await api("/api/staff/state"); openL(id); } catch (x) { toast(x.message, 1); } });
+  if (a === "pkreg") return busy(b, async () => { try { await pkRegister(); toast("فُعّلت البصمة على هذا الجهاز"); authCard(); } catch (x) { toast(x.message, 1); } });
+  if (a === "pinset") { $("#dlgBox").innerHTML = `<h3 class="font-extrabold text-lg text-primary mb-2"><i class="ti ti-lock"></i> الرقم السري</h3><p class="text-sm text-base-content/70 mb-3">اختر 6 أرقام يسهل عليك تذكّرها ويصعب تخمينها، وتدخل بها مع رقم جوالك.</p><input id="pinA" type="password" class="input input-bordered w-full text-center text-2xl tracking-[0.4em]" dir="ltr" inputmode="numeric" maxlength="6" autocomplete="new-password" aria-label="الرقم السري"><input id="pinB" type="password" class="input input-bordered w-full text-center text-2xl tracking-[0.4em] mt-2" dir="ltr" inputmode="numeric" maxlength="6" autocomplete="new-password" placeholder="أعده للتأكيد" aria-label="تأكيد الرقم السري"><div class="modal-action"><form method="dialog"><button class="btn btn-sm btn-ghost">إلغاء</button></form><button class="btn btn-sm btn-primary" data-a="pingo">حفظ</button></div>`; return dlg.showModal(); }
+  if (a === "pingo") { if ($("#pinA").value !== $("#pinB").value) return toast("الرقمان غير متطابقين", 1); return busy(b, async () => { try { await api("/api/auth/pin-set", { pin: $("#pinA").value }); toast("حُفظ الرقم السري"); dlg.close(); authCard(); } catch (x) { toast(x.message, 1); } }); }
+  if (a === "apok") return busy(b, async () => { try { await api("/api/auth/ap-ok", { id: b.dataset.ap, ok: b.dataset.v === "1" }); toast(b.dataset.v === "1" ? "تمت الموافقة، ويدخل الآن" : "رُفض الطلب"); dlg.close(); } catch (x) { toast(x.message, 1); } });
+  if (a === "authclear") { if (confirm("مسح الرقم السري والبصمات لهذا الشخص؟ يدخل بعدها بالواتساب أو الرمز.")) run(b, "/api/auth/clear", { phone: b.dataset.p }, "مُسحت"); return; }
   if (a === "more") { MORE = true; $("#main").innerHTML = weeks(); return; }
   if (a === "myedit") { const l = G.mine.find((x) => x.id === id); $("#dlgBox").innerHTML = `<h3 class="font-extrabold text-lg text-primary mb-3">تعديل محاضرتكِ</h3><div class="grid gap-2"><label class="form-control"><span class="label-text text-sm">عنوان المحاضرة</span><input id="eT" class="input input-bordered" value="${esc(l.title)}"></label><label class="form-control"><span class="label-text text-sm">نبذة مختصرة</span><textarea id="eS" class="textarea textarea-bordered" rows="3">${esc(l.summary || "")}</textarea></label></div><p class="text-xs text-base-content/60 mt-2">يمكن التعديل قبل إرسال المحاضرة للاعتماد، وتُبلَّغ المنسقة بالتعديل.</p><div class="modal-action"><form method="dialog"><button class="btn btn-sm btn-ghost">إلغاء</button></form><button class="btn btn-sm btn-primary" data-a="myeditgo" data-id="${id}">حفظ</button></div>`; return dlg.showModal(); }
   if (a === "myeditgo") return run(b, "/api/my/edit", { id, title: $("#eT").value, summary: $("#eS").value }, "حُفظ التعديل");
