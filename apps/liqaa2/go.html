@@ -67,7 +67,7 @@ function mineCard(l) {
 function home() {
   let h = "";
   if (G.tasks.length) h += `<h2 class="text-sm font-extrabold">المطلوب منك الآن <span class="badge badge-primary">${G.tasks.length}</span></h2>` + G.tasks.map(task).join("");
-  else if (G.staff) h += `<div class="card bg-base-100 shadow-sm"><div class="card-body items-center text-center py-8"><i class="ti ti-circle-check text-5xl text-secondary"></i><p class="font-extrabold text-lg">لا يوجد مطلوب منك الآن</p><p class="text-sm text-base-content/70">يصلك تنبيه على الواتساب عند وصول مهمة جديدة.</p></div></div>`;
+  else if (G.staff) h += `<div class="card bg-base-100 shadow-sm"><div class="card-body items-center text-center py-8"><i class="ti ti-circle-check text-secondary" style="font-size:3rem"></i><p class="font-extrabold text-lg">لا يوجد مطلوب منك الآن</p><p class="text-sm text-base-content/70">يصلك تنبيه على الواتساب عند وصول مهمة جديدة.</p></div></div>`;
   const M = [can("coord") || can("exec") ? ["lectures", "ti-list-details", "المحاضرات"] : null, can("coord") ? ["weeks", "ti-calendar-week", "المواعيد والدعوات"] : null, G.roles.includes("tech") ? ["settings", "ti-settings", "الإعدادات"] : null].filter(Boolean);
   if (M.length) h += `<div class="grid grid-cols-${M.length} gap-2 pt-2">${M.map(([k, i, t]) => `<a href="#${k}" class="btn h-auto py-4 flex-col gap-1 bg-base-100 border-base-300"><i class="ti ${i} text-2xl text-primary"></i><span class="text-sm">${t}</span></a>`).join("")}</div>`;
   if (G.mine.length) h += `<h2 class="text-sm font-extrabold pt-3">محاضراتي</h2>` + G.mine.map(mineCard).join("");
@@ -114,7 +114,7 @@ function weeks() {
 // ===== الإعدادات
 let T = null;
 function settings() {
-  const sw = (k, on, t, d) => `<div class="flex items-center justify-between gap-3 bg-base-100 rounded-2xl p-4 shadow-sm"><div><div class="font-bold">${t}</div><div class="text-xs text-base-content/60">${d}</div></div><button class="btn btn-sm min-w-24 ${on ? "btn-success" : "btn-ghost border-base-300"}" data-a="tg" data-k="${k}" data-v="${on ? 0 : 1}">${on ? '<i class="ti ti-circle-check"></i> مفعّل' : '<i class="ti ti-circle-off"></i> متوقف'}</button></div>`;
+  const sw = (k, on, t, d) => `<div class="flex items-center justify-between gap-3 bg-base-100 rounded-2xl p-4 shadow-sm"><div><div class="font-bold">${t}</div><div class="text-xs text-base-content/60">${d}</div></div><button class="btn btn-sm min-w-24 ${on ? "btn-secondary" : "btn-outline"}" data-a="tg" data-k="${k}" data-v="${on ? 0 : 1}">${on ? '<i class="ti ti-circle-check"></i> مفعّل' : '<i class="ti ti-circle-off"></i> متوقف'}</button></div>`;
   const ok = T.msgs.filter((m) => m.q && m.q.status === "sent").length, bad = T.msgs.filter((m) => m.q && m.q.status === "failed").length;
   return `${sw("test_mode", T.test_mode === "1", "وضع التجربة", "عند تفعيله تصل كل الرسائل إليك وحدك.")}${sw("cc", T.cc === "1", "نسخة لك من كل رسالة", "تعمل عند إيقاف وضع التجربة.")}
   <div class="grid grid-cols-2 gap-2"><button class="btn btn-sm btn-outline" data-a="runtest"><i class="ti ti-player-play"></i> تجربة كاملة</button><button class="btn btn-sm btn-outline" data-a="cleantest"><i class="ti ti-eraser"></i> حذف بيانات التجربة</button></div>
