@@ -7,7 +7,7 @@
 <title>تقييم المحاضرة — اللقاء الأسبوعي المتجدد</title>
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Almarai:wght@400;700;800&display=swap" rel="stylesheet">
-<link href="/a/app.css?v=2611311" rel="stylesheet">
+<link href="/a/app.css?v=2611312" rel="stylesheet">
 </head>
 <body class="bg-base-200 min-h-screen grid place-items-center p-4">
 <form id="f" class="card bg-base-100 shadow-xl w-full max-w-sm"><div class="card-body gap-4 text-center">
@@ -20,7 +20,7 @@
   <button class="btn btn-primary">إرسال التقييم</button>
   <p id="m" class="text-sm" role="status"></p>
 </div></form>
-<script src="/a/core.js?v=2611311"></script>
+<script src="/a/core.js?v=2611312"></script>
 <script>
 const date = location.pathname.split("/").pop();
 api("/api/lecture/" + date).then((l) => ($("#t").textContent = "«" + l.title + "» — أ. " + l.name)).catch(() => {});
