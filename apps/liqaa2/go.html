@@ -8,8 +8,8 @@
 <title>اللقاء الأسبوعي المتجدد</title>
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Almarai:wght@400;700;800&display=swap" rel="stylesheet">
-<link href="/a/icons.css?v=2611313" rel="stylesheet">
-<link href="/a/app.css?v=2611313" rel="stylesheet">
+<link href="/a/icons.css?v=2611314" rel="stylesheet">
+<link href="/a/app.css?v=2611314" rel="stylesheet">
 <link rel="manifest" href="/manifest.json">
 <link rel="apple-touch-icon" href="/a/icon-180.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -28,7 +28,7 @@
 <main class="max-w-4xl mx-auto px-3 sm:px-4 py-5 space-y-4" id="main"><div class="text-center py-10"><span class="loading loading-spinner loading-lg text-primary"></span></div></main>
 <dialog id="dlg" class="modal"><div class="modal-box max-w-lg" id="dlgBox"></div><form method="dialog" class="modal-backdrop"><button>إغلاق</button></form></dialog>
 <!-- grid-cols-1 grid-cols-2 grid-cols-3 -->
-<script src="/a/core.js?v=2611313"></script>
+<script src="/a/core.js?v=2611314"></script>
 <script>
 let G = null, S = null, VIEW = "";
 const addD = (d, n) => new Date(Date.parse(d + "T00:00:00Z") + n * 864e5).toISOString().slice(0, 10);
@@ -47,11 +47,12 @@ const K = {
   attend: ["ti-users", "سجّلي عدد الحاضرات"],
   low: ["ti-calendar-exclamation", "المحاضرات المحجوزة قليلة"],
 };
-const permitText = (t) => ["يوم / " + t.day, "التاريخ / " + t.hText, "الداعية / " + t.name, "عنوان المحاضرة / " + t.title, "المحور / " + (t.axis || ""), "الوقت / بعد صلاة المغرب 7:30 م", "المكان / عن بُعد (زووم)"].join("\n");
+const permitText = (t) => ["يوم / " + t.day, "التاريخ / " + t.hText, "الداعية / " + t.name, "عنوان المحاضرة / " + t.title, "الوقت / بعد صلاة المغرب 7:30 م", "المكان / عن بُعد (زووم)"].join("\n");
 const RETL = { speaker: "أُرجعت للداعية", approver: "ملاحظة الاعتماد", permit: "طلب تعديل العنوان من الفسح", coord: "عُدّلت بعد اعتمادها" };
 const retN = (n) => "أُعيدت " + (n === 1 ? "مرة واحدة" : n === 2 ? "مرتين" : n <= 10 ? n + " مرات" : n + " مرة");
 const retBox = (t) => !t.rounds ? "" : `<div class="rounded-xl border border-error/30 bg-error/5 p-3 text-sm space-y-1"><div class="font-bold text-error"><i class="ti ti-arrow-back-up"></i> ${t.kind === "coord" ? esc(RETL[t.retBy] || "إرجاع") : "طلب معاد"} · ${retN(t.rounds)}</div>${t.retReason ? `<div>${esc(t.retReason)}</div>` : ""}${t.retSuggest && t.kind === "coord" ? `<div>العنوان المقترح: <b>«${esc(t.retSuggest)}»</b></div>` : ""}${t.prevTitle && t.prevTitle !== t.title ? `<div class="text-base-content/70">العنوان كان: «${esc(t.prevTitle)}»</div>` : ""}</div>`;
-const infoList = (t) => `<dl class="text-sm bg-base-200 rounded-xl p-3 grid grid-cols-[auto_1fr] gap-x-3 gap-y-1.5">${[["اليوم", (t.day || "") + " " + (t.hText || "")], ["الداعية", "أ. " + (t.name || "")], ["العنوان", "«" + (t.title || "") + "»"], ["المحور", t.axis || "—"], ["الوقت", "بعد صلاة المغرب 7:30 م"], ["المكان", "عن بُعد (زووم)"]].concat(t.summary ? [["النبذة", t.summary]] : []).map(([k, v]) => `<dt class="text-base-content/60">${k}</dt><dd class="font-bold">${esc(v)}</dd>`).join("")}</dl>`;
+const onlyPermit = () => !!(G && G.roles && G.roles.length && G.roles.every((r) => r === "permit"));
+const infoList = (t) => `<dl class="text-sm bg-base-200 rounded-xl p-3 grid grid-cols-[auto_1fr] gap-x-3 gap-y-1.5">${[["اليوم", (t.day || "") + " " + (t.hText || "")], ["الداعية", "أ. " + (t.name || "")], ["العنوان", "«" + (t.title || "") + "»"]].concat(t.kind === "permit" || onlyPermit() ? [] : [["المحور", t.axis || "—"]], [["الوقت", "بعد صلاة المغرب 7:30 م"], ["المكان", "عن بُعد (زووم)"]], t.summary ? [["النبذة", t.summary]] : []).map(([k, v]) => `<dt class="text-base-content/60">${k}</dt><dd class="font-bold">${esc(v)}</dd>`).join("")}</dl>`;
 const two = (a, b) => `<div class="grid grid-cols-2 gap-2">${a}${b}</div>`;
 function task(t) {
   let b = "";
@@ -106,7 +107,7 @@ function openL(id) {
   const l = LS().find((x) => x.id === id), td = S.today, fut = l.date > td, isC = can("coord");
   const steps = [["الحجز", l.booked_at], ["أُرسلت للاعتماد", l.sent_at], ["الاعتماد", l.approved_at], ["الفسح" + (l.permit ? " " + l.permit : ""), l.permit_at], ["نشر الإعلان", l.announced_at], ["فتح القاعة", l.hall_at]];
   let h = `<h3 class="font-extrabold text-lg text-primary">«${esc(l.title)}»</h3><p class="text-sm">أ. ${esc(l.name)} · ${esc(l.when)}</p>
-  <dl class="text-sm border border-base-300 rounded-xl p-3 mt-3 grid grid-cols-[auto_1fr] gap-x-3 gap-y-1.5">${[["المرحلة", (STG[l.stage] || [l.stage])[0]], ["المحور", l.axis || "—"], ["الوقت", "بعد صلاة المغرب 7:30 م · عن بُعد"]].concat(l.summary ? [["النبذة", l.summary]] : [], l.permit ? [["رقم الفسح", l.permit]] : [], l.rounds ? [["الإرجاع", retN(l.rounds)]] : [], l.ret_reason ? [["سبب الإرجاع", l.ret_reason]] : [], l.prev_title && l.prev_title !== l.title ? [["العنوان السابق", "«" + l.prev_title + "»"]] : [], l.note ? [["آخر ملاحظة", l.note]] : []).map(([k, v]) => `<dt class="text-base-content/60">${k}</dt><dd class="font-bold">${esc(v)}</dd>`).join("")}</dl>
+  <dl class="text-sm border border-base-300 rounded-xl p-3 mt-3 grid grid-cols-[auto_1fr] gap-x-3 gap-y-1.5">${[["المرحلة", (STG[l.stage] || [l.stage])[0]]].concat(onlyPermit() ? [] : [["المحور", l.axis || "—"]], [["الوقت", "بعد صلاة المغرب 7:30 م · عن بُعد"]], l.summary ? [["النبذة", l.summary]] : [], l.permit ? [["رقم الفسح", l.permit]] : [], l.rounds ? [["الإرجاع", retN(l.rounds)]] : [], l.ret_reason ? [["سبب الإرجاع", l.ret_reason]] : [], l.prev_title && l.prev_title !== l.title ? [["العنوان السابق", "«" + l.prev_title + "»"]] : [], l.note ? [["آخر ملاحظة", l.note]] : []).map(([k, v]) => `<dt class="text-base-content/60">${k}</dt><dd class="font-bold">${esc(v)}</dd>`).join("")}</dl>
   <ul class="text-sm space-y-1 bg-base-200 rounded-xl p-3 my-3">${steps.map(([t, v]) => `<li class="${v ? "text-success" : "text-base-content/50"}"><i class="ti ${v ? "ti-circle-check" : "ti-circle"}"></i> ${t} ${v ? `<span class="text-xs text-base-content/60">${esc(v)}</span>` : ""}</li>`).join("")}</ul>`;
   if (isC) h += `<div class="grid grid-cols-2 gap-2">${[["name", "الداعية"], ["phone", "الجوال"], ["title", "العنوان"], ["link", "رابط زووم خاص (اختياري)"]].map(([k, t]) => `<label class="form-control ${k === "title" || k === "link" ? "col-span-2" : ""}"><span class="label-text text-xs">${t}</span><input class="input input-bordered input-sm" data-f="${k}" ${k === "phone" || k === "link" ? 'dir="ltr"' : ""} value="${esc(l[k] || "")}"></label>`).join("")}</div>`;
   if (l.events && l.events.length) h += `<details class="mt-3"><summary class="text-sm font-bold cursor-pointer">سجل الحركات (${l.events.length})</summary><ul class="text-xs mt-2 space-y-1">${l.events.map((e) => `<li><b>${esc(e.who)}</b> — ${esc(e.what)} <span class="text-base-content/50">${esc(e.at)}</span></li>`).join("")}</ul></details>`;
