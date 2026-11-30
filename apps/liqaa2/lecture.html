@@ -10,10 +10,13 @@
 <link href="/a/app.css" rel="stylesheet">
 </head>
 <body class="bg-base-200 min-h-screen">
-<main class="max-w-lg mx-auto px-3 py-6" id="main"><div class="skeleton h-96"></div></main>
+<div class="max-w-lg mx-auto px-3 pt-3 flex justify-end gap-1"><button id="fsDn" class="btn btn-xs btn-ghost" aria-label="تصغير الخط">أ−</button><button id="fsUp" class="btn btn-xs btn-ghost" aria-label="تكبير الخط">أ+</button></div>
+<main class="max-w-lg mx-auto px-3 pb-6 pt-1" id="main"><div class="skeleton h-96"></div></main>
 <script src="/a/core.js"></script>
 <script>
 const date = location.pathname.split("/").pop();
+(function () { let f = 100; try { f = +localStorage.getItem("l2fs") || 100; } catch (_) {} const ap = () => { document.documentElement.style.fontSize = f + "%"; try { localStorage.setItem("l2fs", f); } catch (_) {} }; ap();
+  document.getElementById("fsUp").onclick = () => { f = Math.min(150, f + 12.5); ap(); }; document.getElementById("fsDn").onclick = () => { f = Math.max(100, f - 12.5); ap(); }; })();
 function ics(l) {
   const d = l.date.replace(/-/g, "");
   const t = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//yanbuquran//liqaa2//AR", "BEGIN:VEVENT", "UID:liqaa2-" + d + "@yanbuquran.app", "DTSTART;TZID=Asia/Riyadh:" + d + "T193000", "DTEND;TZID=Asia/Riyadh:" + d + "T203000", "SUMMARY:اللقاء الأسبوعي المتجدد — " + l.title, "DESCRIPTION:" + location.href, "BEGIN:VALARM", "TRIGGER:-PT1H", "ACTION:DISPLAY", "DESCRIPTION:تذكير", "END:VALARM", "END:VEVENT", "END:VCALENDAR"].join("\r\n");
@@ -35,7 +38,7 @@ function tick(l) {
     $("#main").innerHTML = `<div class="card bg-base-100 shadow-xl overflow-hidden">
       <div class="bg-primary text-primary-content p-6 text-center"><p class="text-xs opacity-80">اللقاء الأسبوعي المتجدد · خاص للنساء</p><h1 class="text-2xl font-extrabold mt-3 leading-snug">«${esc(l.title)}»</h1><p class="mt-2">تلقيها الداعية أ. ${esc(l.name)}</p></div>
       <div class="card-body gap-4">
-        <div class="grid grid-cols-2 gap-2 text-center text-sm"><div class="bg-base-200 rounded-xl p-3"><i class="ti ti-calendar text-xl text-primary"></i><div class="font-bold">${esc(l.when)}</div><div class="text-base-content/60">${esc(l.gText)}</div></div><div class="bg-base-200 rounded-xl p-3"><i class="ti ti-clock text-xl text-primary"></i><div class="font-bold">بعد صلاة المغرب</div><div class="text-base-content/60">7:30 م · زووم</div></div></div>
+        <div class="grid grid-cols-2 gap-2 text-center text-sm"><div class="bg-base-200 rounded-xl p-3"><i class="ti ti-calendar text-xl text-primary"></i><div class="font-bold">${esc(l.when.split(" ")[0])}</div><div class="font-bold whitespace-nowrap">${esc(l.when.split(" ").slice(1).join(" "))}</div><div class="text-base-content/60">${esc(l.gText)}</div></div><div class="bg-base-200 rounded-xl p-3"><i class="ti ti-clock text-xl text-primary"></i><div class="font-bold">بعد صلاة المغرب</div><div class="text-base-content/60">7:30 م · زووم</div></div></div>
         <div class="text-center"><div class="text-xs text-base-content/60">يبدأ اللقاء بعد</div><div id="cd" class="text-3xl font-extrabold text-primary tabular-nums" aria-live="polite"></div></div>
         <a id="join" target="_blank" rel="noopener" class="btn btn-secondary btn-lg btn-disabled" aria-disabled="true"><i class="ti ti-video"></i> الدخول إلى المحاضرة</a>
         <p class="text-xs text-center text-base-content/60 -mt-2">يُفتح الدخول قبل الموعد بربع ساعة</p>

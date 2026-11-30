@@ -75,8 +75,15 @@
       <i class="ti ti-circle-check text-6xl text-success"></i>
       <h3 class="font-extrabold text-lg">تم حجز الموعد مبدئياً</h3>
       <p id="bookOkTxt" class="text-sm text-base-content/70"></p>
-      <p class="text-sm">ستتواصل معكِ المنسقة أ. ثريا، ويصلكِ إشعار عند الاعتماد بإذن الله.</p>
-      <div class="flex gap-2 justify-center"><a href="/my" class="btn btn-sm btn-primary">متابعة حجزي</a><button class="btn btn-sm btn-ghost" onclick="bookD.close()">إغلاق</button></div>
+      <p class="text-sm"><i class="ti ti-brand-whatsapp text-success"></i> وصلتكِ رسالة استلام الحجز على الواتساب.</p>
+      <ol class="text-sm text-start bg-base-200 rounded-xl p-3 space-y-2">
+        <li class="flex gap-2"><i class="ti ti-circle-check text-success text-lg"></i><span><b>الحجز</b> — تمّ الآن.</span></li>
+        <li class="flex gap-2"><i class="ti ti-phone-call text-primary text-lg"></i><span><b>التنسيق</b> — تتواصل معكِ المنسقة أ. ثريا.</span></li>
+        <li class="flex gap-2"><i class="ti ti-certificate text-primary text-lg"></i><span><b>الاعتماد والفسح</b> — يصلكِ إشعار عند اعتماد المحاضرة.</span></li>
+        <li class="flex gap-2"><i class="ti ti-bell-ringing text-primary text-lg"></i><span><b>الإعلان والتذكير</b> — تذكير قبلها بيوم وفي يومها.</span></li>
+      </ol>
+      <div class="grid grid-cols-2 gap-2"><a href="/go" class="btn btn-sm btn-primary"><i class="ti ti-list-check"></i> تابعي محاضرتكِ</a><a id="bookIcs" class="btn btn-sm btn-outline" download="liqaa.ics"><i class="ti ti-calendar-plus"></i> أضيفي للتقويم</a></div>
+      <button class="btn btn-sm btn-ghost w-full" onclick="bookD.close()">إغلاق</button>
     </div>
   </div>
   <form method="dialog" class="modal-backdrop"><button>إغلاق</button></form>
@@ -123,7 +130,8 @@ document.addEventListener("click", (e) => {
   const d = e.target.closest("#daySel [data-d]"); if (d) return setDay(d.dataset.d);
   const p = e.target.closest("[data-pick] button"); if (p) { const k = p.parentElement.dataset.pick; pick[k] = p.dataset.v; $$("button", p.parentElement).forEach((x) => { x.classList.toggle("btn-secondary", x === p); x.setAttribute("aria-pressed", x === p); }); }
 });
-$("#bookF").onsubmit = (e) => { e.preventDefault(); const f = Object.fromEntries(new FormData(e.target)); busy($("#bookBtn"), async () => { $("#bookErr").textContent = ""; try { const r = await api("/api/book", { ...f, ...pick, wed: cur.wed, day }); $("#bookOkTxt").textContent = "«" + f.title + "» — " + r.when; $("#bookF").classList.add("hidden"); $("#bookOk").classList.remove("hidden"); load(); } catch (x) { $("#bookErr").textContent = x.message; } }); };
+$("#bookF").onsubmit = (e) => { e.preventDefault(); const f = Object.fromEntries(new FormData(e.target)); busy($("#bookBtn"), async () => { $("#bookErr").textContent = ""; try { const r = await api("/api/book", { ...f, ...pick, wed: cur.wed, day }); $("#bookOkTxt").textContent = "«" + f.title + "» — " + r.when + " بعد صلاة المغرب";
+      { const dd = (day === "tue" ? new Date(Date.parse(cur.wed + "T00:00:00Z") - 864e5).toISOString().slice(0, 10) : cur.wed).replace(/-/g, ""); const t = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//yanbuquran//liqaa//AR", "BEGIN:VEVENT", "UID:liqaa-" + dd + "@yanbuquran.app", "DTSTART;TZID=Asia/Riyadh:" + dd + "T193000", "DTEND;TZID=Asia/Riyadh:" + dd + "T203000", "SUMMARY:محاضرتي في اللقاء الأسبوعي المتجدد — " + f.title, "DESCRIPTION:https://liqaa.yanbuquran.app/go", "BEGIN:VALARM", "TRIGGER:-PT2H", "ACTION:DISPLAY", "DESCRIPTION:تذكير بالمحاضرة", "END:VALARM", "END:VEVENT", "END:VCALENDAR"].join("\r\n"); $("#bookIcs").href = "data:text/calendar;charset=utf-8," + encodeURIComponent(t); } $("#bookF").classList.add("hidden"); $("#bookOk").classList.remove("hidden"); load(); } catch (x) { $("#bookErr").textContent = x.message; } }); };
 $("#wishOpen").onclick = () => { $("#wishF").reset(); $("#wishErr").textContent = ""; wishD.showModal(); };
 $("#wishF").onsubmit = async (e) => { e.preventDefault(); try { await api("/api/wish", Object.fromEntries(new FormData(e.target))); wishD.close(); toast("وصلت رغبتكِ، وستتواصل معكِ المنسقة"); } catch (x) { $("#wishErr").textContent = x.message; } };
 async function load() { try { W = (await api("/api/slots")).weeks; render(); } catch (x) { $("#weeks").innerHTML = `<div class="alert alert-error">${esc(x.message)}</div>`; } }

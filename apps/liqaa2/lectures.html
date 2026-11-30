@@ -18,8 +18,9 @@
   <p class="mt-1 opacity-90">محاضرات للنساء والفتيات · عن بُعد عبر الزووم · بعد صلاة المغرب 7:30 م</p>
 </div></header>
 <main class="max-w-2xl mx-auto px-3 py-6 space-y-4">
-  <a id="ch" target="_blank" rel="noopener" class="btn btn-secondary btn-block btn-lg"><i class="ti ti-brand-whatsapp"></i> انضمي إلى قناة الجمعية على الواتساب</a>
-  <h2 class="font-extrabold text-primary text-lg">المحاضرات القادمة</h2>
+  <div id="next"></div>
+  <a id="ch" target="_blank" rel="noopener" class="btn btn-outline btn-success btn-block"><i class="ti ti-brand-whatsapp"></i> انضمي إلى قناة الجمعية ليصلكِ كل إعلان</a>
+  <h2 id="upH" class="font-extrabold text-primary text-lg">المحاضرات القادمة</h2>
   <div id="up" class="space-y-3"><div class="skeleton h-28"></div></div>
   <h2 class="font-extrabold text-primary text-lg pt-2">محاضرات سابقة</h2>
   <div id="past" class="space-y-2"></div>
@@ -29,10 +30,18 @@
 (async () => {
   try {
     const j = await api("/api/lectures"); $("#ch").href = j.channel || "#";
+    if (j.upcoming.length) { const n = j.upcoming[0]; $("#next").innerHTML = `<div class="card bg-primary text-primary-content shadow-md"><div class="card-body p-5 gap-3 text-center">
+      <div class="text-xs opacity-80">أقرب محاضرة · ${esc(n.when)} · بعد المغرب 7:30 م</div>
+      <h2 class="text-2xl font-extrabold leading-snug">«${esc(n.title)}»</h2><div class="opacity-90">الداعية: أ. ${esc(n.name)}</div>
+      <div class="text-xs opacity-80">يبدأ بعد</div><div id="ncd" class="text-3xl font-extrabold tabular-nums"></div>
+      <a href="/l/${n.date}" class="btn btn-secondary btn-lg"><i class="ti ti-video"></i> صفحة المحاضرة والدخول</a></div></div>`;
+      const st = Date.parse(n.date + "T19:30:00+03:00"); const tk = () => { const x = Math.max(0, Math.floor((st - Date.now()) / 1000)), dd = Math.floor(x / 86400); $("#ncd").innerHTML = x ? (dd ? (dd === 1 ? "يوم واحد" : dd === 2 ? "يومان" : dd <= 10 ? dd + " أيام" : dd + " يوماً") + " و " : "") + '<bdi dir="ltr">' + [Math.floor(x % 86400 / 3600), Math.floor(x % 3600 / 60), x % 60].map((v) => String(v).padStart(2, "0")).join(":") + "</bdi>" : "المحاضرة الآن"; }; tk(); setInterval(tk, 1000);
+      j.upcoming = j.upcoming.slice(1); }
+    $("#upH").classList.toggle("hidden", !j.upcoming.length && !!$("#next").innerHTML);
     $("#up").innerHTML = j.upcoming.length ? j.upcoming.map((l) => `<a href="/l/${l.date}" class="card bg-base-100 shadow-sm hover:shadow-md transition-shadow block"><div class="card-body p-4 flex-row gap-4 items-center">
       <div class="text-center w-16 shrink-0 bg-primary text-primary-content rounded-xl py-2"><div class="text-2xl font-extrabold leading-none">${l.hd}</div><div class="text-[11px] mt-1">${esc(l.hMonth.replace(/\s*\d+هـ$/, ""))}</div></div>
       <div class="min-w-0"><div class="text-xs text-base-content/70">${esc(l.when)}</div><h3 class="font-extrabold text-lg leading-snug">«${esc(l.title)}»</h3><div class="text-sm">الداعية: أ. ${esc(l.name)}</div></div>
-      <i class="ti ti-chevron-left text-2xl text-base-content/40 ms-auto"></i></div></a>`).join("") : '<div class="alert">لا توجد محاضرات معتمدة قادمة حالياً. تابعي قناة الجمعية ليصلكِ الإعلان.</div>';
+      <i class="ti ti-chevron-left text-2xl text-base-content/40 ms-auto"></i></div></a>`).join("") : ($("#next").innerHTML ? "" : '<div class="alert">لا توجد محاضرات معتمدة قادمة حالياً. تابعي قناة الجمعية ليصلكِ الإعلان.</div>');
     $("#past").innerHTML = j.past.length ? j.past.map((l) => `<div class="bg-base-100 rounded-xl px-4 py-3 text-sm flex justify-between gap-2"><span>«${esc(l.title)}» — أ. ${esc(l.name)}</span><span class="text-base-content/60 whitespace-nowrap">${esc(l.hText)}</span></div>`).join("") : '<p class="text-sm text-base-content/60">لا توجد بعد.</p>';
   } catch (x) { $("#up").innerHTML = `<div class="alert alert-error">${esc(x.message)}</div>`; }
 })();
