@@ -8,7 +8,7 @@
 <title>اللقاء الأسبوعي المتجدد</title>
 <link href="https://fonts.googleapis.com/css2?family=Almarai:wght@400;700;800&display=swap" rel="stylesheet">
 <link href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@3.19.0/dist/tabler-icons.min.css" rel="stylesheet">
-<link href="/a/app.css?v=2611301" rel="stylesheet">
+<link href="/a/app.css?v=2611302" rel="stylesheet">
 <link rel="manifest" href="/manifest.json">
 <link rel="apple-touch-icon" href="/a/icon-180.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -27,7 +27,7 @@
 <main class="max-w-4xl mx-auto px-3 sm:px-4 py-5 space-y-4" id="main"><div class="text-center py-10"><span class="loading loading-spinner loading-lg text-primary"></span></div></main>
 <dialog id="dlg" class="modal"><div class="modal-box max-w-lg" id="dlgBox"></div><form method="dialog" class="modal-backdrop"><button>إغلاق</button></form></dialog>
 <!-- grid-cols-1 grid-cols-2 grid-cols-3 -->
-<script src="/a/core.js?v=2611301"></script>
+<script src="/a/core.js?v=2611302"></script>
 <script>
 let G = null, S = null, VIEW = "";
 const addD = (d, n) => new Date(Date.parse(d + "T00:00:00Z") + n * 864e5).toISOString().slice(0, 10);
@@ -56,7 +56,7 @@ function task(t) {
   if (t.kind === "announce") b = two(`<a class="btn btn-secondary" target="_blank" href="/poster/${t.date}"><i class="ti ti-photo"></i> فتح الإعلان</a>`, `<button class="btn btn-outline" data-a="announced" data-id="${t.id}"><i class="ti ti-check"></i> تم النشر</button>`);
   if (t.kind === "hall") b = two(t.link ? `<a class="btn btn-outline" target="_blank" href="${esc(t.link)}"><i class="ti ti-video"></i> الزووم</a>` : `<span class="text-error text-sm self-center">لا يوجد رابط</span>`, `<button class="btn btn-primary" data-a="hall" data-id="${t.id}"><i class="ti ti-check"></i> فُتحت القاعة</button>`);
   if (t.kind === "nolink") b = `<div class="join w-full"><input id="ln${t.id}" class="input input-bordered join-item w-full" dir="ltr" placeholder="https://zoom.us/j/..." aria-label="رابط الزووم"><button class="btn btn-primary join-item" data-a="link" data-id="${t.id}">حفظ</button></div>`;
-  if (t.kind === "low") b = `<p class="text-sm">محجوز ${t.n} فقط في الأسابيع الستة القادمة. يمكن إعادة دعوة الداعيات اللاتي شاركن سابقاً برسالة واحدة.</p><button class="btn btn-primary" data-a="reinvite"><i class="ti ti-send"></i> إعادة دعوة السابقات</button>`;
+  if (t.kind === "low") b = `<p>${t.n ? "محجوز " + t.n + " فقط" : "لا توجد محاضرات محجوزة"} في الأسابيع الستة القادمة. يمكن إعادة دعوة الداعيات اللاتي شاركن سابقاً برسالة واحدة.</p><button class="btn btn-primary" data-a="reinvite"><i class="ti ti-send"></i> إعادة دعوة السابقات</button>`;
   if (t.kind === "attend") b = `<div class="join w-full"><input id="at${t.id}" class="input input-bordered join-item w-full text-center" inputmode="numeric" placeholder="العدد" aria-label="عدد الحاضرات"><button class="btn btn-primary join-item" data-a="att" data-id="${t.id}">حفظ</button></div>`;
   const head = `<div class="flex items-center gap-2 font-extrabold text-primary"><i class="ti ${K[t.kind][0]} text-xl"></i>${K[t.kind][1]}</div>`;
   if (t.kind === "low") return `<article class="card bg-base-100 shadow-sm"><div class="card-body p-4 gap-3">${head}${b}</div></article>`;
@@ -110,6 +110,7 @@ function openL(id) {
 
 // ===== جدول المواعيد (حالة كل يوم)
 const DAYST = { free: ["شاغر — متاح للحجز", "bg-success/10 text-success border-success/30", "ti-circle-check"], booked: ["محجوزة", "bg-warning/10 text-warning border-warning/30", "ti-clock"], ready: ["معتمدة", "bg-primary/10 text-primary border-primary/30", "ti-rosette-discount-check"], closed: ["مغلق — لا لقاء (إجازة)", "bg-base-200 text-base-content/60 border-base-300", "ti-circle-off"] };
+let MORE = false;
 function dayState(w) { if (w.status === "closed") return "closed"; if (!w.lecture) return "free"; return w.lecture.stage === "ready" ? "ready" : "booked"; }
 function weeks() {
   const list = S.weeks.filter((w) => w.wed >= S.today), c = { free: 0, booked: 0, ready: 0, closed: 0 };
@@ -117,7 +118,8 @@ function weeks() {
   const st = (k, t) => `<div class="rounded-2xl border p-3 text-center ${DAYST[k][1]}"><div class="text-3xl font-extrabold">${c[k]}</div><div class="text-sm font-bold">${t}</div></div>`;
   return `<div class="grid grid-cols-2 sm:grid-cols-4 gap-2">${st("free", "شاغرة")}${st("booked", "محجوزة")}${st("ready", "معتمدة")}${st("closed", "مغلقة")}</div>
   <p class="text-sm text-base-content/70">لكل موعد بطاقة فيها حالته. غيّري الحالة بالأزرار تحت التاريخ.</p>
-  ${list.map(weekCard).join("") || '<div class="alert">لا توجد مواعيد قادمة.</div>'}`;
+  ${list.slice(0, MORE ? 99 : 8).map(weekCard).join("") || '<div class="alert">لا توجد مواعيد قادمة.</div>'}
+  ${!MORE && list.length > 8 ? `<button class="btn btn-outline w-full" data-a="more"><i class="ti ti-chevron-down"></i> عرض بقية المواعيد (${list.length - 8})</button>` : ""}`;
 }
 function weekCard(w) {
   const k = dayState(w), d = DAYST[k], l = w.lecture, head = l && l.when ? l.when : "الأربعاء " + w.hText;
@@ -181,7 +183,7 @@ async function load() {
     $("#out").classList.remove("hidden"); $("#testBar").classList.toggle("hidden", !(G.test && G.staff));
     await draw();
   } catch (x) {
-    if (x.status === 401) { $("#main").innerHTML = '<div id="lg"></div><a class="btn btn-ghost w-full mt-3" href="/"><i class="ti ti-calendar-plus"></i> داعية جديدة؟ احجزي موعداً</a>'; otpLogin($("#lg"), load, "اكتب رقم جوالك مرة واحدة، ويصلك رمز على الواتساب. بعدها يفتح الرابط مباشرة ثلاثة أشهر."); }
+    if (x.status === 401) { $("#hi").textContent = "الدخول"; $("#main").innerHTML = '<div id="lg"></div><a class="btn btn-ghost w-full mt-3" href="/"><i class="ti ti-calendar-plus"></i> داعية جديدة؟ احجزي موعداً</a>'; otpLogin($("#lg"), load, "اكتب رقم جوالك مرة واحدة، ويصلك رمز على الواتساب. بعدها يفتح الرابط مباشرة ثلاثة أشهر."); }
     else $("#main").innerHTML = `<div class="alert alert-error">${esc(x.message)}</div>`;
   }
 }
@@ -193,6 +195,7 @@ document.addEventListener("click", async (e) => {
   const b = e.target.closest("[data-a]"); if (!b) return;
   const a = b.dataset.a, id = +b.dataset.id || 0, t = G.tasks.find((x) => x.id === id);
   if (a === "open") return openL(id);
+  if (a === "more") { MORE = true; $("#main").innerHTML = weeks(); return; }
   if (a === "myedit") { const l = G.mine.find((x) => x.id === id); $("#dlgBox").innerHTML = `<h3 class="font-extrabold text-lg text-primary mb-3">تعديل محاضرتكِ</h3><div class="grid gap-2"><label class="form-control"><span class="label-text text-sm">عنوان المحاضرة</span><input id="eT" class="input input-bordered" value="${esc(l.title)}"></label><label class="form-control"><span class="label-text text-sm">نبذة مختصرة</span><textarea id="eS" class="textarea textarea-bordered" rows="3">${esc(l.summary || "")}</textarea></label></div><p class="text-xs text-base-content/60 mt-2">يمكن التعديل قبل إرسال المحاضرة للاعتماد، وتُبلَّغ المنسقة بالتعديل.</p><div class="modal-action"><form method="dialog"><button class="btn btn-sm btn-ghost">إلغاء</button></form><button class="btn btn-sm btn-primary" data-a="myeditgo" data-id="${id}">حفظ</button></div>`; return dlg.showModal(); }
   if (a === "myeditgo") return run(b, "/api/my/edit", { id, title: $("#eT").value, summary: $("#eS").value }, "حُفظ التعديل");
   if (a === "noinst") { try { localStorage.setItem("l2inst", "1"); } catch (_) {} return draw(); }
