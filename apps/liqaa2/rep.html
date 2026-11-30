@@ -1,0 +1,119 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="robots" content="noindex,nofollow">
+<title>تقرير — اللقاء الأسبوعي المتجدد</title>
+<link href="https://fonts.googleapis.com/css2?family=Almarai:wght@400;700;800&family=IBM+Plex+Sans+Arabic:wght@400;500;700&display=block" rel="stylesheet">
+<style>
+@page { size: A4; margin: 0 0 6mm 0; }
+:root { --p: #123E52; --a: #3AAFC9; --g: #2E7D4F; --gold: #B8892B; --soft: #EAF4F8; --line: #D9E1E5; --mut: #5B6B73; }
+body.dawa { --p: #0A5C86; --a: #0A6A9A; --g: #0A6A9A; --gold: #D4A82A; --soft: #EDF5FA; --line: #DCE3E8; --mut: #6E6E6E; }
+* { box-sizing: border-box; }
+html, body { margin: 0; padding: 0; }
+body { font-family: "IBM Plex Sans Arabic", Almarai, sans-serif; font-weight: 500; color: #1d2b33; font-size: 10.5pt; -webkit-print-color-adjust: exact; print-color-adjust: exact; background: #fff; }
+.bg { position: fixed; inset: 0; width: 210mm; height: 291mm; z-index: -1; }
+.bg img { width: 210mm; height: 291mm; display: block; }
+/* ترويسة جمعية الدعوة (مرسومة) */
+.dh { position: fixed; top: 0; right: 0; left: 0; height: 44mm; z-index: -1; }
+.dh .bar { position: absolute; top: 0; right: 0; left: 0; height: 4mm; background: var(--p); }
+.dh .bar::after { content: ""; position: absolute; bottom: -1.6mm; right: 0; width: 58%; height: 1.6mm; background: var(--gold); }
+.dh .in { position: absolute; top: 9mm; right: 16mm; left: 16mm; display: flex; align-items: center; justify-content: space-between; }
+.dh .in img { height: 24mm; width: auto; }
+.dh .nm { text-align: center; font-family: Almarai; }
+.dh .nm b { display: block; color: var(--p); font-size: 15pt; font-weight: 800; }
+.dh .nm span { display: block; color: var(--mut); font-size: 9pt; margin-top: 1mm; }
+.dh .ln { position: absolute; bottom: 2mm; right: 16mm; left: 16mm; height: .5mm; background: var(--line); }
+.df { position: fixed; bottom: 0; right: 0; left: 0; height: 12mm; z-index: -1; }
+.df .ln { position: absolute; top: 2mm; right: 16mm; left: 16mm; height: .4mm; background: var(--gold); }
+.df .t { position: absolute; top: 4mm; right: 16mm; left: 16mm; text-align: center; font-size: 8pt; color: var(--mut); font-family: Almarai; }
+/* مساحات التكرار في كل صفحة */
+table.page { width: 100%; border-collapse: collapse; }
+table.page > thead > tr > td { height: 60mm; padding: 0; }
+table.page > tfoot > tr > td { height: 44mm; padding: 0; }
+body.dawa table.page > thead > tr > td { height: 48mm; }
+body.dawa table.page > tfoot > tr > td { height: 16mm; }
+.wrap { padding: 0 17mm; }
+.date { position: fixed; top: 30.9mm; left: 73.5mm; width: 26mm; height: 5.8mm; background: #C6E7FA; color: var(--p); font-family: Almarai; font-weight: 800; font-size: 9.5pt; display: flex; align-items: center; justify-content: center; }
+body.dawa .date { display: none; }
+h1 { font-family: Almarai; font-weight: 800; color: var(--p); font-size: 15pt; margin: 0; line-height: 1.35; }
+.sub { color: var(--mut); font-size: 10pt; margin-top: 1mm; }
+.head { display: flex; justify-content: space-between; align-items: flex-end; gap: 6mm; padding-bottom: 3mm; border-bottom: .6mm solid var(--a); margin-bottom: 5mm; }
+.head .meta { text-align: left; font-size: 9pt; color: var(--mut); line-height: 1.7; white-space: nowrap; }
+.kp { display: grid; grid-template-columns: repeat(4, 1fr); gap: 3mm; margin-bottom: 6mm; }
+.kp div { border: .3mm solid var(--line); border-radius: 2.5mm; padding: 3mm 2mm; text-align: center; background: #fff; }
+.kp b { display: block; font-family: Almarai; font-weight: 800; font-size: 17pt; color: var(--p); line-height: 1.2; }
+.kp span { display: block; font-size: 8.5pt; color: var(--mut); margin-top: .8mm; }
+.kp div.hl { background: var(--soft); border-color: var(--a); }
+h2 { font-family: Almarai; font-weight: 800; color: var(--p); font-size: 12pt; margin: 6mm 0 2.5mm; display: flex; align-items: center; gap: 2mm; }
+h2::before { content: ""; width: 1.4mm; height: 5mm; background: var(--gold); border-radius: .7mm; }
+table.t { width: 100%; border-collapse: collapse; font-size: 9pt; page-break-inside: auto; table-layout: fixed; }
+table.t td { overflow-wrap: anywhere; }
+table.t tr.tot td { background: var(--soft) !important; font-family: Almarai; font-weight: 800; color: var(--p); }
+table.t thead { display: table-header-group; }
+table.t tr { page-break-inside: avoid; }
+table.t th { background: var(--p); color: #fff; font-family: Almarai; font-weight: 700; padding: 2mm 1.6mm; border: .25mm solid var(--p); text-align: center; font-size: 8.5pt; }
+table.t td { padding: 1.7mm 1.6mm; border: .25mm solid var(--line); vertical-align: middle; }
+table.t tbody tr:nth-child(even) td { background: #F7F9FA; }
+table.t td.c { text-align: center; white-space: nowrap; }
+table.t td.n { text-align: center; font-family: Almarai; font-weight: 700; color: var(--p); white-space: nowrap; }
+table.t tfoot td { background: var(--soft); font-family: Almarai; font-weight: 800; color: var(--p); border: .25mm solid var(--line); padding: 2mm 1.6mm; }
+.two { display: grid; grid-template-columns: 1fr 1fr; gap: 5mm; }
+.note { font-size: 8.5pt; color: var(--mut); margin-top: 2mm; }
+.q { border-right: 1mm solid var(--a); background: var(--soft); padding: 2mm 3mm; margin: 0 0 2mm; border-radius: 1mm; font-size: 9pt; page-break-inside: avoid; }
+.q small { color: var(--mut); display: block; margin-top: .5mm; }
+.empty { text-align: center; color: var(--mut); padding: 4mm; }
+.sig { margin-top: 10mm; display: flex; justify-content: flex-end; page-break-inside: avoid; }
+.sig div { text-align: center; min-width: 60mm; font-family: Almarai; }
+.sig b { color: var(--p); display: block; margin-top: 1mm; }
+.sig span { color: var(--mut); font-size: 9pt; }
+</style>
+</head>
+<body>
+<div id="out"></div>
+<script>
+const esc = (s) => String(s == null ? "" : s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const ar = (n) => String(n).replace(/\d/g, (d) => "٠١٢٣٤٥٦٧٨٩"[d]);
+const fmt = (v, u) => (v == null || v === "" ? "—" : v + (u ? ` <small style="font-size:9pt">${u}</small>` : ""));
+function kpis(list) { return `<div class="kp">${list.map(([t, v, u, hl]) => `<div class="${hl ? "hl" : ""}"><b>${fmt(v, u)}</b><span>${esc(t)}</span></div>`).join("")}</div>`; }
+function table(cols, rows, foot) {
+  if (!rows.length) return `<div class="empty">لا توجد بيانات في هذه الفترة.</div>`;
+  return `<table class="t"><thead><tr>${cols.map((c) => `<th style="${c.w ? "width:" + c.w : ""}">${esc(c.h)}</th>`).join("")}</tr></thead><tbody>${rows.map((r, i) => `<tr>${cols.map((c) => `<td class="${c.cls || ""}">${c.k === "#" ? i + 1 : esc(r[c.k] == null || r[c.k] === "" ? "—" : r[c.k])}</td>`).join("")}</tr>`).join("")}${foot ? `<tr class="tot">${foot.map((f) => `<td class="${f.cls || ""}" ${f.span ? `colspan="${f.span}"` : ""}>${esc(f.v)}</td>`).join("")}</tr>` : ""}</tbody></table>`;
+}
+function body(D) {
+  const K = D.k;
+  if (D.kind === "permits") {
+    return `${kpis([["طلبات الفسح في الفترة", K.permitReq, "", true], ["فسوح مسجّلة", K.permitDone], ["بانتظار الفسح", K.permitWait], ["متوسط مدة الفسح", K.permitDays, "يوم"]])}
+    <h2>سجل الفسوح</h2>
+    ${table([{ h: "م", k: "#", cls: "c", w: "7mm" }, { h: "موعد المحاضرة", k: "date", cls: "c", w: "24mm" }, { h: "عنوان المحاضرة", k: "title" }, { h: "الداعية", k: "name", w: "28mm" }, { h: "طلب الفسح", k: "req", cls: "c", w: "20mm" }, { h: "تاريخ الفسح", k: "done", cls: "c", w: "20mm" }, { h: "المدة (يوم)", k: "days", cls: "n", w: "13mm" }, { h: "رقم الفسح", k: "permit", cls: "n", w: "20mm" }], D.permits)}
+    <p class="note">المدة: من طلب الفسح (بعد الاعتماد) حتى تسجيل رقم الفسح. التواريخ بالتقويم الهجري.</p>`;
+  }
+  let h = kpis([["المحاضرات المنفّذة", K.done, "", true], ["إجمالي الحاضرات", K.att, "", true], ["متوسط الحاضرات", K.attAvg], ["متوسط التقييم", K.rating, "من 5", true], ["الداعيات المشاركات", K.speakers], ["داعيات جديدات", K.newSpk], ["نسبة إشغال المواعيد", K.occ, "٪"], ["محاضرات قادمة معتمدة", K.upReady]]);
+  h += `<h2>سجل المحاضرات</h2>` + table([{ h: "م", k: "#", cls: "c", w: "7mm" }, { h: "التاريخ", k: "date", cls: "c", w: "24mm" }, { h: "عنوان المحاضرة", k: "title" }, { h: "الداعية", k: "name", w: "28mm" }, { h: "المحور", k: "axis", w: "24mm" }, { h: "الحاضرات", k: "att", cls: "n", w: "15mm" }, { h: "التقييم", k: "rt", cls: "n", w: "13mm" }, { h: "رقم الفسح", k: "permit", cls: "n", w: "19mm" }], D.lectures, D.lectures.length ? [{ v: "الإجمالي", span: 5 }, { v: K.att, cls: "n" }, { v: K.rating == null ? "—" : K.rating, cls: "n" }, { v: "" }] : null);
+  h += `<div class="two"><div><h2>المحاور</h2>${table([{ h: "المحور", k: "axis" }, { h: "المحاضرات", k: "n", cls: "n", w: "17mm" }, { h: "الحاضرات", k: "att", cls: "n", w: "17mm" }], D.axes)}</div>
+    <div><h2>الداعيات</h2>${table([{ h: "الداعية", k: "name" }, { h: "المحاضرات", k: "n", cls: "n", w: "17mm" }, { h: "متوسط التقييم", k: "rt", cls: "n", w: "20mm" }], D.speakers)}</div></div>`;
+  h += `<h2>مراحل الإنجاز</h2>` + table([{ h: "المرحلة", k: "t" }, { h: "متوسط المدة", k: "v", cls: "n", w: "35mm" }], D.stages);
+  if (D.comments && D.comments.length) h += `<h2>من تعليقات المستفيدات</h2>` + D.comments.map((c) => `<div class="q">«${esc(c.text)}»<small>${esc(c.title)}</small></div>`).join("");
+  h += `<div class="sig"><div><span>أُعدّ آلياً من منصة اللقاء الأسبوعي المتجدد</span><b>${esc(D.org)}</b></div></div>`;
+  return h;
+}
+(async () => {
+  const q = new URLSearchParams(location.search);
+  let D;
+  try { const r = await fetch("/api/rep/view?" + q.toString()); D = await r.json(); if (!r.ok) throw new Error(D.error || "خطأ"); }
+  catch (e) { document.getElementById("out").innerHTML = `<p style="padding:30mm;text-align:center">${esc(e.message)}</p>`; window.READY = true; return; }
+  const dawa = D.brand === "dawa";
+  document.body.classList.toggle("dawa", dawa);
+  const frame = dawa
+    ? `<div class="dh"><div class="bar"></div><div class="in"><img src="/a/logo-moia.png" alt=""><div class="nm"><b>جمعية الدعوة والإرشاد وتوعية الجاليات بينبع</b><span>بالتعاون مع الجمعية الخيرية لتحفيظ القرآن الكريم بمحافظة ينبع</span></div><img src="/a/logo-dawa.png" alt=""></div><div class="ln"></div></div><div class="df"><div class="ln"></div><div class="t">برنامج «اللقاء الأسبوعي المتجدد» — محاضرات نسائية عن بُعد كل أربعاء بعد صلاة المغرب</div></div>`
+    : `<div class="bg"><img src="/a/lh-yq.jpg" alt=""></div><div class="date">${esc(D.issuedH)}</div>`;
+  document.getElementById("out").innerHTML = frame + `<table class="page"><thead><tr><td></td></tr></thead><tfoot><tr><td></td></tr></tfoot><tbody><tr><td><div class="wrap">
+    <div class="head"><div><h1>${esc(D.title)}</h1><div class="sub">${esc(D.sub)}</div></div><div class="meta">الفترة: ${esc(D.period)}<br>تاريخ الإصدار: ${esc(D.issued)}</div></div>
+    ${body(D)}
+  </div></td></tr></tbody></table>`;
+  await document.fonts.ready; await Promise.all([...document.images].map((i) => i.complete ? 1 : new Promise((z) => { i.onload = i.onerror = z; })));
+  window.READY = true;
+})();
+</script>
+</body>
+</html>
