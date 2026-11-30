@@ -7,13 +7,13 @@
 <title>محاضرة — اللقاء الأسبوعي المتجدد</title>
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Almarai:wght@400;700;800&display=swap" rel="stylesheet">
-<link href="/a/icons.css?v=2611308" rel="stylesheet">
-<link href="/a/app.css?v=2611308" rel="stylesheet">
+<link href="/a/icons.css?v=2611309" rel="stylesheet">
+<link href="/a/app.css?v=2611309" rel="stylesheet">
 </head>
 <body class="bg-base-200 min-h-screen">
 <div class="max-w-lg mx-auto px-3 pt-3 flex justify-end gap-1"><button id="fsDn" class="btn btn-xs btn-ghost" aria-label="تصغير الخط">أ−</button><button id="fsUp" class="btn btn-xs btn-ghost" aria-label="تكبير الخط">أ+</button></div>
 <main class="max-w-lg mx-auto px-3 pb-6 pt-1" id="main"><div class="skeleton h-96"></div></main>
-<script src="/a/core.js?v=2611308"></script>
+<script src="/a/core.js?v=2611309"></script>
 <script>
 const date = location.pathname.split("/").pop();
 (function () { let f = 100; try { f = +localStorage.getItem("l2fs") || 100; } catch (_) {} const ap = () => { document.documentElement.style.fontSize = f + "%"; try { localStorage.setItem("l2fs", f); } catch (_) {} }; ap();
@@ -31,7 +31,14 @@ function tick(l) {
   $("#cd").innerHTML = n >= end ? "انتهت المحاضرة، جزاكم الله خيراً" : n >= start ? "المحاضرة الآن" : (dd ? dw + " و " : "") + '<bdi dir="ltr">' + hms + "</bdi>";
   const j = $("#join"); if (l.link && n >= open && n < end) { j.classList.remove("btn-disabled"); j.removeAttribute("aria-disabled"); j.href = l.link; }
   $("#rate").classList.toggle("hidden", n < start);
+  $("#att").classList.toggle("hidden", !(n >= open && n < end + 30 * 60e3));
 }
+const dev = () => { try { let v = localStorage.getItem("l2dev"); if (!v) { v = Math.random().toString(36).slice(2) + Date.now().toString(36); localStorage.setItem("l2dev", v); } return v; } catch (_) { return ""; } };
+async function attend(l, quiet) {
+  const k = "l2att_" + l.date; try { if (localStorage.getItem(k)) { if (!quiet) attDone(); return; } } catch (_) {}
+  try { const r = await fetch("/api/attend", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ date: l.date, dev: dev() }), keepalive: true }); const j = await r.json(); if (r.ok) { try { localStorage.setItem(k, "1"); } catch (_) {} attDone(); } else if (!quiet) toast(j.error || "تعذّر التسجيل", 1); } catch (_) {}
+}
+function attDone() { const b = $("#att"); if (!b) return; b.disabled = true; b.classList.remove("btn-primary"); b.classList.add("btn-ghost"); b.innerHTML = '<i class="ti ti-circle-check"></i> سُجّل حضوركِ، جزاكِ الله خيراً'; }
 (async () => {
   try {
     const l = await api("/api/lecture/" + date); document.title = "«" + l.title + "» — اللقاء الأسبوعي المتجدد";
@@ -43,12 +50,15 @@ function tick(l) {
         <div class="text-center"><div class="text-xs text-base-content/60">يبدأ اللقاء بعد</div><div id="cd" class="text-3xl font-extrabold text-primary tabular-nums" aria-live="polite"></div></div>
         <a id="join" target="_blank" rel="noopener" class="btn btn-secondary btn-lg btn-disabled" aria-disabled="true"><i class="ti ti-video"></i> الدخول إلى المحاضرة</a>
         <p class="text-xs text-center text-base-content/60 -mt-2">يُفتح الدخول قبل الموعد بربع ساعة</p>
+        <button id="att" class="btn btn-primary hidden"><i class="ti ti-user-check"></i> حضرتُ — سجّلي حضوركِ</button>
         <div class="grid grid-cols-2 gap-2"><a class="btn btn-outline btn-sm" href="${ics(l)}" download="liqaa.ics"><i class="ti ti-calendar-plus"></i> أضيفي للتقويم</a><a class="btn btn-outline btn-sm" target="_blank" href="${waLink("", share)}"><i class="ti ti-share"></i> شاركي الدعوة</a></div>
         <a id="rate" href="/r/${esc(l.date)}" class="btn btn-accent btn-sm hidden"><i class="ti ti-star"></i> قيّمي المحاضرة</a>
         <a href="${esc(l.channel || "#")}" target="_blank" rel="noopener" class="btn btn-ghost btn-sm"><i class="ti ti-brand-whatsapp"></i> قناة الجمعية على الواتساب</a>
         ${l.permit ? `<p class="text-xs text-center text-base-content/50">رقم الفسح: ${esc(l.permit)}</p>` : ""}
       </div></div>`;
     tick(l); setInterval(() => tick(l), 1000);
+    $("#att").onclick = () => attend(l); $("#join").addEventListener("click", () => { if (!$("#join").classList.contains("btn-disabled")) attend(l, true); });
+    try { if (localStorage.getItem("l2att_" + l.date)) attDone(); } catch (_) {}
   } catch (x) { $("#main").innerHTML = `<div class="alert alert-warning">${esc(x.message)}</div><a class="btn btn-link" href="/lectures">المحاضرات القادمة</a>`; }
 })();
 </script>

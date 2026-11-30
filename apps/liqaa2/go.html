@@ -8,8 +8,8 @@
 <title>اللقاء الأسبوعي المتجدد</title>
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Almarai:wght@400;700;800&display=swap" rel="stylesheet">
-<link href="/a/icons.css?v=2611308" rel="stylesheet">
-<link href="/a/app.css?v=2611308" rel="stylesheet">
+<link href="/a/icons.css?v=2611309" rel="stylesheet">
+<link href="/a/app.css?v=2611309" rel="stylesheet">
 <link rel="manifest" href="/manifest.json">
 <link rel="apple-touch-icon" href="/a/icon-180.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -28,7 +28,7 @@
 <main class="max-w-4xl mx-auto px-3 sm:px-4 py-5 space-y-4" id="main"><div class="text-center py-10"><span class="loading loading-spinner loading-lg text-primary"></span></div></main>
 <dialog id="dlg" class="modal"><div class="modal-box max-w-lg" id="dlgBox"></div><form method="dialog" class="modal-backdrop"><button>إغلاق</button></form></dialog>
 <!-- grid-cols-1 grid-cols-2 grid-cols-3 -->
-<script src="/a/core.js?v=2611308"></script>
+<script src="/a/core.js?v=2611309"></script>
 <script>
 let G = null, S = null, VIEW = "";
 const addD = (d, n) => new Date(Date.parse(d + "T00:00:00Z") + n * 864e5).toISOString().slice(0, 10);
@@ -79,7 +79,7 @@ function home() {
   let h = `<div id="pkBanner"></div>`;
   if (G.tasks.length) h += `<h2 class="text-lg font-extrabold">المطلوب منك الآن <span class="badge badge-primary">${G.tasks.length}</span></h2>` + G.tasks.map(task).join("");
   else if (G.staff) h += `<div class="card bg-base-100 shadow-sm"><div class="card-body items-center text-center py-8"><i class="ti ti-circle-check text-secondary" style="font-size:3rem"></i><p class="font-extrabold text-lg">لا يوجد مطلوب منك الآن</p><p class="text-sm text-base-content/70">يصلك تنبيه على الواتساب عند وصول مهمة جديدة.</p></div></div>`;
-  const M = [can("coord") ? ["weeks", "ti-calendar-week", "جدول المواعيد", "حالة كل يوم، وإدخال داعية، والإغلاق"] : null, can("coord") || can("exec") ? ["lectures", "ti-list-details", "المحاضرات", "القادمة والسابقة ومراحل كل طلب"] : null, can("coord") ? ["invite", "ti-send", "دعوة الداعيات", "إرسال رابط الحجز ورابط الزووم"] : null, G.roles.includes("tech") ? ["settings", "ti-settings", "الإعدادات", "للمشرف التقني"] : null].filter(Boolean);
+  const M = [can("coord") ? ["weeks", "ti-calendar-week", "جدول المواعيد", "حالة كل يوم، وإدخال داعية، والإغلاق"] : null, can("coord") || can("exec") ? ["lectures", "ti-list-details", "المحاضرات", "القادمة والسابقة ومراحل كل طلب"] : null, can("coord") ? ["invite", "ti-send", "دعوة الداعيات", "إرسال رابط الحجز ورابط الزووم"] : null, G.staff ? ["reports", "ti-chart-bar", "التقارير", "مؤشرات الفترة وتنزيل PDF وExcel"] : null, G.roles.includes("tech") ? ["settings", "ti-settings", "الإعدادات", "للمشرف التقني"] : null].filter(Boolean);
   if (M.length) h += `<div class="grid sm:grid-cols-2 gap-3 pt-2">${M.map(([k, i, t, d]) => `<a href="#${k}" class="flex items-center gap-4 bg-base-100 rounded-2xl shadow-sm p-4 border border-base-300 hover:border-primary"><span class="grid place-items-center w-10 h-10 rounded-xl bg-primary/10 text-primary shrink-0"><i class="ti ${i} text-xl"></i></span><span class="min-w-0"><span class="block font-extrabold text-primary">${t}</span><span class="block text-sm text-base-content/70">${d}</span></span><i class="ti ti-chevron-left ms-auto text-base-content/40"></i></a>`).join("")}</div>`;
   if (!matchMedia("(display-mode: standalone)").matches && !navigator.standalone && !localStorage.getItem("l2inst")) h += `<div class="alert bg-base-100 shadow-sm text-sm"><i class="ti ti-device-mobile text-xl text-primary"></i><span>ثبّت الرابط على شاشة جوالك ليفتح كتطبيق.</span><div class="flex gap-1"><button class="btn btn-sm btn-primary" data-a="install">تثبيت</button><button class="btn btn-sm btn-ghost" data-a="noinst" aria-label="إخفاء"><i class="ti ti-x"></i></button></div></div>`;
   if (G.mine.length) h += `<h2 class="text-lg font-extrabold pt-1">محاضراتي</h2>` + G.mine.map(mineCard).join("");
@@ -150,6 +150,50 @@ function invite() {
   <section class="card bg-base-100 shadow-sm"><div class="card-body p-4 gap-2"><h2 class="font-extrabold text-lg text-primary"><i class="ti ti-video"></i> رابط الزووم الثابت</h2><p class="text-sm text-base-content/70">يُستخدم لكل المحاضرات، ويمكن تغييره هنا متى تغيّر.</p><div class="join w-full"><input id="defl" class="input input-bordered join-item w-full" dir="ltr" aria-label="رابط الزووم الثابت" value="${esc(S.defLink)}"><button class="btn btn-primary join-item" data-a="deflink">حفظ</button></div></div></section>`;
 }
 
+// ===== التقارير
+const RP = { kind: "", p: "month", from: "", to: "" }; let LASTREP = null;
+const hFmt = new Intl.DateTimeFormat("en-u-ca-islamic-umalqura-nu-latn", { timeZone: "UTC", year: "numeric", month: "numeric", day: "numeric" });
+const hOf = (d) => { const o = {}; hFmt.formatToParts(new Date(d + "T00:00:00Z")).forEach((x) => (o[x.type] = +x.value || o[x.type])); return o; };
+const dAdd = (d, n) => new Date(Date.parse(d + "T00:00:00Z") + n * 864e5).toISOString().slice(0, 10);
+const tday = () => new Date(Date.now() + 3 * 36e5).toISOString().slice(0, 10);
+function hStart(d, unit) { const h = hOf(d); let x = d; while (true) { const y = dAdd(x, -1), hy = hOf(y); if (unit === "month" ? hy.month !== h.month : hy.year !== h.year) return x; x = y; } }
+function period(p) {
+  const t = tday();
+  if (p === "month") return [hStart(t, "month"), t];
+  if (p === "prev") { const e = dAdd(hStart(t, "month"), -1); return [hStart(e, "month"), e]; }
+  if (p === "q") return [hStart(dAdd(hStart(dAdd(hStart(t, "month"), -1), "month"), -1), "month"), t];
+  if (p === "year") return [hStart(t, "year"), t];
+  return [RP.from || hStart(t, "month"), RP.to || t];
+}
+async function repLoad() {
+  const m = $("#main"); m.innerHTML = '<div class="skeleton h-40 w-full"></div>';
+  const [f, t] = period(RP.p); RP.from = f; RP.to = t;
+  try { const D = await api("/api/rep/sum?kind=" + RP.kind + "&from=" + f + "&to=" + t); RP.kind = D.kind; LASTREP = D; m.innerHTML = repView(D); }
+  catch (x) { m.innerHTML = `<div class="alert alert-error">${esc(x.message)}</div>`; }
+}
+function repView(D) {
+  const K = D.k, qs = "kind=" + D.kind + "&from=" + RP.from + "&to=" + RP.to;
+  const tile = (t, v, u, hl) => `<div class="rounded-2xl border ${hl ? "border-primary/30 bg-primary/5" : "border-base-300 bg-base-100"} p-3 text-center"><div class="text-2xl font-extrabold text-primary">${v == null || v === "" ? "—" : v}${u ? `<span class="text-sm font-bold"> ${u}</span>` : ""}</div><div class="text-sm text-base-content/70">${t}</div></div>`;
+  const P = [["month", "هذا الشهر"], ["prev", "الشهر الماضي"], ["q", "آخر 3 أشهر"], ["year", "هذه السنة"], ["custom", "مخصص"]];
+  let h = `<div class="bg-base-100 rounded-2xl border border-base-300 p-3 space-y-3">
+    ${D.kinds.length > 1 ? `<div class="join w-full">${D.kinds.map((k) => `<button class="btn btn-sm join-item flex-1 ${k === D.kind ? "btn-primary" : "btn-ghost border-base-300"}" data-a="rkind" data-k="${k}">${k === "permits" ? "سجل الفسوح" : "التقرير العام"}</button>`).join("")}</div>` : ""}
+    <div class="flex flex-wrap gap-1">${P.map(([k, t]) => `<button class="btn btn-xs ${RP.p === k ? "btn-secondary" : "btn-ghost border-base-300"}" data-a="rper" data-k="${k}">${t}</button>`).join("")}</div>
+    ${RP.p === "custom" ? `<div class="grid grid-cols-2 gap-2"><label class="form-control"><span class="label-text text-xs">من</span><input id="rF" type="date" class="input input-bordered input-sm" value="${RP.from}"></label><label class="form-control"><span class="label-text text-xs">إلى</span><input id="rT" type="date" class="input input-bordered input-sm" value="${RP.to}"></label></div><button class="btn btn-sm btn-primary w-full" data-a="rgo">عرض</button>` : ""}
+    <div class="text-sm text-base-content/70"><i class="ti ti-calendar"></i> ${esc(D.period)}</div>
+    <div class="grid grid-cols-2 gap-2"><a class="btn btn-primary" href="/rep/pdf?${qs}" target="_blank" rel="noopener"><i class="ti ti-file-type-pdf"></i> تنزيل PDF</a><a class="btn btn-secondary" href="/rep/xlsx?${qs}"><i class="ti ti-file-spreadsheet"></i> تنزيل Excel</a></div>
+  </div>`;
+  if (D.kind === "permits") {
+    h += `<div class="grid grid-cols-2 sm:grid-cols-4 gap-2">${tile("طلبات الفسح", K.permitReq, "", 1)}${tile("فسوح مسجّلة", K.permitDone)}${tile("بانتظار الفسح", K.permitWait)}${tile("متوسط المدة", K.permitDays, "يوم")}</div>`;
+    h += `<div class="bg-base-100 rounded-2xl border border-base-300 divide-y divide-base-200">${D.permits.map((r) => `<div class="p-3 flex items-center justify-between gap-2"><div class="min-w-0"><div class="text-sm text-base-content/60">${esc(r.date)}</div><div class="font-bold truncate">«${esc(r.title)}»</div><div class="text-sm">أ. ${esc(r.name)}</div></div><div class="text-center shrink-0">${r.permit ? `<div class="font-extrabold text-primary" dir="ltr">${esc(r.permit)}</div><div class="text-xs text-base-content/60">${esc(r.days)} يوم</div>` : `<span class="badge badge-warning">بانتظار الفسح</span>`}</div></div>`).join("") || '<p class="p-4 text-sm text-base-content/60">لا توجد طلبات فسح في هذه الفترة.</p>'}</div>`;
+  } else {
+    h += `<div class="grid grid-cols-2 sm:grid-cols-4 gap-2">${tile("المحاضرات المنفّذة", K.done, "", 1)}${tile("إجمالي الحاضرات", K.att, "", 1)}${tile("متوسط التقييم", K.rating, "من 5", 1)}${tile("الداعيات", K.speakers)}${tile("متوسط الحاضرات", K.attAvg)}${tile("داعيات جديدات", K.newSpk)}${tile("إشغال المواعيد", K.occ, "٪")}${tile("قادمة", K.up)}</div>`;
+    if (K.missingAtt) h += `<div class="alert alert-warning py-2 text-sm"><i class="ti ti-alert-triangle"></i> ${K.missingAtt} محاضرة بلا عدد حاضرات. سجّليه من «المحاضرات».</div>`;
+    h += `<h2 class="font-extrabold text-primary pt-1">المحاضرات المنفّذة</h2><div class="bg-base-100 rounded-2xl border border-base-300 divide-y divide-base-200">${D.lectures.map((r) => `<div class="p-3 flex items-center justify-between gap-2"><div class="min-w-0"><div class="text-sm text-base-content/60">${esc(r.date)} · ${esc(r.axis)}</div><div class="font-bold truncate">«${esc(r.title)}»</div><div class="text-sm">أ. ${esc(r.name)}</div></div><div class="text-center shrink-0 text-sm"><div><b class="text-primary">${r.att == null ? "—" : r.att}</b> حاضرة</div><div>${r.rt ? "★ " + r.rt : ""}</div></div></div>`).join("") || '<p class="p-4 text-sm text-base-content/60">لا توجد محاضرات منفّذة في هذه الفترة.</p>'}</div>`;
+    if (D.axes.length) h += `<h2 class="font-extrabold text-primary pt-1">المحاور</h2><div class="bg-base-100 rounded-2xl border border-base-300 p-3 space-y-2">${D.axes.map((a) => `<div><div class="flex justify-between text-sm"><span>${esc(a.axis)}</span><b>${a.n}</b></div><progress class="progress progress-primary w-full" value="${a.n}" max="${Math.max(...D.axes.map((x) => x.n))}"></progress></div>`).join("")}</div>`;
+  }
+  return h;
+}
+
 // ===== الإعدادات
 let T = null;
 function settings() {
@@ -192,7 +236,7 @@ async function apCheck() {
 }
 
 // ===== الرسم والتنقل
-const TITLE = { lectures: "المحاضرات", weeks: "جدول المواعيد", invite: "دعوة الداعيات", settings: "الإعدادات" };
+const TITLE = { lectures: "المحاضرات", weeks: "جدول المواعيد", invite: "دعوة الداعيات", reports: "التقارير", settings: "الإعدادات" };
 async function draw() {
   VIEW = location.hash.slice(1); const m = $("#main");
   if (!TITLE[VIEW] || !G.staff) { VIEW = ""; $("#back").classList.add("hidden"); $("#hi").textContent = "أهلاً " + (G.name || ""); m.innerHTML = home(); authCard(); apCheck(); return; }
@@ -200,6 +244,7 @@ async function draw() {
   m.innerHTML = '<div class="skeleton h-40 w-full"></div>';
   try {
     if (VIEW === "settings") { T = await api("/api/tech/state"); m.innerHTML = settings(); }
+    else if (VIEW === "reports") { await repLoad(); }
     else { S = await api("/api/staff/state"); m.innerHTML = VIEW === "lectures" ? lectures() : VIEW === "invite" ? invite() : weeks(); }
   } catch (x) { m.innerHTML = `<div class="alert alert-error">${esc(x.message)}</div>`; }
 }
@@ -221,6 +266,9 @@ document.addEventListener("click", async (e) => {
   const b = e.target.closest("[data-a]"); if (!b) return;
   const a = b.dataset.a, id = +b.dataset.id || 0, t = G.tasks.find((x) => x.id === id);
   if (a === "open") return openL(id);
+  if (a === "rkind") { RP.kind = b.dataset.k; return repLoad(); }
+  if (a === "rper") { RP.p = b.dataset.k; if (RP.p === "custom" && LASTREP) { $("#main").innerHTML = repView(LASTREP); return; } return repLoad(); }
+  if (a === "rgo") { RP.from = $("#rF").value; RP.to = $("#rT").value; return repLoad(); }
   if (a === "pedit" || a === "padd") { const p = a === "pedit" ? T.people.find((x) => x.id === id) : null;
     $("#dlgBox").innerHTML = `<h3 class="font-extrabold text-lg text-primary mb-3">${p ? "تعديل " + esc(ROLE[p.role] || p.role) : "إضافة شخص"}</h3><div class="grid gap-2">
       ${p ? "" : `<label class="form-control"><span class="label-text">الدور</span><select id="pR" class="select select-bordered">${Object.entries(ROLE).map(([k, v]) => `<option value="${k}">${v}</option>`).join("")}</select></label>`}
