@@ -9,6 +9,10 @@
 <link href="https://fonts.googleapis.com/css2?family=Almarai:wght@400;700;800&display=swap" rel="stylesheet">
 <link href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@3.19.0/dist/tabler-icons.min.css" rel="stylesheet">
 <link href="/a/app.css" rel="stylesheet">
+<link rel="manifest" href="/manifest.json">
+<link rel="apple-touch-icon" href="/a/icon-180.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="اللقاء الأسبوعي">
 </head>
 <body class="bg-base-200 min-h-screen">
 <div id="testBar" class="hidden bg-warning text-warning-content text-sm font-bold text-center py-2 px-3"><i class="ti ti-flask"></i> وضع التجربة — الرسائل تصل إلى المشرف التقني فقط، لا لأصحابها</div>
@@ -39,6 +43,7 @@ const K = {
   permit: ["ti-file-certificate", "مطلوب طلب الفسح من الوزارة"],
   announce: ["ti-speakerphone", "الإعلان جاهز للنشر"],
   attend: ["ti-users", "سجّلي عدد الحاضرات"],
+  low: ["ti-calendar-exclamation", "المحاضرات المحجوزة قليلة"],
 };
 const permitText = (t) => ["يوم / " + t.day, "التاريخ / " + t.hText, "الداعية / " + t.name, "عنوان المحاضرة / " + t.title, "المحور / " + (t.axis || ""), "الوقت / بعد صلاة المغرب 7:30 م", "المكان / عن بُعد (زووم)"].join("\n");
 const two = (a, b) => `<div class="grid grid-cols-2 gap-2">${a}${b}</div>`;
@@ -50,9 +55,12 @@ function task(t) {
   if (t.kind === "announce") b = two(`<a class="btn btn-secondary" target="_blank" href="/poster/${t.date}"><i class="ti ti-photo"></i> فتح الإعلان</a>`, `<button class="btn btn-outline" data-a="announced" data-id="${t.id}"><i class="ti ti-check"></i> تم النشر</button>`);
   if (t.kind === "hall") b = two(t.link ? `<a class="btn btn-outline" target="_blank" href="${esc(t.link)}"><i class="ti ti-video"></i> الزووم</a>` : `<span class="text-error text-sm self-center">لا يوجد رابط</span>`, `<button class="btn btn-primary" data-a="hall" data-id="${t.id}"><i class="ti ti-check"></i> فُتحت القاعة</button>`);
   if (t.kind === "nolink") b = `<div class="join w-full"><input id="ln${t.id}" class="input input-bordered join-item w-full" dir="ltr" placeholder="https://zoom.us/j/..." aria-label="رابط الزووم"><button class="btn btn-primary join-item" data-a="link" data-id="${t.id}">حفظ</button></div>`;
+  if (t.kind === "low") b = `<p class="text-sm">محجوز ${t.n} فقط في الأسابيع الستة القادمة. يمكن إعادة دعوة الداعيات اللاتي شاركن سابقاً برسالة واحدة.</p><button class="btn btn-primary" data-a="reinvite"><i class="ti ti-send"></i> إعادة دعوة السابقات</button>`;
   if (t.kind === "attend") b = `<div class="join w-full"><input id="at${t.id}" class="input input-bordered join-item w-full text-center" inputmode="numeric" placeholder="العدد" aria-label="عدد الحاضرات"><button class="btn btn-primary join-item" data-a="att" data-id="${t.id}">حفظ</button></div>`;
+  const head = `<div class="flex items-center gap-2 text-sm font-extrabold text-primary"><i class="ti ${K[t.kind][0]} text-lg"></i>${K[t.kind][1]}</div>`;
+  if (t.kind === "low") return `<article class="card bg-base-100 shadow-sm"><div class="card-body p-4 gap-3">${head}${b}</div></article>`;
   return `<article class="card bg-base-100 shadow-sm"><div class="card-body p-4 gap-3">
-    <div class="flex items-center gap-2 text-sm font-extrabold text-primary"><i class="ti ${K[t.kind][0]} text-lg"></i>${K[t.kind][1]}</div>
+    ${head}
     <div><div class="text-xs text-base-content/70">${esc(t.when)} · بعد المغرب</div><div class="font-extrabold text-lg leading-snug">«${esc(t.title)}»</div><div class="text-sm">أ. ${esc(t.name)}</div></div>
     ${t.note ? `<div class="alert alert-warning py-2 text-sm"><i class="ti ti-alert-triangle"></i>${esc(t.note)}</div>` : ""}${b}</div></article>`;
 }
@@ -70,6 +78,7 @@ function home() {
   else if (G.staff) h += `<div class="card bg-base-100 shadow-sm"><div class="card-body items-center text-center py-8"><i class="ti ti-circle-check text-secondary" style="font-size:3rem"></i><p class="font-extrabold text-lg">لا يوجد مطلوب منك الآن</p><p class="text-sm text-base-content/70">يصلك تنبيه على الواتساب عند وصول مهمة جديدة.</p></div></div>`;
   const M = [can("coord") || can("exec") ? ["lectures", "ti-list-details", "المحاضرات"] : null, can("coord") ? ["weeks", "ti-calendar-week", "المواعيد والدعوات"] : null, G.roles.includes("tech") ? ["settings", "ti-settings", "الإعدادات"] : null].filter(Boolean);
   if (M.length) h += `<div class="grid grid-cols-${M.length} gap-2 pt-2">${M.map(([k, i, t]) => `<a href="#${k}" class="btn h-auto py-4 flex-col gap-1 bg-base-100 border-base-300"><i class="ti ${i} text-2xl text-primary"></i><span class="text-sm">${t}</span></a>`).join("")}</div>`;
+  if (!matchMedia("(display-mode: standalone)").matches && !navigator.standalone && !localStorage.getItem("l2inst")) h += `<div class="alert bg-base-100 shadow-sm text-sm"><i class="ti ti-device-mobile text-xl text-primary"></i><span>ثبّت الرابط على شاشة جوالك ليفتح كتطبيق.</span><div class="flex gap-1"><button class="btn btn-sm btn-primary" data-a="install">تثبيت</button><button class="btn btn-sm btn-ghost" data-a="noinst" aria-label="إخفاء"><i class="ti ti-x"></i></button></div></div>`;
   if (G.mine.length) h += `<h2 class="text-sm font-extrabold pt-3">محاضراتي</h2>` + G.mine.map(mineCard).join("");
   if (!G.staff) h += (G.mine.length ? "" : `<div class="alert">لا توجد محاضرات قادمة بهذا الرقم.</div>`) + `<a class="btn btn-outline w-full" href="/"><i class="ti ti-calendar-plus"></i> حجز موعد جديد</a>`;
   return h;
@@ -103,6 +112,7 @@ function weeks() {
   return `<section class="card bg-base-100 shadow-sm"><div class="card-body p-4 gap-2"><h2 class="font-extrabold text-primary"><i class="ti ti-send"></i> دعوة داعية</h2>
     <div class="grid grid-cols-2 gap-2"><input id="invN" class="input input-bordered input-sm" placeholder="الاسم (اختياري)" aria-label="الاسم"><input id="invP" class="input input-bordered input-sm" dir="ltr" inputmode="tel" placeholder="05xxxxxxxx" aria-label="الجوال"></div>
     <button class="btn btn-secondary btn-sm" data-a="invite"><i class="ti ti-brand-whatsapp"></i> إرسال رابط الحجز</button>
+    <button class="btn btn-ghost btn-sm" data-a="reinvite"><i class="ti ti-users-group"></i> إعادة دعوة الداعيات اللاتي شاركن سابقاً</button>
     ${S.invites.length ? `<details><summary class="text-xs cursor-pointer text-base-content/70">دعوات آخر 30 يوماً (${S.invites.length})</summary><ul class="text-xs mt-1 space-y-1">${S.invites.map((v) => `<li>${esc(v.name || v.phone)} — ${esc(v.sent_at.slice(0, 10))}${LS().some((l) => l.phone === v.phone) ? " · حجزت ✓" : ""}</li>`).join("")}</ul></details>` : ""}</div></section>
   ${S.wishes.length ? `<section class="card bg-base-100 shadow-sm"><div class="card-body p-4 gap-2"><h2 class="font-extrabold text-primary"><i class="ti ti-calendar-question"></i> يرغبن في يوم آخر (${S.wishes.length})</h2>${S.wishes.map((w) => `<div class="flex justify-between items-center gap-2 text-sm"><div><b>${esc(w.name)}</b> <span class="text-xs text-base-content/60">${w.pref === "tue" ? "الثلاثاء" : "يوم آخر"}${w.notified ? " · نُبّهت" : ""}</span></div><div class="flex"><a class="btn btn-ghost btn-xs" target="_blank" href="${waLink(w.phone)}" aria-label="مراسلة"><i class="ti ti-brand-whatsapp"></i></a><button class="btn btn-ghost btn-xs text-error" data-a="wdel" data-w="${w.id}" aria-label="حذف"><i class="ti ti-trash"></i></button></div></div>`).join("")}</div></section>` : ""}
   <h2 class="font-extrabold text-primary pt-2">المواعيد الشاغرة (${free.length})</h2>
@@ -153,6 +163,9 @@ document.addEventListener("click", async (e) => {
   const b = e.target.closest("[data-a]"); if (!b) return;
   const a = b.dataset.a, id = +b.dataset.id || 0, t = G.tasks.find((x) => x.id === id);
   if (a === "open") return openL(id);
+  if (a === "noinst") { try { localStorage.setItem("l2inst", "1"); } catch (_) {} return draw(); }
+  if (a === "install") { if (window.DEFER) { DEFER.prompt(); const c = await DEFER.userChoice; if (c.outcome === "accepted") { try { localStorage.setItem("l2inst", "1"); } catch (_) {} draw(); } return; } $("#dlgBox").innerHTML = `<h3 class="font-extrabold text-lg text-primary mb-2">تثبيت الرابط على الجوال</h3><ol class="list-decimal ps-5 space-y-2 text-sm"><li><b>آيفون (Safari):</b> اضغط زرّ المشاركة <i class="ti ti-share"></i> أسفل الشاشة، ثم «إضافة إلى الشاشة الرئيسية».</li><li><b>أندرويد (Chrome):</b> اضغط القائمة <i class="ti ti-dots-vertical"></i> أعلى الشاشة، ثم «تثبيت التطبيق» أو «إضافة إلى الشاشة الرئيسية».</li></ol><div class="modal-action"><form method="dialog"><button class="btn btn-sm">تم</button></form></div>`; return dlg.showModal(); }
+  if (a === "reinvite") { if (!confirm("إرسال دعوة للداعيات اللاتي شاركن سابقاً وليس لهن حجز قادم؟")) return; return busy(b, async () => { try { const r = await api("/api/staff/reinvite", {}); toast(r.n ? "أُرسلت الدعوة إلى " + r.n + " داعية" : "لا توجد داعيات للدعوة الآن"); } catch (x) { toast(x.message, 1); } }); }
   if (a === "copy") return navigator.clipboard.writeText(permitText(t)).then(() => toast("نُسخت البيانات"), () => prompt("انسخ البيانات:", permitText(t)));
   if (a === "send") return run(b, "/api/staff/send", { id }, "أُرسلت للاعتماد");
   if (a === "approve") { if (confirm("اعتماد محاضرة «" + t.title + "»؟ سيُرسل طلب الفسح.")) run(b, "/api/staff/approve", { id }, "تم الاعتماد، وأُرسل طلب الفسح"); return; }
@@ -173,6 +186,8 @@ document.addEventListener("click", async (e) => {
   if (a === "runtest") return run(b, "/api/tech/run-test", {}, "اكتملت التجربة، وتصلك رسائلها");
   if (a === "cleantest") { if (confirm("حذف كل بيانات التجربة؟")) run(b, "/api/tech/clean-test", {}, "حُذفت بيانات التجربة"); return; }
 });
+addEventListener("beforeinstallprompt", (e) => { e.preventDefault(); window.DEFER = e; });
+if ("serviceWorker" in navigator) navigator.serviceWorker.register("/sw.js").catch(() => {});
 load();
 </script>
 </body>

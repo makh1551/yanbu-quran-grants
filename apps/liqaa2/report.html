@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>التقرير الشهري — اللقاء الأسبوعي المتجدد</title>
+<link href="https://fonts.googleapis.com/css2?family=Almarai:wght@400;700;800&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box}body{margin:0;background:#dfe7ee;font-family:Almarai,system-ui,sans-serif}
+#wrap{width:min(540px,96vw);aspect-ratio:1080/1350;margin:16px auto;overflow:hidden;box-shadow:0 10px 30px rgba(0,0,0,.18)}
+#c{width:1080px;height:1350px;transform-origin:top right;background:#F5F1E8;color:#123E52;position:relative;overflow:hidden}
+.top{background:#123E52;color:#fff;padding:56px 70px 70px;border-radius:0 0 56px 56px}
+.top small{font-size:26px;color:#e8dcc2}.top h1{font-size:62px;margin:8px 0 0}.top .m{display:inline-block;margin-top:18px;background:#B8892B;color:#1d1405;font-weight:800;font-size:32px;padding:8px 30px;border-radius:999px}
+.g{display:grid;grid-template-columns:1fr 1fr;gap:22px;padding:40px 70px 0}
+.s{background:#fff;border:3px solid #e2d6bb;border-radius:28px;padding:24px 28px}
+.s b{display:block;font-size:72px;line-height:1.1;color:#123E52}.s span{font-size:26px;color:#6b7b85;font-weight:700}
+.l{margin:30px 70px 0;background:#fff;border-radius:28px;padding:22px 30px;font-size:26px;line-height:1.75}
+.l div{border-bottom:1px solid #eee5d3;padding:4px 0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.l div:last-child{border:0}
+.f{position:absolute;bottom:34px;left:70px;right:70px;font-size:22px;color:#6b7b85;text-align:center}
+</style>
+</head>
+<body>
+<div id="wrap"><div id="c">
+  <div class="top"><small>جمعية الدعوة والإرشاد وتوعية الجاليات بينبع · الجمعية الخيرية لتحفيظ القرآن الكريم بينبع</small><h1>اللقاء الأسبوعي المتجدد</h1><span class="m" id="mm">التقرير الشهري</span></div>
+  <div class="g" id="g"></div>
+  <div class="l" id="l"></div>
+  <div class="f">تقرير آلي من نظام «اللقاء الأسبوعي المتجدد»</div>
+</div></div>
+<script>
+const QS = new URLSearchParams(location.search), RAW = QS.get("raw") === "1";
+const wrap = document.getElementById("wrap"), c = document.getElementById("c");
+if (RAW) { document.body.style.background = "#fff"; wrap.style.width = "1080px"; wrap.style.margin = "0"; wrap.style.boxShadow = "none"; }
+function fit() { c.style.transform = "scale(" + wrap.clientWidth / 1080 + ")"; } fit(); addEventListener("resize", fit);
+const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (x) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[x]));
+fetch("/api/report?m=" + encodeURIComponent(QS.get("m") || "") + "&k=" + encodeURIComponent(QS.get("k") || "")).then((r) => r.json()).then(async (d) => {
+  if (d.error) { document.getElementById("mm").textContent = d.error; return; }
+  document.getElementById("mm").textContent = "تقرير شهر " + d.month;
+  const st = [["محاضرة منفّذة", d.count], ["داعية", d.speakers], ["حضور مسجَّل", d.attendees || "—"], ["متوسط التقييم", d.rating ? d.rating + " / 5" : "—"]];
+  document.getElementById("g").innerHTML = st.map(([t, v]) => `<div class="s"><b>${esc(v)}</b><span>${t}</span></div>`).join("") +
+    `<div class="s" style="grid-column:span 2;display:flex;justify-content:space-around;text-align:center"><div><b style="font-size:48px">${d.appr != null ? esc(d.appr) + " س" : "—"}</b><span>متوسط مدة الاعتماد</span></div><div><b style="font-size:48px">${d.perm != null ? esc(d.perm) + " يوم" : "—"}</b><span>متوسط مدة الفسح</span></div></div>`;
+  document.getElementById("l").innerHTML = d.list.length ? d.list.slice(0, 7).map((x) => `<div>• «${esc(x.title)}» — أ. ${esc(x.name)}</div>`).join("") : "<div>لا توجد محاضرات منفّذة هذا الشهر.</div>";
+  await document.fonts.ready; window.READY = true;
+});
+</script>
+</body>
+</html>

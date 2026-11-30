@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>شهادة شكر — اللقاء الأسبوعي المتجدد</title>
+<link href="https://fonts.googleapis.com/css2?family=Aref+Ruqaa:wght@400;700&family=Cairo:wght@500;700;800&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box}body{margin:0;background:#dfe7ee;font-family:Cairo,system-ui,sans-serif}
+#wrap{width:min(1100px,96vw);aspect-ratio:1600/1131;margin:16px auto;overflow:hidden;box-shadow:0 10px 30px rgba(0,0,0,.18)}
+#c{width:1600px;height:1131px;transform-origin:top right;position:relative;background:#fff;overflow:hidden;color:#5b2340}
+.frame{position:absolute;inset:34px;border:6px solid #a8256a;border-radius:28px}
+.frame2{position:absolute;inset:52px;border:2px solid #d8ac01;border-radius:20px}
+.pat{position:absolute;inset:0;background-image:radial-gradient(#f3dbe7 1.6px,transparent 1.6px);background-size:44px 44px;opacity:.7}
+.cor{position:absolute;width:520px;height:300px;border-radius:0 0 50% 50%;background:linear-gradient(180deg,#e7c6dc,#f3e3ee);opacity:.9;top:-170px}
+.cor.r{right:-170px;transform:rotate(-14deg)}.cor.l{left:-170px;transform:rotate(14deg)}
+.in{position:relative;height:100%;padding:90px 140px 80px;text-align:center;display:flex;flex-direction:column;align-items:center}
+.logos{width:360px;mix-blend-mode:multiply}
+.h{font-family:"Aref Ruqaa",serif;font-weight:700;font-size:96px;color:#a8256a;margin-top:6px;line-height:1.2}
+.sub{display:inline-block;background:#d8ac01;color:#111;font-weight:800;font-size:30px;padding:6px 38px;border-radius:16px;margin-top:4px}
+.p{font-size:31px;line-height:2;margin-top:26px;font-weight:700;color:#4a3340}
+.nm{font-family:"Aref Ruqaa",serif;font-size:72px;color:#a85f80;margin:8px 0 0;line-height:1.3}
+.t{color:#a8256a;font-weight:800}
+.dua{font-size:28px;margin-top:auto;color:#8a6b7b;font-weight:700}
+.sig{display:flex;justify-content:space-between;width:100%;margin-top:26px;font-size:24px;font-weight:700;color:#6b4c5c}
+.sig div{width:46%}
+</style>
+</head>
+<body>
+<div id="wrap"><div id="c"><div class="pat"></div><div class="cor r"></div><div class="cor l"></div><div class="frame"></div><div class="frame2"></div>
+<div class="in">
+  <img class="logos" src="/a/logos.jpg" alt="">
+  <div class="h">شهادة شكر وتقدير</div>
+  <div class="sub">اللقاء الأسبوعي المتجدد</div>
+  <div class="p">تتقدم جمعية الدعوة والإرشاد وتوعية الجاليات بمحافظة ينبع، بالتعاون مع الجمعية الخيرية لتحفيظ القرآن الكريم بمحافظة ينبع، بخالص الشكر والتقدير إلى الأستاذة</div>
+  <div class="nm" id="nm">…</div>
+  <div class="p" style="margin-top:6px">على مشاركتها المباركة بمحاضرة <span class="t" id="tt"></span><br>يوم <span id="dd"></span> عن بُعد، ضمن برنامج «اللقاء الأسبوعي المتجدد» للنساء.</div>
+  <div class="dua">سائلين الله أن يجعل ذلك في موازين حسناتها، وأن ينفع بعلمها.</div>
+  <div class="sig"><div>جمعية الدعوة والإرشاد وتوعية الجاليات بمحافظة ينبع</div><div>الجمعية الخيرية لتحفيظ القرآن الكريم بمحافظة ينبع</div></div>
+</div></div></div>
+<script>
+const QS = new URLSearchParams(location.search), RAW = QS.get("raw") === "1", id = location.pathname.split("/").pop();
+const wrap = document.getElementById("wrap"), c = document.getElementById("c");
+if (RAW) { document.body.style.background = "#fff"; wrap.style.width = "1600px"; wrap.style.margin = "0"; wrap.style.boxShadow = "none"; }
+function fit() { c.style.transform = "scale(" + wrap.clientWidth / 1600 + ")"; } fit(); addEventListener("resize", fit);
+fetch("/api/cert/" + id + "?k=" + encodeURIComponent(QS.get("k") || "")).then((r) => r.json()).then(async (d) => {
+  if (d.error) { document.getElementById("nm").textContent = d.error; return; }
+  document.getElementById("nm").textContent = d.name;
+  document.getElementById("tt").textContent = "«" + d.title + "»";
+  document.getElementById("dd").textContent = d.when;
+  if (d.name.length > 22) document.getElementById("nm").style.fontSize = "58px";
+  await document.fonts.ready; await Promise.all([...document.images].map((i) => (i.complete ? 0 : new Promise((r) => { i.onload = i.onerror = r; }))));
+  window.READY = true;
+});
+</script>
+</body>
+</html>

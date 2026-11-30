@@ -82,7 +82,8 @@ const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "
 const KINDS = { post: [1080, 1485], story: [1080, 1920], square: [1080, 1080], tonight: [1080, 1920] };
 const LBL = { post: "منشور", story: "حالة / ستوري", square: "مربع", tonight: "الليلة" };
 const date = location.pathname.split("/").pop();
-const qk = new URLSearchParams(location.search).get("f");
+const QS = new URLSearchParams(location.search), RAW = QS.get("raw") === "1";
+const qk = QS.get("f");
 const kind = KINDS[qk] ? qk : "post";
 const [W, H] = KINDS[kind];
 const scale = kind === "square" ? 1080 / 1485 : 1;
@@ -92,7 +93,8 @@ let D = null, PRE = null;
 
 $("#tabs").innerHTML = Object.entries(LBL).map(([k, l]) => `<a href="?f=${k}" class="${k === kind ? "on" : ""}">${l}</a>`).join("");
 const wrap = $("#wrap"), cv = $("#cv"), p = $("#p");
-wrap.style.width = "min(" + (kind === "post" || kind === "square" ? 560 : 420) + "px,96vw)";
+wrap.style.width = RAW ? W + "px" : "min(" + (kind === "post" || kind === "square" ? 560 : 420) + "px,96vw)";
+if (RAW) { document.body.style.background = "#fff"; document.body.style.margin = "0"; ["#tabs", ".bar", "#tip"].forEach((s) => ($(s).style.display = "none")); wrap.style.margin = "0"; wrap.style.boxShadow = "none"; }
 wrap.style.aspectRatio = W + "/" + H;
 cv.style.width = W + "px"; cv.style.height = H + "px";
 p.style.right = (kind === "square" ? sideW : 0) + "px";
@@ -122,10 +124,10 @@ fetch("/api/lecture/" + date).then(async (r) => { const j = await r.json(); if (
     const bot = kind === "tonight" ? "امسحي الرمز للدخول إلى المحاضرة" : esc(dayName + " " + hDate) + " هـ · بعد المغرب 7:30 م";
     $("#extra").innerHTML = `<div class="band top">${top}</div><div class="band bot">${bot}</div>`;
   }
-  const qrUrl = l.link || share;
+  const qrUrl = share; // رابط صفحة المحاضرة: يبقى صالحاً حتى لو تغيّر رابط الزووم
   try { const q = qrcode(0, "M"); q.addData(qrUrl); q.make(); $("#qr").innerHTML = q.createSvgTag({ margin: 0, scalable: true }); } catch (_) {}
   document.title = "إعلان المحاضرة — " + l.title;
-  setTimeout(prep, 900);
+  if (RAW) { (async () => { await document.fonts.ready; await Promise.all([...document.images].map((i) => (i.complete ? 0 : new Promise((r) => { i.onload = i.onerror = r; })))); window.READY = true; })(); } else setTimeout(prep, 900);
 }).catch((x) => { $("#msg").textContent = x.message; $("#msg").style.display = "block"; });
 
 async function shot() {
