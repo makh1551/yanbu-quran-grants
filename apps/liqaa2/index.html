@@ -8,9 +8,10 @@
 <meta property="og:title" content="اللقاء الأسبوعي المتجدد — حجز موعد محاضرة">
 <meta property="og:description" content="اختاري الموعد المناسب لكِ، واقترحي عنوان محاضرتكِ. محاضرات عن بُعد للنساء بعد صلاة المغرب.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Almarai:wght@400;700;800&display=swap" rel="stylesheet">
-<link href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@3.19.0/dist/tabler-icons.min.css" rel="stylesheet">
-<link href="/a/app.css?v=2611302" rel="stylesheet">
+<link href="/a/icons.css?v=2611303" rel="stylesheet">
+<link href="/a/app.css?v=2611303" rel="stylesheet">
 </head>
 <body class="bg-base-200 min-h-screen">
 <div id="brand"></div>
@@ -44,8 +45,8 @@
   </div></section>
 
   <section>
-    <div class="flex items-center justify-between mb-2"><h2 class="font-extrabold text-primary text-lg">المواعيد</h2><span id="freeN" class="badge badge-secondary"></span></div>
-    <div id="weeks" class="space-y-5"><div class="skeleton h-24 w-full"></div><div class="skeleton h-24 w-full"></div></div>
+    <div class="flex items-center justify-between mb-2"><h2 class="font-extrabold text-primary text-lg">المواعيد</h2><span id="freeN" class="badge badge-secondary empty:hidden"></span></div>
+    <div id="weeks" class="space-y-5"><div class="text-center py-8 text-base-content/70"><span class="loading loading-spinner loading-lg text-primary"></span><p class="mt-2">جارٍ تحميل المواعيد…</p></div></div>
   </section>
 
   <section class="flex flex-wrap items-center justify-between gap-3 bg-amber-50 border border-amber-200 rounded-2xl p-4">
@@ -106,7 +107,7 @@
   <form method="dialog" class="modal-backdrop"><button>إغلاق</button></form>
 </dialog>
 
-<script src="/a/core.js?v=2611302"></script>
+<script src="/a/core.js?v=2611303"></script>
 <script>
 let W = [], cur = null, pick = {}, day = "wed";
 const ST = { free: ["شاغر", "badge-secondary"], booked: ["محجوز", "badge-ghost"], approved: ["محجوز", "badge-ghost"], closed: ["لا لقاء", "badge-ghost"] };
