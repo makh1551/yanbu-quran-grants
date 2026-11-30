@@ -10,8 +10,8 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Almarai:wght@400;700;800&display=swap" rel="stylesheet">
-<link href="/a/icons.css?v=2611310" rel="stylesheet">
-<link href="/a/app.css?v=2611310" rel="stylesheet">
+<link href="/a/icons.css?v=2611311" rel="stylesheet">
+<link href="/a/app.css?v=2611311" rel="stylesheet">
 </head>
 <body class="bg-base-200 min-h-screen">
 <div id="brand"></div>
@@ -67,7 +67,7 @@
       <label class="form-control"><span class="label-text mb-1">رقم الجوال</span><input name="phone" class="input input-bordered" dir="ltr" inputmode="tel" autocomplete="tel" placeholder="05xxxxxxxx" required></label>
       <fieldset><legend class="label-text mb-1">هل أنتِ مسجلة في منصة تيسير؟</legend><div class="join w-full" data-pick="taysir"><button type="button" class="btn join-item flex-1" data-v="نعم">نعم</button><button type="button" class="btn join-item flex-1" data-v="لا">لا</button></div></fieldset>
       <fieldset><legend class="label-text mb-1">الوقت المناسب لكِ</legend><div class="join w-full" data-pick="ptime"><button type="button" class="btn join-item flex-1" data-v="بعد المغرب">بعد المغرب</button><button type="button" class="btn join-item flex-1" data-v="بعد العشاء">بعد العشاء</button></div></fieldset>
-      <label class="form-control"><span class="label-text mb-1">عنوان المحاضرة المقترح</span><input name="title" class="input input-bordered" required maxlength="140"></label>
+      <label class="form-control"><span class="label-text mb-1">عنوان المحاضرة المقترح</span><input name="title" class="input input-bordered" required minlength="8" maxlength="90"><span class="text-xs text-base-content/60 mt-1">عنوان واضح بصياغة رسمية، بلا رموز أو تعابير عامية. مثال: «أثر القرآن الكريم في بناء الأسرة»</span></label>
       <label class="form-control"><span class="label-text mb-1">نبذة مختصرة (اختياري)</span><textarea name="summary" class="textarea textarea-bordered" rows="2" maxlength="500"></textarea></label>
       <input name="hp" class="hidden" tabindex="-1" autocomplete="off" aria-hidden="true">
       <p id="bookErr" class="text-error text-sm min-h-5" role="alert"></p>
@@ -107,7 +107,7 @@
   <form method="dialog" class="modal-backdrop"><button>إغلاق</button></form>
 </dialog>
 
-<script src="/a/core.js?v=2611310"></script>
+<script src="/a/core.js?v=2611311"></script>
 <script>
 let W = [], cur = null, pick = {}, day = "wed";
 const ST = { free: ["شاغر", "badge-secondary"], booked: ["محجوز", "badge-ghost"], approved: ["محجوز", "badge-ghost"], closed: ["لا لقاء", "badge-ghost"] };

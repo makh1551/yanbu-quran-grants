@@ -8,8 +8,8 @@
 <title>اللقاء الأسبوعي المتجدد</title>
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Almarai:wght@400;700;800&display=swap" rel="stylesheet">
-<link href="/a/icons.css?v=2611310" rel="stylesheet">
-<link href="/a/app.css?v=2611310" rel="stylesheet">
+<link href="/a/icons.css?v=2611311" rel="stylesheet">
+<link href="/a/app.css?v=2611311" rel="stylesheet">
 <link rel="manifest" href="/manifest.json">
 <link rel="apple-touch-icon" href="/a/icon-180.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -28,7 +28,7 @@
 <main class="max-w-4xl mx-auto px-3 sm:px-4 py-5 space-y-4" id="main"><div class="text-center py-10"><span class="loading loading-spinner loading-lg text-primary"></span></div></main>
 <dialog id="dlg" class="modal"><div class="modal-box max-w-lg" id="dlgBox"></div><form method="dialog" class="modal-backdrop"><button>إغلاق</button></form></dialog>
 <!-- grid-cols-1 grid-cols-2 grid-cols-3 -->
-<script src="/a/core.js?v=2611310"></script>
+<script src="/a/core.js?v=2611311"></script>
 <script>
 let G = null, S = null, VIEW = "";
 const addD = (d, n) => new Date(Date.parse(d + "T00:00:00Z") + n * 864e5).toISOString().slice(0, 10);
@@ -48,12 +48,14 @@ const K = {
   low: ["ti-calendar-exclamation", "المحاضرات المحجوزة قليلة"],
 };
 const permitText = (t) => ["يوم / " + t.day, "التاريخ / " + t.hText, "الداعية / " + t.name, "عنوان المحاضرة / " + t.title, "المحور / " + (t.axis || ""), "الوقت / بعد صلاة المغرب 7:30 م", "المكان / عن بُعد (زووم)"].join("\n");
+const RETL = { speaker: "أُرجعت للداعية", approver: "ملاحظة الاعتماد", permit: "طلب تعديل العنوان من الفسح", coord: "عُدّلت بعد اعتمادها" };
+const retBox = (t) => !t.rounds ? "" : `<div class="rounded-xl border border-error/30 bg-error/5 p-3 text-sm space-y-1"><div class="font-bold text-error"><i class="ti ti-arrow-back-up"></i> ${t.kind === "coord" ? esc(RETL[t.retBy] || "إرجاع") : "طلب معاد"} · المرور ${t.rounds + 1}</div>${t.retReason ? `<div>${esc(t.retReason)}</div>` : ""}${t.retSuggest && t.kind === "coord" ? `<div>العنوان المقترح: <b>«${esc(t.retSuggest)}»</b></div>` : ""}${t.prevTitle && t.prevTitle !== t.title ? `<div class="text-base-content/70">العنوان كان: «${esc(t.prevTitle)}»</div>` : ""}</div>`;
 const two = (a, b) => `<div class="grid grid-cols-2 gap-2">${a}${b}</div>`;
 function task(t) {
   let b = "";
-  if (t.kind === "coord") b = `<div class="flex flex-wrap gap-1"><span class="badge badge-outline">تيسير: ${esc(t.taysir || "—")}</span><span class="badge badge-outline">يناسبها: ${esc(t.ptime || "—")}</span></div>${t.summary ? `<p class="text-sm bg-base-200 rounded-lg p-2">${esc(t.summary)}</p>` : ""}` + two(`<a class="btn btn-outline" target="_blank" href="${waLink(t.phone)}"><i class="ti ti-brand-whatsapp"></i> تواصلي معها</a>`, `<button class="btn btn-primary" data-a="send" data-id="${t.id}"><i class="ti ti-send"></i> أرسليها للاعتماد</button>`) + `<button class="btn btn-ghost border-base-300" data-a="openT" data-id="${t.id}"><i class="ti ti-pencil"></i> تعديل البيانات أو اليوم أو إلغاء الحجز</button>`;
+  if (t.kind === "coord") b = `<div class="flex flex-wrap gap-1"><span class="badge badge-outline">تيسير: ${esc(t.taysir || "—")}</span><span class="badge badge-outline">يناسبها: ${esc(t.ptime || "—")}</span></div>${t.summary ? `<p class="text-sm bg-base-200 rounded-lg p-2">${esc(t.summary)}</p>` : ""}` + two(`<a class="btn btn-outline" target="_blank" href="${waLink(t.phone)}"><i class="ti ti-brand-whatsapp"></i> تواصلي معها</a>`, `<button class="btn btn-primary" data-a="send" data-id="${t.id}"><i class="ti ti-send"></i> أرسليها للاعتماد</button>`) + (t.retSuggest ? `<button class="btn btn-secondary" data-a="usesug" data-id="${t.id}"><i class="ti ti-check"></i> اعتماد العنوان المقترح وإرسالها للاعتماد</button>` : "") + two(`<button class="btn btn-ghost border-base-300" data-a="openT" data-id="${t.id}"><i class="ti ti-pencil"></i> تعديل أو إلغاء</button>`, `<button class="btn btn-ghost border-base-300" data-a="tospk" data-id="${t.id}"><i class="ti ti-arrow-back-up"></i> إرجاع للداعية</button>`) + (G.rej && G.rej.length ? `<details class="text-sm"><summary class="cursor-pointer text-base-content/70">عناوين سبق طلب تعديلها (${G.rej.length})</summary><ul class="mt-2 space-y-1">${G.rej.map((r) => `<li>«${esc(r.t)}» — ${esc(r.r)}${r.s ? ` ← «${esc(r.s)}»` : ""}</li>`).join("")}</ul></details>` : "");
   if (t.kind === "approve") b = `${t.summary ? `<p class="text-sm bg-base-200 rounded-lg p-2">${esc(t.summary)}</p>` : ""}` + two(`<button class="btn btn-primary" data-a="approve" data-id="${t.id}"><i class="ti ti-check"></i> اعتماد</button>`, `<button class="btn btn-outline" data-a="note" data-id="${t.id}"><i class="ti ti-message"></i> ملاحظة</button>`);
-  if (t.kind === "permit") b = `<pre class="text-sm bg-base-200 rounded-lg p-3 whitespace-pre-wrap font-sans">${esc(permitText(t))}</pre><button class="btn btn-sm btn-ghost w-fit" data-a="copy" data-id="${t.id}"><i class="ti ti-copy"></i> نسخ البيانات</button><div class="join w-full"><input id="pm${t.id}" class="input input-bordered join-item w-full text-center" dir="ltr" inputmode="numeric" placeholder="رقم الفسح" aria-label="رقم الفسح"><button class="btn btn-primary join-item" data-a="permit" data-id="${t.id}">أرسل</button></div>`;
+  if (t.kind === "permit") b = `<pre class="text-sm bg-base-200 rounded-lg p-3 whitespace-pre-wrap font-sans">${esc(permitText(t))}</pre><button class="btn btn-sm btn-ghost w-fit" data-a="copy" data-id="${t.id}"><i class="ti ti-copy"></i> نسخ البيانات</button><div class="join w-full"><input id="pm${t.id}" class="input input-bordered join-item w-full text-center" dir="ltr" inputmode="numeric" placeholder="رقم الفسح" aria-label="رقم الفسح"><button class="btn btn-primary join-item" data-a="permit" data-id="${t.id}">أرسل</button></div><button class="btn btn-ghost border-base-300" data-a="titlerej" data-id="${t.id}"><i class="ti ti-arrow-back-up"></i> العنوان يحتاج تعديلاً</button>`;
   if (t.kind === "announce") b = two(`<a class="btn btn-secondary" target="_blank" href="/poster/${t.date}"><i class="ti ti-photo"></i> فتح الإعلان</a>`, `<button class="btn btn-outline" data-a="announced" data-id="${t.id}"><i class="ti ti-check"></i> تم النشر</button>`);
   if (t.kind === "hall") b = two(t.link ? `<a class="btn btn-outline" target="_blank" href="${esc(t.link)}"><i class="ti ti-video"></i> الزووم</a>` : `<span class="text-error text-sm self-center">لا يوجد رابط</span>`, `<button class="btn btn-primary" data-a="hall" data-id="${t.id}"><i class="ti ti-check"></i> فُتحت القاعة</button>`);
   if (t.kind === "nolink") b = `<div class="join w-full"><input id="ln${t.id}" class="input input-bordered join-item w-full" dir="ltr" placeholder="https://zoom.us/j/..." aria-label="رابط الزووم"><button class="btn btn-primary join-item" data-a="link" data-id="${t.id}">حفظ</button></div>`;
@@ -64,7 +66,7 @@ function task(t) {
   return `<article class="card bg-base-100 shadow-sm"><div class="card-body p-4 gap-3">
     ${head}
     <div><div class="text-xs text-base-content/70">${esc(t.when)} · بعد المغرب</div><div class="font-extrabold text-lg leading-snug">«${esc(t.title)}»</div><div class="text-sm">أ. ${esc(t.name)}</div></div>
-    ${t.note ? `<div class="alert alert-warning py-2 text-sm"><i class="ti ti-alert-triangle"></i>${esc(t.note)}</div>` : ""}${b}</div></article>`;
+    ${t.rounds ? retBox(t) : t.note ? `<div class="alert alert-warning py-2 text-sm"><i class="ti ti-alert-triangle"></i>${esc(t.note)}</div>` : ""}${b}</div></article>`;
 }
 function mineCard(l) {
   const i = ["booked", "approval", "permit", "ready"].indexOf(l.stage), ST = ["الحجز", "الاعتماد", "الفسح", "جاهزة"];
@@ -266,6 +268,11 @@ document.addEventListener("click", async (e) => {
   const b = e.target.closest("[data-a]"); if (!b) return;
   const a = b.dataset.a, id = +b.dataset.id || 0, t = G.tasks.find((x) => x.id === id);
   if (a === "open") return openL(id);
+  if (a === "usesug") return run(b, "/api/staff/use-suggest", { id }, "اعتُمد العنوان وأُرسلت للاعتماد");
+  if (a === "tospk") { $("#dlgBox").innerHTML = `<h3 class="font-extrabold text-lg text-primary mb-2"><i class="ti ti-arrow-back-up"></i> إرجاع للداعية</h3><p class="text-sm text-base-content/70 mb-2">تصل الداعية رسالة بالسبب ورابط تعديل العنوان والنبذة، ثم يعود الطلب إليكِ.</p><textarea id="rsn" class="textarea textarea-bordered w-full" rows="3" placeholder="سبب الإرجاع (مثال: نرجو صياغة العنوان صياغة أوضح)"></textarea><div class="modal-action"><form method="dialog"><button class="btn btn-sm btn-ghost">إلغاء</button></form><button class="btn btn-sm btn-primary" data-a="tospkgo" data-id="${id}">إرسال</button></div>`; return dlg.showModal(); }
+  if (a === "tospkgo") { const r = $("#rsn").value.trim(); if (!r) return toast("اكتبي السبب", 1); dlg.close(); return run(b, "/api/staff/to-speaker", { id, reason: r }, "أُرجعت للداعية"); }
+  if (a === "titlerej") { $("#dlgBox").innerHTML = `<h3 class="font-extrabold text-lg text-primary mb-2"><i class="ti ti-arrow-back-up"></i> العنوان يحتاج تعديلاً</h3><p class="text-sm text-base-content/70 mb-2">يعود الطلب للمنسقة، ثم للاعتماد، ثم يصلك من جديد.</p><label class="form-control mb-2"><span class="label-text text-sm">عنوان مقترح (اختياري)</span><input id="sug" class="input input-bordered" placeholder="الصياغة المقترحة للعنوان"></label><label class="form-control"><span class="label-text text-sm">السبب (اختياري)</span><input id="rsn" class="input input-bordered" placeholder="مثال: يحتاج صياغة رسمية"></label><div class="modal-action"><form method="dialog"><button class="btn btn-sm btn-ghost">إلغاء</button></form><button class="btn btn-sm btn-primary" data-a="titlerejgo" data-id="${id}">إرسال</button></div>`; return dlg.showModal(); }
+  if (a === "titlerejgo") { const sg = $("#sug").value.trim(), r = $("#rsn").value.trim(); if (!sg && !r) return toast("اكتب العنوان المقترح أو السبب", 1); dlg.close(); return run(b, "/api/staff/title-reject", { id, suggest: sg, reason: r }, "أُرجعت للمنسقة"); }
   if (a === "rkind") { RP.kind = b.dataset.k; return repLoad(); }
   if (a === "rper") { RP.p = b.dataset.k; if (RP.p === "custom" && LASTREP) { $("#main").innerHTML = repView(LASTREP); return; } return repLoad(); }
   if (a === "rgo") { RP.from = $("#rF").value; RP.to = $("#rT").value; return repLoad(); }
@@ -299,7 +306,7 @@ document.addEventListener("click", async (e) => {
   if (a === "announced" || a === "hall") return run(b, "/api/staff/mark", { id, what: a }, "تم التسجيل");
   if (a === "link") return run(b, "/api/staff/edit", { id, link: $("#ln" + id).value }, "حُفظ الرابط");
   if (a === "att") return run(b, "/api/staff/attendees", { id, n: $("#at" + id).value }, "حُفظ العدد");
-  if (a === "save") { const f = {}; $$("#dlgBox [data-f]").forEach((i) => (f[i.dataset.f] = i.value)); return run(b, "/api/staff/edit", { id, ...f }, "حُفظت التعديلات"); }
+  if (a === "save") { const f = {}; $$("#dlgBox [data-f]").forEach((i) => (f[i.dataset.f] = i.value)); const l0 = LS().find((x) => x.id === id), chg = l0 && ["approval", "permit", "ready"].includes(l0.stage) && ["title", "name"].some((k) => (f[k] || "").trim() !== (l0[k] || "").trim()); if (chg && !confirm("تغيير العنوان أو اسم الداعية بعد إرسالها للاعتماد يعيد المحاضرة إلى بداية المسار: ترسلينها للاعتماد، ثم الفسح من جديد. متابعة؟")) return; return run(b, "/api/staff/edit", { id, ...f }, chg ? "حُفظ، وعادت المحاضرة إلى مرحلة التنسيق" : "حُفظت التعديلات"); }
   if (a === "day") { if (confirm("تغيير يوم المحاضرة؟ يصل الداعية إشعار.")) run(b, "/api/staff/day", { id, day: b.dataset.d }, "تغيّر اليوم"); return; }
   if (a === "cancel") { if (confirm("إلغاء الحجز وإعادة الموعد شاغراً؟")) run(b, "/api/staff/cancel", { id }, "أُلغي الحجز"); return; }
   if (a === "manual") { const tue = b.dataset.t === "1"; $("#dlgBox").innerHTML = `<h3 class="font-extrabold text-lg text-primary">إدخال داعية يدوياً</h3><p class="text-sm text-base-content/70 mb-3">موعد الأربعاء ${esc(b.dataset.h)}. تصل الداعية رسالة استلام الحجز، ويظهر الطلب في «المطلوب منك» للتنسيق.</p>
