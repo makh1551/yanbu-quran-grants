@@ -18,36 +18,42 @@
     <p class="text-xs opacity-80">جمعية الدعوة والإرشاد وتوعية الجاليات بمحافظة ينبع · بالتعاون مع الجمعية الخيرية لتحفيظ القرآن الكريم بينبع</p>
     <h1 class="text-2xl sm:text-3xl font-extrabold mt-2">اللقاء الأسبوعي المتجدد</h1>
     <p class="mt-2 opacity-90 leading-relaxed">محاضرات إيمانية وعلمية للنساء، عن بُعد عبر الزووم، كل أربعاء بعد صلاة المغرب. اختاري الموعد المناسب لكِ واقترحي عنوان محاضرتكِ.</p>
-    <div class="flex flex-wrap gap-2 mt-4">
-      <a href="/my" class="btn btn-sm bg-white/10 border-white/30 text-white hover:bg-white/20"><i class="ti ti-list-check"></i> حجوزاتي</a>
-      <a href="/lectures" class="btn btn-sm bg-white/10 border-white/30 text-white hover:bg-white/20"><i class="ti ti-microphone"></i> المحاضرات القادمة</a>
+    <div class="grid grid-cols-3 gap-2 mt-4">
+      <a href="/go" class="btn btn-sm px-1 text-xs sm:text-sm bg-white/10 border-white/30 text-white hover:bg-white/20 whitespace-nowrap"><i class="ti ti-list-check"></i> محاضراتي</a>
+      <a href="/lectures" class="btn btn-sm px-1 text-xs sm:text-sm bg-white/10 border-white/30 text-white hover:bg-white/20 whitespace-nowrap"><i class="ti ti-microphone"></i> المحاضرات</a>
+      <a href="/v" class="btn btn-sm px-1 text-xs sm:text-sm bg-white/10 border-white/30 text-white hover:bg-white/20 whitespace-nowrap"><i class="ti ti-player-play"></i> كيف يعمل؟</a>
     </div>
   </div>
 </header>
 
 <main class="max-w-3xl mx-auto px-3 sm:px-4 -mt-6 pb-16 space-y-4">
-  <section class="card bg-base-100 shadow-sm"><div class="card-body p-4">
-    <h2 class="font-extrabold text-primary"><i class="ti ti-compass"></i> محاور اللقاءات في كل شهر</h2>
-    <ol class="grid sm:grid-cols-2 gap-2 mt-1 text-sm">
-      <li class="bg-base-200 rounded-xl p-3"><b class="text-primary">الأسبوع الأول:</b> العقيدة والتوحيد</li>
-      <li class="bg-base-200 rounded-xl p-3"><b class="text-primary">الأسبوع الثاني:</b> الرقائق (موعظة)</li>
-      <li class="bg-base-200 rounded-xl p-3"><b class="text-primary">الأسبوع الثالث:</b> الفقه والأحكام</li>
-      <li class="bg-base-200 rounded-xl p-3"><b class="text-primary">الأسبوع الرابع:</b> التربية وبناء الأسرة</li>
+  <section class="card bg-base-100 shadow-sm"><div class="card-body p-4 gap-3">
+    <ol class="grid grid-cols-3 gap-2 text-center text-xs">
+      <li class="bg-base-200 rounded-xl p-2"><i class="ti ti-calendar-event text-xl text-primary"></i><div class="font-bold mt-1">اختاري موعداً</div></li>
+      <li class="bg-base-200 rounded-xl p-2"><i class="ti ti-pencil text-xl text-primary"></i><div class="font-bold mt-1">اكتبي العنوان</div></li>
+      <li class="bg-base-200 rounded-xl p-2"><i class="ti ti-circle-check text-xl text-primary"></i><div class="font-bold mt-1">يصلكِ الاعتماد</div></li>
     </ol>
+    <details class="text-sm"><summary class="cursor-pointer font-bold text-primary"><i class="ti ti-compass"></i> محاور اللقاءات في كل شهر</summary>
+      <ol class="grid grid-cols-2 gap-2 mt-2 text-xs">
+        <li class="bg-base-200 rounded-lg p-2"><b class="text-primary">الأول:</b> العقيدة والتوحيد</li>
+        <li class="bg-base-200 rounded-lg p-2"><b class="text-primary">الثاني:</b> الرقائق (موعظة)</li>
+        <li class="bg-base-200 rounded-lg p-2"><b class="text-primary">الثالث:</b> الفقه والأحكام</li>
+        <li class="bg-base-200 rounded-lg p-2"><b class="text-primary">الرابع:</b> التربية وبناء الأسرة</li>
+      </ol></details>
   </div></section>
-
-  <section class="flex flex-wrap items-center justify-between gap-3 bg-amber-50 border border-amber-200 rounded-2xl p-4">
-    <p class="font-bold text-amber-900"><i class="ti ti-calendar-question"></i> الأربعاء لا يناسبكِ؟</p>
-    <button id="wishOpen" class="btn btn-sm btn-warning">أخبرينا بموعدكِ المناسب</button>
-  </section>
 
   <section>
     <div class="flex items-center justify-between mb-2"><h2 class="font-extrabold text-primary text-lg">المواعيد</h2><span id="freeN" class="badge badge-secondary"></span></div>
     <div id="weeks" class="space-y-5"><div class="skeleton h-24 w-full"></div><div class="skeleton h-24 w-full"></div></div>
   </section>
+
+  <section class="flex flex-wrap items-center justify-between gap-3 bg-amber-50 border border-amber-200 rounded-2xl p-4">
+    <p class="font-bold text-amber-900"><i class="ti ti-calendar-question"></i> الأربعاء لا يناسبكِ؟</p>
+    <button id="wishOpen" class="btn btn-sm btn-warning">أخبرينا بموعدكِ المناسب</button>
+  </section>
 </main>
 
-<footer class="text-center text-xs text-base-content/60 pb-8">الجمعية الخيرية لتحفيظ القرآن الكريم بمحافظة ينبع</footer>
+<footer class="text-center text-xs text-base-content/60 pb-8 px-4">جمعية الدعوة والإرشاد وتوعية الجاليات بينبع · الجمعية الخيرية لتحفيظ القرآن الكريم بينبع</footer>
 
 <dialog id="bookD" class="modal modal-bottom sm:modal-middle">
   <div class="modal-box max-w-lg">
@@ -99,14 +105,14 @@ const ST = { free: ["شاغر", "badge-secondary"], booked: ["محجوز", "badg
 function render() {
   const g = []; W.forEach((w) => { let x = g[g.length - 1]; if (!x || x.k !== w.hm) { x = { k: w.hm, l: w.hMonth, i: [] }; g.push(x); } x.i.push(w); });
   $("#freeN").textContent = W.filter((w) => w.status === "free").length + " موعداً شاغراً";
-  $("#weeks").innerHTML = g.map((x) => `<div><h3 class="text-sm font-extrabold text-primary mb-2">${esc(x.l)}</h3><div class="grid gap-2">${x.i.map((w) => {
+  $("#weeks").innerHTML = g.map((x) => `<div><h3 class="text-sm font-extrabold text-primary mb-2">${esc(x.l)}</h3><div class="grid grid-cols-1 gap-2 min-w-0">${x.i.map((w) => {
     const s = ST[w.status]; const free = w.status === "free";
-    return `<div class="card bg-base-100 ${free ? "shadow-sm" : "opacity-70"}"><div class="card-body p-3 sm:p-4 flex-row items-center gap-3">
+    return `<div class="card bg-base-100 min-w-0 ${free ? "shadow-sm" : "opacity-70"}"><div class="card-body p-3 sm:p-4 flex-row items-center gap-3 min-w-0">
       <div class="text-center w-14 shrink-0"><div class="text-2xl font-extrabold text-primary leading-none">${w.hd}</div><div class="text-[11px] text-base-content/70">${esc(w.hMonth.replace(/\s*\d+هـ$/, ""))}</div></div>
-      <div class="flex-1 min-w-0"><div class="text-xs text-base-content/70">الأربعاء ${esc(w.gText)} · الأسبوع ${esc(w.week)}</div><div class="text-sm font-bold truncate">${esc(w.axis)}</div>
+      <div class="flex-1 min-w-0"><div class="text-xs text-base-content/70">الأربعاء ${esc(w.gText)}</div><div class="text-sm font-bold leading-snug line-clamp-2 break-words">${esc(w.axis)}</div>
         ${w.lecture && w.lecture.title ? `<div class="text-sm mt-1"><i class="ti ti-book"></i> ${esc(w.lecture.title)}</div>` : ""}
         ${w.tueOpen ? `<span class="badge badge-outline badge-success mt-1">يمكن اختيار الثلاثاء أيضاً</span>` : ""}</div>
-      ${free ? `<button class="btn btn-primary btn-sm sm:btn-md" data-book="${w.wed}">احجزي</button>` : `<span class="badge ${s[1]}">${s[0]}</span>`}
+      ${free ? `<button class="btn btn-primary btn-sm sm:btn-md shrink-0" data-book="${w.wed}">احجزي</button>` : `<span class="badge ${s[1]}">${s[0]}</span>`}
     </div></div>`; }).join("")}</div></div>`).join("") || '<div class="alert">لا مواعيد متاحة حالياً.</div>';
 }
 function setDay(d) { day = d; $$("#daySel button").forEach((b) => b.classList.toggle("btn-active", b.dataset.d === d)); const t = d === "tue" ? cur.tue : cur; $("#bookWhen").textContent = (d === "tue" ? "الثلاثاء " : "الأربعاء ") + t.hText + " (" + t.gText + ") · بعد صلاة المغرب · عن بُعد"; }
