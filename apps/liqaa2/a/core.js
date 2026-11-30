@@ -34,18 +34,17 @@ window.otpLogin = (box, onDone, hint) => {
   box.innerHTML = `
   <div class="card bg-base-100 shadow-xl w-full max-w-md mx-auto"><div class="card-body gap-4 p-5 sm:p-7">
     <div class="text-center">
-      <span class="inline-grid place-items-center w-14 h-14 rounded-2xl bg-primary/10 text-primary mb-2"><i class="ti ti-login text-3xl"></i></span>
       <p class="font-extrabold text-lg">${esc(hint || "اختر طريقة الدخول")}</p>
       <p class="text-sm text-base-content/60">يبقى دخولك محفوظاً على هذا الجهاز ثلاثة أشهر</p>
     </div>
-    <button id="lgWa" class="btn btn-secondary w-full h-auto py-3 flex-col gap-0.5"><span class="flex items-center gap-2 text-lg"><i class="ti ti-brand-whatsapp text-2xl"></i> ادخل عبر الواتساب</span><span class="text-xs font-normal opacity-90">الأسرع: رسالة جاهزة إلى رقم الجمعية، بلا رمز</span></button>
+    <button id="lgWa" class="btn btn-secondary w-full h-auto py-3 flex-col gap-0.5"><span class="flex items-center gap-2"><i class="ti ti-brand-whatsapp"></i> ادخل عبر الواتساب</span><span class="text-xs font-normal opacity-90">الأسرع: رسالة جاهزة إلى رقم الجمعية، بلا رمز</span></button>
     <div id="lgWaBox" class="hidden flex-col gap-3 rounded-2xl border border-secondary/30 bg-secondary/5 p-4 text-center">
       <ol class="text-sm text-start space-y-1 list-decimal ps-5"><li>اضغط «فتح الواتساب».</li><li>أرسل الرسالة الجاهزة كما هي.</li><li>ارجع إلى هذه الصفحة، وتدخل تلقائياً.</li></ol>
       <div class="rounded-xl bg-base-100 py-2 text-2xl font-extrabold tracking-wide" id="lgWaCode"></div>
       <a id="lgWaLink" class="btn btn-secondary" target="_blank" rel="noopener"><i class="ti ti-brand-whatsapp"></i> فتح الواتساب</a>
       <div class="text-sm text-base-content/70"><span class="loading loading-dots loading-sm align-middle"></span> بانتظار رسالتك…</div>
     </div>
-    <button id="lgPk" class="btn btn-outline w-full h-auto py-3 hidden"><i class="ti ti-fingerprint text-2xl"></i> الدخول بالبصمة</button>
+    <button id="lgPk" class="btn btn-outline w-full h-auto py-3 hidden"><i class="ti ti-fingerprint"></i> الدخول بالبصمة</button>
     <details id="lgMore" class="rounded-2xl border border-base-300 group">
       <summary class="flex items-center justify-between gap-2 p-3 cursor-pointer list-none font-bold text-base-content/80"><span><i class="ti ti-device-mobile"></i> طرق أخرى برقم الجوال</span><i class="ti ti-chevron-down transition group-open:rotate-180"></i></summary>
       <div class="flex flex-col gap-3 p-3 pt-0">
