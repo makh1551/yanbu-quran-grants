@@ -1,6 +1,6 @@
 // عامل موقع «شراكة نادي رضوى — مسابقة رضوى لإتقان القرآن» — radwa.yanbuquran.app
 // يقرأ الملفات من نسخة مثبّتة (commit) في المستودع، ويحفظها في ذاكرة الحافة؛ عند التحديث يُغيَّر REV إلى آخر commit ويُعاد رفع العامل.
-const REV = '480b881d0402d85a567dba4a99f7fcc3aece5efe';
+const REV = 'e259a5357b3ed01f48eafcd5abd2fe3a3c9db53f';
 const BASE = 'https://raw.githubusercontent.com/makh1551/yanbu-quran-grants/' + REV + '/radwa';
 const FILES = { '/': 'index.html', '/logo.png': 'logo.png', '/name.png': 'name.png', '/logo-white.png': 'logo-white.png', '/name-white.png': 'name-white.png', '/sharaka.pdf': 'sharaka.pdf', '/letter.pdf': 'letter.pdf', '/agreement.pdf': 'agreement.pdf', '/agreement.docx': 'agreement.docx', '/athar.pdf': 'athar.pdf', '/radwa-logo.png': 'radwa-logo.png' };
 const TYPES = { html: 'text/html; charset=utf-8', css: 'text/css; charset=utf-8', png: 'image/png', pdf: 'application/pdf', docx: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document' };
