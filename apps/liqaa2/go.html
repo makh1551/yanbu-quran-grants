@@ -8,8 +8,8 @@
 <title>اللقاء الأسبوعي المتجدد</title>
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Almarai:wght@400;700;800&display=swap" rel="stylesheet">
-<link href="/a/icons.css?v=2611316" rel="stylesheet">
-<link href="/a/app.css?v=2611316" rel="stylesheet">
+<link href="/a/icons.css?v=2611317" rel="stylesheet">
+<link href="/a/app.css?v=2611317" rel="stylesheet">
 <link rel="manifest" href="/manifest.json">
 <link rel="apple-touch-icon" href="/a/icon-180.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -28,7 +28,7 @@
 <main class="max-w-4xl mx-auto px-3 sm:px-4 py-5 space-y-4" id="main"><div class="text-center py-10"><span class="loading loading-spinner loading-lg text-primary"></span></div></main>
 <dialog id="dlg" class="modal"><div class="modal-box max-w-lg" id="dlgBox"></div><form method="dialog" class="modal-backdrop"><button>إغلاق</button></form></dialog>
 <!-- grid-cols-1 grid-cols-2 grid-cols-3 -->
-<script src="/a/core.js?v=2611316"></script>
+<script src="/a/core.js?v=2611317"></script>
 <script>
 let G = null, S = null, VIEW = "";
 const addD = (d, n) => new Date(Date.parse(d + "T00:00:00Z") + n * 864e5).toISOString().slice(0, 10);
@@ -83,7 +83,9 @@ function mineCard(l) {
 const ago = (s) => { const m = /^(\d{4}-\d{2}-\d{2}) (\d{2}):(\d{2})/.exec(s || ""); if (!m) return ""; const h = (Date.now() - Date.parse(m[1] + "T" + m[2] + ":" + m[3] + ":00+03:00")) / 36e5; return h < 1 ? "منذ أقل من ساعة" : h < 24 ? "منذ " + Math.floor(h) + " ساعة" : "منذ " + Math.floor(h / 24) + " يوم"; };
 const waitRow = (w) => { const late = /^(\d{4}-\d{2}-\d{2}) (\d{2}):(\d{2})/.test(w.since || "") && (Date.now() - Date.parse(w.since.replace(" ", "T") + ":00+03:00")) > (w.stage === "permit" ? 2 : 1) * 864e5; return `<div class="p-3 space-y-2"><div class="flex justify-between items-start gap-2"><div class="min-w-0"><div class="text-sm text-base-content/60">${esc(w.when || "")}</div><div class="font-bold leading-snug">«${esc(w.title)}»</div><div class="text-sm">أ. ${esc(w.name)}</div></div><span class="badge ${(STG[w.stage] || ["", "badge-ghost"])[1]} whitespace-nowrap">${esc((w.stageText || "").replace("محجوزة — ", ""))}</span></div><div class="text-xs ${late ? "text-error font-bold" : "text-base-content/60"}">${w.since ? "في هذه المرحلة " + ago(w.since) : ""}${w.resp ? " · عند " + esc(w.resp) : ""}${w.nudge ? " · آخر تذكير " + ago(w.nudge) : ""}</div>${can("coord") && (w.stage === "approval" || w.stage === "permit") ? `<button class="btn btn-sm ${late ? "btn-error" : "btn-outline"}" data-a="nudge" data-id="${w.id}"><i class="ti ti-bell-ringing"></i> تذكير ${esc(w.resp || (w.stage === "approval" ? "المعتمِد" : "مسؤول الفسح"))}</button>` : ""}</div>`; };
 function home() {
-  let h = (G.as ? `<div class="alert alert-warning text-sm"><i class="ti ti-user-share text-xl"></i><span>تتصفح الآن بصفة <b>${esc(G.name)}</b>. ما تفعله هنا يُنفَّذ باسمه وتُرسل رسائله فعلاً.</span><button class="btn btn-sm" data-a="asback">رجوع لحسابي</button></div>` : "") + `<div id="pkBanner"></div>`;
+  const asOpts = (G.team || []).map((p) => `<option value="${esc(p.phone)}" ${p.cur ? "selected" : ""}>${esc(p.name)} — ${esc(ROLE[p.role] || p.role)}</option>`).join("");
+  let h = G.as ? `<div class="rounded-2xl bg-warning text-warning-content p-3 flex flex-wrap items-center gap-2 text-sm"><i class="ti ti-user-share text-xl"></i><span class="font-bold">تتصفح بصفة:</span><select class="select select-sm select-bordered bg-base-100 text-base-content flex-1 min-w-48" onchange="asSwitch(this.value)" aria-label="تبديل الشخص">${asOpts}</select><button class="btn btn-sm" data-a="asback"><i class="ti ti-arrow-back-up"></i> حسابي</button><p class="basis-full text-xs opacity-80">ما تفعله هنا يُنفَّذ باسمه وتُرسل رسائله فعلاً.</p></div>` : (G.team && G.team.length ? `<div class="flex items-center gap-2 text-sm bg-base-100 rounded-2xl border border-base-300 p-2 ps-3"><i class="ti ti-user-share text-primary"></i><span class="font-bold whitespace-nowrap">الدخول بصفة</span><select class="select select-sm select-bordered flex-1 min-w-0" onchange="asSwitch(this.value)" aria-label="الدخول بصفة"><option value="">اختر شخصاً…</option>${asOpts}</select></div>` : "");
+  h += G.as ? "" : `<div id="pkBanner"></div>`;
   if (G.tasks.length) h += `<h2 class="text-lg font-extrabold">المطلوب منك الآن <span class="badge badge-primary">${G.tasks.length}</span></h2>` + G.tasks.map(task).join("");
   else if (G.staff) h += `<div class="card bg-base-100 shadow-sm"><div class="card-body items-center text-center py-8"><i class="ti ti-circle-check text-secondary" style="font-size:3rem"></i><p class="font-extrabold text-lg">لا يوجد مطلوب منك الآن</p><p class="text-sm text-base-content/70">يصلك تنبيه على الواتساب عند وصول مهمة جديدة.</p></div></div>`;
   if (G.waiting && G.waiting.length) h += `<h2 class="text-lg font-extrabold pt-1">بانتظار الآخرين <span class="badge badge-ghost">${G.waiting.length}</span></h2><div class="bg-base-100 rounded-2xl shadow-sm divide-y divide-base-200">${G.waiting.map(waitRow).join("")}</div>`;
@@ -222,6 +224,7 @@ function settings() {
 
 // ===== طرق الدخول (البصمة والرقم السري)
 async function authCard() {
+  if (G && G.as) { const c = $("#authCard"); if (c) c.innerHTML = ""; return; }
   const box = $("#authCard"); if (!box) return;
   let a; try { a = await api("/api/auth/me"); } catch (_) { return; }
   const ls = (k) => { try { return localStorage.getItem(k); } catch (_) { return null; } };
@@ -257,6 +260,7 @@ async function draw() {
     else { S = await api("/api/staff/state"); m.innerHTML = VIEW === "lectures" ? lectures() : VIEW === "invite" ? invite() : weeks(); }
   } catch (x) { m.innerHTML = `<div class="alert alert-error">${esc(x.message)}</div>`; }
 }
+window.asSwitch = async (ph) => { if (!ph) return; try { const r = await api("/api/tech/as", { phone: ph }); toast("تتصفح الآن بصفة " + r.name); history.replaceState(null, "", "/go"); await load(); scrollTo(0, 0); } catch (x) { toast(x.message, 1); } };
 async function load() {
   try {
     G = await api("/api/go");
