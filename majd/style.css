@@ -86,3 +86,6 @@ footer .wrap{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap}
 .tiers.one{grid-template-columns:1fr 1fr}
 .tiers.one .tier p b{color:var(--green7)}
 @media (max-width:820px){.tiers.one{grid-template-columns:1fr}}
+
+/* النسخة الكروية مخفية مؤقتًا — لإظهارها احذف السطر التالي وأعد مساراتها في worker.js */
+[data-kora]{display:none!important}

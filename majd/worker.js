@@ -5,6 +5,7 @@ const BASE = 'https://raw.githubusercontent.com/makh1551/yanbu-quran-grants/' + 
 const FILES = { '/': 'index.html', '/team': 'team.html', '/style.css': 'style.css', '/logo.png': 'logo.png', '/deck.pdf': 'deck.pdf', '/letter.pdf': 'letter.pdf', '/laiha.pdf': 'laiha.pdf', '/agreement.pdf': 'agreement.pdf', '/kora': 'kora.html', '/rasmi': 'rasmi.html', '/kora-deck.pdf': 'kora-deck.pdf', '/kora-letter.pdf': 'kora-letter.pdf' };
 const TYPES = { html: 'text/html; charset=utf-8', css: 'text/css; charset=utf-8', png: 'image/png', pdf: 'application/pdf' };
 const H = { 'x-robots-tag': 'noindex, nofollow', 'x-content-type-options': 'nosniff', 'referrer-policy': 'strict-origin-when-cross-origin' };
+const HIDDEN = ['/kora', '/kora-deck.pdf', '/kora-letter.pdf']; // النسخة الكروية مخفية مؤقتًا
 const ALIAS = { '/team.html': '/team', '/kora.html': '/kora', '/rasmi.html': '/rasmi', '/index.html': '/' };
 export default {
   async fetch(req, env, ctx) {
@@ -12,7 +13,7 @@ export default {
     let path = url.pathname.replace(/\/+$/, '') || '/';
     if (path === '/robots.txt') return new Response('User-agent: *\nDisallow: /\n', { headers: { 'content-type': 'text/plain; charset=utf-8' } });
     path = ALIAS[path] || path;
-    const file = FILES[path];
+    const file = HIDDEN.includes(path) ? null : FILES[path];
     if (!file || !['GET', 'HEAD'].includes(req.method)) return new Response('الصفحة غير موجودة', { status: 404, headers: { 'content-type': 'text/plain; charset=utf-8', ...H } });
     const ext = file.split('.').pop();
     const key = new Request('https://majd-cache.local/' + REV + '/' + file);
