@@ -314,6 +314,8 @@ function normName(name, suffix) {
 }
 
 // تأكيد جوال مقدّم الطلب برمز من واتساب الجمعية (وعند تعذّره رسالة نصية)، والتحقق الخفي هنا لأن الرمز يكلّف إرسالًا
+// أرقام التجارب (قرار عبدالمجيد ١ ديسمبر): طلباتها تجريبية تلقائيًا بلا تنبيهات، وحد الرموز لها أوسع
+const TEST_PHONES = ['0503344830'];
 async function requestOtp(req, env, ip) {
   const b = await readBody(req);
   if (!b) return json({ error: 'بيانات غير صالحة.' }, 400);
@@ -327,7 +329,8 @@ async function requestOtp(req, env, ip) {
       } catch (e) {}
     } else if (await limited(env, 'nots:' + ip, 3)) return json({ error: 'تجاوزت عدد المحاولات المسموح به مؤقتًا.' }, 429);
   }
-  if (await limited(env, 'rotpi:' + ip, 8) || await limited(env, 'rotpp:' + phone, 5)) return json({ error: 'محاولات كثيرة، حاول بعد ساعة أو تواصل مع الجمعية.' }, 429);
+  const tp = TEST_PHONES.includes(phone);
+  if (await limited(env, 'rotpi:' + ip, tp ? 40 : 8) || await limited(env, 'rotpp:' + phone, tp ? 30 : 5)) return json({ error: 'محاولات كثيرة، حاول بعد ساعة أو تواصل مع الجمعية.' }, 429);
   const prev = await env.CAMPAIGNS.get('rotp:' + phone, 'json');
   if (prev && Date.now() - prev.at < 55e3) return json({ error: 'انتظر دقيقة قبل طلب رمز جديد.' }, 429);
   const otp = String(1000 + (crypto.getRandomValues(new Uint32Array(1))[0] % 9000));
@@ -372,7 +375,7 @@ async function createRequest(req, env, ip, ctx) {
   if (c.requester.length < 3) return json({ error: 'اكتب اسمك.' }, 400);
   if (!/^05\d{8}$/.test(c.phone)) return json({ error: 'اكتب رقم الجوال بصيغة 05xxxxxxxx.' }, 400);
   if (!c.commit) return json({ error: 'الموافقة على مدة المشروع وآلية التخصيص ونشره عبر قنواتكم شرط لتقديم الطلب.' }, 400);
-  if (await limited(env, 'req:' + ip, 5)) return json({ error: 'تجاوزت عدد الطلبات المسموح به مؤقتًا.' }, 429);
+  if (await limited(env, 'req:' + ip, TEST_PHONES.includes(c.phone) ? 40 : 5)) return json({ error: 'تجاوزت عدد الطلبات المسموح به مؤقتًا.' }, 429);
   if (b.otp === undefined) return json({ error: 'حُدّثت صفحة الطلب: أعد تحميل الصفحة ثم أرسل الطلب مرة أخرى، وسيصلك رمز تأكيد على جوالك.' }, 400);
   const oe = await checkOtp(env, c.phone, b.otp);
   if (oe) return json({ error: oe, otp: true }, 400);
@@ -380,7 +383,7 @@ async function createRequest(req, env, ip, ctx) {
   let id = newId();
   while (await env.CAMPAIGNS.get('c:' + id)) id = newId();
   const now = new Date().toISOString();
-  Object.assign(c, { id, key: newKey(), okKey: newKey(), test: /تجربة|تجربه|تحربة|^\s*test/i.test(c.name + ' | ' + c.requester), status: 'pending', link: '', total: 0, donors: 0, year: 1, reminded: '', created: now, updated: now });
+  Object.assign(c, { id, key: newKey(), okKey: newKey(), test: TEST_PHONES.includes(c.phone) || /تجربة|تجربه|تحربة|^\s*test/i.test(c.name + ' | ' + c.requester), status: 'pending', link: '', total: 0, donors: 0, year: 1, reminded: '', created: now, updated: now });
   logIt(c, c.requester, 'قُدّم الطلب من الموقع (الجوال مؤكد برمز)');
   await env.CAMPAIGNS.put('c:' + id, JSON.stringify(c));
   ctx.waitUntil(notify(env, c).catch(() => {}));
