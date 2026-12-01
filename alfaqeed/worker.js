@@ -257,7 +257,7 @@ async function groupNotify(env, c) {
     '*العزيز:* ' + c.name + (c.suffix ? ' ' + c.suffix : ''),
     c.qty ? '*الكمية:* ' + c.qty + ' ' + (UNITS[c.project] || '') + ' — ' + c.goal + ' ريال' : '',
     '*مقدّم الطلب:* ' + c.requester + (c.relation ? ' (' + c.relation + ')' : ''),
-    '*الجوال:* ' + c.phone,
+    '*الجوال:* ' + c.phone + (c.phoneVerified ? ' ✔ مؤكد برمز' : ''),
     '*التذكير السنوي:* ' + (c.remind ? 'نعم' : 'لا'),
     '━━━━━━━━━━',
     '✅ لاعتماد الطلب ونقله لخطوة رابط المتجر:',
@@ -313,19 +313,49 @@ function normName(name, suffix) {
   return { name: n, suffix: s };
 }
 
-async function createRequest(req, env, ip, ctx) {
+// تأكيد جوال مقدّم الطلب برمز من واتساب الجمعية (وعند تعذّره رسالة نصية)، والتحقق الخفي هنا لأن الرمز يكلّف إرسالًا
+async function requestOtp(req, env, ip) {
   const b = await readBody(req);
-  if (!b) return json({ error: 'بيانات الطلب غير صالحة.' }, 400);
-  if (b.website) return json({ id: newId() });
-  // التحقق الخفي (Turnstile): إن غاب الرمز نشدّد حد الطلبات، وإن تعذّر الاتصال بالتحقق نقبل الطلب
+  if (!b) return json({ error: 'بيانات غير صالحة.' }, 400);
+  const phone = digits(b.phone);
+  if (!/^05\d{8}$/.test(phone)) return json({ error: 'اكتب رقم الجوال بصيغة 05xxxxxxxx.' }, 400);
   if (env.TS_SECRET) {
     if (b.ts) {
       try {
         const v = await (await fetch('https://challenges.cloudflare.com/turnstile/v0/siteverify', { method: 'POST', body: new URLSearchParams({ secret: env.TS_SECRET, response: String(b.ts), remoteip: ip }) })).json();
         if (v && v.success === false) return json({ error: 'تعذّر التحقق، حدّث الصفحة وأعد المحاولة.' }, 400);
       } catch (e) {}
-    } else if (await limited(env, 'nots:' + ip, 2)) return json({ error: 'تجاوزت عدد الطلبات المسموح به مؤقتًا.' }, 429);
-  } // مصيدة الروبوتات
+    } else if (await limited(env, 'nots:' + ip, 3)) return json({ error: 'تجاوزت عدد المحاولات المسموح به مؤقتًا.' }, 429);
+  }
+  if (await limited(env, 'rotpi:' + ip, 8) || await limited(env, 'rotpp:' + phone, 5)) return json({ error: 'محاولات كثيرة، حاول بعد ساعة أو تواصل مع الجمعية.' }, 429);
+  const prev = await env.CAMPAIGNS.get('rotp:' + phone, 'json');
+  if (prev && Date.now() - prev.at < 55e3) return json({ error: 'انتظر دقيقة قبل طلب رمز جديد.' }, 429);
+  const otp = String(1000 + (crypto.getRandomValues(new Uint32Array(1))[0] % 9000));
+  await env.CAMPAIGNS.put('rotp:' + phone, JSON.stringify({ otp, tries: 0, at: Date.now() }), { expirationTtl: 600 });
+  const to = ksaPhone(phone);
+  let via = 'whatsapp', ok = false;
+  if (!b.sms) ok = await waOfficial(env, to, 'رمز تأكيد طلب «صدقة لعزيز عليك»', 'رمزك: ' + otp + ' — صالح ١٠ دقائق، لا تشاركه مع أحد.', OFFICIAL_SITE + '/talab', ['sq_login', otp]).catch(() => false);
+  if (!ok) { via = 'sms'; ok = await smsTo(env, to, 'رمز تأكيد طلب صدقة لعزيز عليك: ' + otp + ' (صالح 10 دقائق)').catch(() => false); }
+  if (!ok) return json({ error: 'تعذّر إرسال الرمز الآن. حاول بعد قليل أو تواصل مع الجمعية.' }, 502);
+  return json({ ok: true, via });
+}
+async function checkOtp(env, phone, code) {
+  const rec = await env.CAMPAIGNS.get('rotp:' + phone, 'json');
+  if (!rec) return 'انتهت صلاحية الرمز، اطلب رمزًا جديدًا.';
+  if (String(code || '').replace(/[٠-٩]/g, (d) => '٠١٢٣٤٥٦٧٨٩'.indecodeOf(d)).replace(/\D/g, '') !== rec.otp) {
+    rec.tries++;
+    if (rec.tries >= 5) { await env.CAMPAIGNS.delete('rotp:' + phone); return 'الرمز غير صحيح، واستُنفدت المحاولات. اطلب رمزًا جديدًا.'; }
+    await env.CAMPAIGNS.put('rotp:' + phone, JSON.stringify(rec), { expirationTtl: 600 });
+    return 'الرمز غير صحيح.';
+  }
+  await env.CAMPAIGNS.delete('rotp:' + phone);
+  return '';
+}
+
+async function createRequest(req, env, ip, ctx) {
+  const b = await readBody(req);
+  if (!b) return json({ error: 'بيانات الطلب غير صالحة.' }, 400);
+  if (b.website) return json({ id: newId() });
   const c = {
     ...normName(clean(b.name, 60), SUFFIXES.includes(b.suffix) || b.suffix === '' ? b.suffix : SUFFIXES[0]), project: b.project,
     requester: clean(b.requester, 60), relation: clean(b.relation, 30), phone: digits(b.phone), remind: b.remind === true, commit: b.commit === true,
@@ -343,16 +373,19 @@ async function createRequest(req, env, ip, ctx) {
   if (!/^05\d{8}$/.test(c.phone)) return json({ error: 'اكتب رقم الجوال بصيغة 05xxxxxxxx.' }, 400);
   if (!c.commit) return json({ error: 'الموافقة على مدة المشروع وآلية التخصيص ونشره عبر قنواتكم شرط لتقديم الطلب.' }, 400);
   if (await limited(env, 'req:' + ip, 5)) return json({ error: 'تجاوزت عدد الطلبات المسموح به مؤقتًا.' }, 429);
+  const oe = await checkOtp(env, c.phone, b.otp);
+  if (oe) return json({ error: oe, otp: true }, 400);
+  c.phoneVerified = new Date().toISOString();
   let id = newId();
   while (await env.CAMPAIGNS.get('c:' + id)) id = newId();
   const now = new Date().toISOString();
   Object.assign(c, { id, key: newKey(), okKey: newKey(), test: /تجربة|تجربه|تحربة|^\s*test/i.test(c.name + ' | ' + c.requester), status: 'pending', link: '', total: 0, donors: 0, year: 1, reminded: '', created: now, updated: now });
-  logIt(c, c.requester, 'قُدّم الطلب من الموقع');
+  logIt(c, c.requester, 'قُدّم الطلب من الموقع (الجوال مؤكد برمز)');
   await env.CAMPAIGNS.put('c:' + id, JSON.stringify(c));
   ctx.waitUntil(notify(env, c).catch(() => {}));
   ctx.waitUntil(groupNotify(env, c).catch(() => {}));
   if (!c.test) ctx.waitUntil(smsRequester(env, c).catch(() => {}));
-  return json({ id });
+  return json({ id, track: '/t/' + id + '/' + c.key });
 }
 
 async function publicCampaign(env, id, ctx) {
@@ -394,7 +427,16 @@ async function track(env, id, key, ctx) {
   if (!c || c.key !== key) return json({ error: 'الرابط غير صحيح.' }, 404);
   let live = 0; if (c.link && (c.status === 'active' || c.status === 'closed')) { const st = await storeLive(c.link, ctx); live = st && st.ok ? Math.round(st.collected) : null; }
   const f = flowOf(c, live), sum = liveTotal(c, live ? { ok: true, collected: live } : null);
-  return json({ name: c.name, suffix: c.suffix || '', project: PROJECT_NAMES[c.project] || c.project, status: c.status, st: f.st, cur: f.cur, goal: c.goal || 0, sum: c.status === 'pending' ? 0 : sum, link: c.status === 'active' ? c.link || '' : '', ahl: c.status === 'active' || c.status === 'closed' ? '/ahl/' + c.id + '/' + c.key : '', ends: c.started ? addDays(c.started, DAYS(c.project)) : '', result: c.status === 'closed' ? c.result || '' : '' });
+  return json({ verified: !!c.phoneVerified, name: c.name, suffix: c.suffix || '', project: PROJECT_NAMES[c.project] || c.project, status: c.status, st: f.st, cur: f.cur, goal: c.goal || 0, sum: c.status === 'pending' ? 0 : sum, link: c.status === 'active' ? c.link || '' : '', ahl: c.status === 'active' || c.status === 'closed' ? '/ahl/' + c.id + '/' + c.key : '', ends: c.started ? addDays(c.started, DAYS(c.project)) : '', result: c.status === 'closed' ? c.result || '' : '' });
+}
+
+// تأكيد الجوال للطلبات القديمة: يصل رابط التتبّع إلى جوال صاحب الطلب، فضغطه «أؤكد» يثبت أن الجوال بيده
+async function confirmPhone(env, id, key) {
+  if (!validId(id) || !validKey(key)) return json({ error: 'الرابط غير صحيح.' }, 404);
+  const c = await env.CAMPAIGNS.get('c:' + id, 'json');
+  if (!c || c.key !== key) return json({ error: 'الرابط غير صحيح.' }, 404);
+  if (!c.phoneVerified) { c.phoneVerified = new Date().toISOString(); logIt(c, c.requester, 'أكّد الجوال من رابط التتبّع'); await env.CAMPAIGNS.put('c:' + id, JSON.stringify(c)); }
+  return json({ ok: true });
 }
 
 // اعتماد الطلب من رابط القروب: /ok/<id>/<okKey>
@@ -652,6 +694,7 @@ async function admin(req, env, action, ip, ctx) {
     if (b.k === 'fam') { if (!c.link) return json({ error: 'لا رابط متجر بعد.' }, 400); ok = await approvedRequester(env, c).catch(() => false); note = 'أُرسلت صفحة الأسرة ورابط التبرع لمقدّم الطلب (رقم الجمعية)'; if (ok) c.familySentAt = new Date().toISOString(); }
     else if (b.k === 'mid') { ok = await requesterMsg(env, c, 'مضى نصف مدة المشروع، وبلغ المجموع ' + sum + ' ريال من ' + goal + ' (' + pct + '٪). نشر الرابط عبر قنواتكم يقرّبه من هدفه، وعند ٨٠٪ تنشره الجمعية رسميًا.', c.link); note = 'أُرسل تذكير منتصف المدة (رقم الجمعية)'; }
     else if (b.k === 'near') { ok = await requesterMsg(env, c, 'بقيت ' + left + ' أيام على ختام المشروع، وبلغ المجموع ' + sum + ' ريال' + (goal ? ' من ' + goal : '') + '. شاركوا الرابط مرة أخيرة مع الأهل والمحبين.', c.link); note = 'أُرسل تذكير الأيام الأخيرة (رقم الجمعية)'; }
+    else if (b.k === 'verify') { ok = await requesterMsg(env, c, 'لتأكيد طلب الصدقة الجارية عن ' + who + ' وأن هذا الجوال جوالكم، افتحوا الرابط واضغطوا «أؤكد أن هذا طلبي».', OFFICIAL_SITE + '/t/' + c.id + '/' + c.key); note = 'أُرسل رابط تأكيد الجوال (رقم الجمعية)'; }
     else if (b.k === 'anniv') { ok = await requesterMsg(env, c, 'يقترب مرور عام على الصدقة الجارية عن ' + who + '، وبلغت حصيلتها ' + sum + ' ريال، تقبّل الله منكم. إن رغبتم في تجديدها لعام جديد فتواصلوا معنا.', ahl); note = 'أُرسل تذكير الذكرى السنوية (رقم الجمعية)'; if (ok) c.reminded = new Date().toISOString(); }
     else return json({ error: 'نوع غير معروف.' }, 400);
     if (!ok) return json({ error: 'تعذّر الإرسال من رقم الجمعية والرسائل النصية؛ راجع قسم الأعطال.' }, 502);
@@ -932,11 +975,13 @@ export default {
     const ip = req.headers.get('cf-connecting-ip') || 'x';
     try {
       if (p.startsWith('/api/')) {
+        if (p === '/api/request/otp' && req.method === 'POST') return await requestOtp(req, env, ip);
         if (p === '/api/request' && req.method === 'POST') return await createRequest(req, env, ip, ctx);
         if (p.startsWith('/api/c/') && req.method === 'GET') return await publicCampaign(env, p.slice(7), ctx);
         if (p.startsWith('/api/ahl/')) { const [id, key, action] = p.slice(9).split('/'); return await family(req, env, id, key, action || '', ctx); }
         if (p.startsWith('/api/login/')) return await login(req, env, p.slice(11), ip);
         if (p.startsWith('/api/t/') && req.method === 'GET') { const [id, key] = p.slice(7).split('/'); return await track(env, id, key, ctx); }
+        if (p.startsWith('/api/t/') && p.endsWith('/confirm') && req.method === 'POST') { const [id, key] = p.slice(7).split('/'); return await confirmPhone(env, id, key); }
         if (p.startsWith('/api/ok/')) { const [id, k] = p.slice(8).split('/'); return await okRequest(req, env, id, k, ctx); }
         if (p === '/api/impact' && req.method === 'GET') {
           const hit = await caches.default.match(new Request('https://cache.alfaqeed/impact'));

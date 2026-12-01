@@ -80,6 +80,14 @@
   .faq p { margin: 0 0 10px; color: #3d4b54; font-size: 15px; line-height: 1.9; }
   footer { padding-bottom: 100px; }
   footer a { color: var(--gold-soft); }
+  .otp { position: fixed; inset: 0; background: #0b344199; z-index: 50; display: flex; align-items: flex-end; justify-content: center; }
+  .otp[hidden] { display: none; }
+  .otp .sheet { background: #fff; width: 100%; max-width: 560px; border-radius: 24px 24px 0 0; padding: 22px 20px 26px; text-align: center; }
+  .otp h2 { margin: 0 0 6px; color: var(--navy); font-size: 20px; } .otp p { margin: 0 0 12px; color: #5b6b75; font-size: 15px; line-height: 1.8; }
+  .otp input { width: 180px; font: inherit; font-size: 32px; letter-spacing: 14px; text-align: center; direction: ltr; padding: 10px; border: 2px solid #d5e1e6; border-radius: 14px; margin-bottom: 10px; }
+  .otp input:focus { outline: none; border-color: var(--green); } .otp .oe { color: #b42318; font-size: 14px; }
+  .otp .btn { width: 100%; } .otp .ol { display: flex; gap: 6px; justify-content: center; flex-wrap: wrap; margin-top: 12px; }
+  .otp .ol button { border: 0; background: none; color: var(--navy); font: inherit; font-size: 13.5px; text-decoration: underline; cursor: pointer; padding: 4px 6px; } .otp .ol button:disabled { color: #9aa7ae; text-decoration: none; }
 </style>
 </head>
 <body>
@@ -128,9 +136,9 @@
   <div class="step done">
     <div class="ok">✓</div>
     <h2>استلمنا طلبك، تقبّل الله منكم</h2>
-    <p style="margin:0">سنجهّز رابط الصدقة في متجر الجمعية باسم عزيزكم، ونرسله لكم على واتساب لتنشروه بين أهله ومحبيه.</p>
+    <p style="margin:0">تأكّد جوالكم، ووصلكم من واتساب الجمعية رابط لمتابعة الطلب. سنجهّز رابط الصدقة في متجر الجمعية ونرسله لكم لتنشروه بين الأهل والمحبين.</p>
     <div class="sumbox" id="sumbox"></div>
-    <a class="btn" id="wa" target="_blank" rel="noopener" href="#">أكّد طلبك عبر واتساب</a>
+    <a class="btn" id="wa" href="#">تابع مراحل طلبك</a>
   </div>
 </div>
 
@@ -156,6 +164,17 @@
     <details><summary>هل يمكن اختيار أكثر من صدقة؟</summary><p>لكل طلب صدقة واحدة ليكون أثرها واضحًا، ويمكنكم تقديم طلب آخر لصدقة أخرى.</p></details>
     <details><summary>كيف أعرف حصيلة الصدقة؟</summary><p>ترسل الجمعية لمقدّم الطلب بيانًا بالحصيلة بنهاية المشروع.</p></details>
     <details><summary>هل تذكّرونني بتجديد الصدقة كل عام؟</summary><p>إن اخترت ذلك في الطلب، تذكّرك الجمعية مرة واحدة قبيل مرور عام، لتجدّد الصدقة عنه إن رغبت.</p></details>
+  </div>
+</div>
+
+<div class="otp" id="otp" hidden>
+  <div class="sheet">
+    <h2>تأكيد رقم الجوال</h2>
+    <p id="otpMsg"></p>
+    <input id="otpIn" inputmode="numeric" autocomplete="one-time-code" maxlength="4" placeholder="••••" aria-label="رمز التأكيد">
+    <p class="oe" id="otpErr" hidden></p>
+    <button class="btn" type="button" id="otpGo">تأكيد وإرسال الطلب</button>
+    <div class="ol"><button type="button" id="otpRe" disabled>أعد الإرسال</button><button type="button" id="otpSms">لم يصلني؟ أرسله برسالة نصية</button><button type="button" id="otpX">تعديل الرقم</button></div>
   </div>
 </div>
 
@@ -209,25 +228,44 @@ $('f').addEventListener('submit', async (e) => {
   if (d.requester.length < 3) return fail('اكتب اسمك.', 'fReq');
   if (!/^05\d{8}$/.test(d.phone)) return fail('اكتب رقم الجوال بصيغة 05xxxxxxxx.', 'fPhone');
   if (!d.commit) return fail('أشّر على خانة الموافقة لإكمال الطلب.', 'fCommit');
-  const btn = $('send'); btn.disabled = true; btn.textContent = 'جارٍ الإرسال…';
-  try {
-    d.ts = await new Promise((res) => { // تحقق خفي من Cloudflare، وإن تعذّر يُرسل الطلب بدونه
-      try { if (!window.turnstile) return res(''); const el = document.createElement('div'); document.body.appendChild(el); const t = setTimeout(() => res(''), 8000);
-        window.turnstile.render(el, { sitekey: '0x4AAAAAAGYrgkTUYsUA2XVK', callback: (k) => { clearTimeout(t); res(k); }, 'error-callback': () => { clearTimeout(t); res(''); } }); } catch (e) { res(''); }
-    });
-    const r = await fetch('/api/request', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(d) });
-    const j = await r.json();
-    if (!r.ok) throw new Error(j.error || 'تعذّر إرسال الطلب.');
-    const what = PROJECTS[S.project].name + ' — ' + unitText(S.project, qty) + ' (' + ar(goal) + ' ريال)';
-    $('sumbox').innerHTML = '';
-    [['رقم الطلب', j.id], ['العزيز', d.name], ['الصدقة', what]].forEach(([k, v]) => { const p = document.createElement('div'); const b = document.createElement('b'); b.textContent = k + ': '; p.append(b, v); $('sumbox').append(p); });
-    $('wa').href = waLink('السلام عليكم، قدّمت طلب «صدقة لعزيز عليك» رقم ' + j.id + '\nالعزيز: ' + d.name + '\nالصدقة: ' + what + '\nمقدّم الطلب: ' + d.requester);
-    $('f').hidden = true; $('bar').hidden = true; $('more').hidden = true; $('done').hidden = false;
-    window.scrollTo({ top: 0, behavior: 'smooth' });
-  } catch (x) {
-    fail(x.message + ' أو تواصل مع الجمعية عبر واتساب: 0553671414');
-    btn.disabled = false; btn.textContent = 'أرسل الطلب';
-  }
+  const btn = $('send'); btn.disabled = true; btn.textContent = 'جارٍ إرسال رمز التأكيد…';
+  const tsTok = () => new Promise((res) => { // تحقق خفي من Cloudflare، وإن تعذّر يُرسل بدونه
+    try { if (!window.turnstile) return res(''); const el = document.createElement('div'); document.body.appendChild(el); const t = setTimeout(() => res(''), 8000);
+      window.turnstile.render(el, { sitekey: '0x4AAAAAAGYrgkTUYsUA2XVK', callback: (k) => { clearTimeout(t); res(k); }, 'error-callback': () => { clearTimeout(t); res(''); } }); } catch (e) { res(''); }
+  });
+  let timer = 0;
+  const sendCode = async (sms) => {
+    const r = await fetch('/api/request/otp', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ phone: d.phone, ts: await tsTok(), sms: !!sms }) });
+    const j = await r.json(); if (!r.ok) throw new Error(j.error || 'تعذّر إرسال الرمز.');
+    $('otpMsg').textContent = 'أرسلنا رمزًا من ٤ أرقام ' + (j.via === 'sms' ? 'برسالة نصية' : 'من واتساب الجمعية') + ' إلى ' + d.phone + '. اكتبه هنا لإرسال طلبك.';
+    let n = 60; $('otpRe').disabled = true; $('otpRe').textContent = 'أعد الإرسال (' + ar(n) + ')'; clearInterval(timer);
+    timer = setInterval(() => { n--; if (n <= 0) { clearInterval(timer); $('otpRe').disabled = false; $('otpRe').textContent = 'أعد الإرسال'; } else $('otpRe').textContent = 'أعد الإرسال (' + ar(n) + ')'; }, 1000);
+  };
+  const oerr = (m) => { $('otpErr').textContent = m; $('otpErr').hidden = !m; };
+  try { await sendCode(false); } catch (x) { fail(x.message); btn.disabled = false; btn.textContent = 'أرسل الطلب'; return; }
+  btn.disabled = false; btn.textContent = 'أرسل الطلب';
+  $('otp').hidden = false; $('otpIn').value = ''; oerr(''); setTimeout(() => $('otpIn').focus(), 100);
+  $('otpX').onclick = () => { $('otp').hidden = true; clearInterval(timer); $('fPhone').focus(); };
+  $('otpRe').onclick = async () => { oerr(''); try { await sendCode(false); } catch (x) { oerr(x.message); } };
+  $('otpSms').onclick = async () => { oerr(''); try { await sendCode(true); } catch (x) { oerr(x.message); } };
+  $('otpIn').oninput = () => { $('otpIn').value = latinDigits($('otpIn').value).replace(/\D/g, '').slice(0, 4); if ($('otpIn').value.length === 4) $('otpGo').click(); };
+  $('otpGo').onclick = async () => {
+    const code = $('otpIn').value; if (code.length !== 4) return oerr('اكتب الرمز المكوّن من ٤ أرقام.');
+    const g = $('otpGo'); if (g.disabled) return; g.disabled = true; g.textContent = 'جارٍ إرسال الطلب…'; oerr('');
+    try {
+      const r = await fetch('/api/request', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ ...d, otp: code }) });
+      const j = await r.json();
+      if (!r.ok) throw new Error(j.error || 'تعذّر إرسال الطلب.');
+      clearInterval(timer); $('otp').hidden = true;
+      const what = PROJECTS[S.project].name + ' — ' + unitText(S.project, qty) + ' (' + ar(goal) + ' ريال)';
+      $('sumbox').innerHTML = '';
+      [['رقم الطلب', j.id], ['العزيز', d.name], ['الصدقة', what]].forEach(([k, v]) => { const p = document.createElement('div'); const b = document.createElement('b'); b.textContent = k + ': '; p.append(b, v); $('sumbox').append(p); });
+      $('wa').href = j.track || '#';
+      $('f').hidden = true; $('bar').hidden = true; $('more').hidden = true; $('done').hidden = false;
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    } catch (x) { oerr(x.message); $('otpIn').select(); }
+    g.disabled = false; g.textContent = 'تأكيد وإرسال الطلب';
+  };
 });
 </script>
 </body>

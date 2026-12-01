@@ -77,7 +77,9 @@ fetch('/api/t/' + parts[2] + '/' + parts[3]).then((r) => r.json().then((d) => {
     '<p class="muted" style="margin-top:6px">المشروع: ' + esc(d.project) + '</p>' +
     (d.status !== 'pending' && d.status !== 'rejected' && d.goal ? '<div class="bar"><i style="width:' + pct + '%"></i></div><p class="muted">' + ar(d.sum) + ' من ' + ar(d.goal) + ' ريال (' + ar(pct) + '٪)' + (d.status === 'active' && d.ends ? ' · يختم ' + new Date(d.ends).toLocaleDateString('ar-SA-u-ca-islamic-umalqura', { day: 'numeric', month: 'long' }) : '') + '</p>' : '') +
     (d.link ? '<a class="btn" href="' + esc(d.link) + '" target="_blank" rel="noopener">رابط التبرع</a>' : '') +
-    (d.ahl ? '<a class="btn alt" href="' + esc(d.ahl) + '">صفحتكم: نصوص وصور جاهزة للنشر</a>' : '');
+    (d.ahl ? '<a class="btn alt" href="' + esc(d.ahl) + '">صفحتكم: نصوص وصور جاهزة للنشر</a>' : '') +
+    (d.verified || d.status === 'rejected' ? '' : '<button class="btn" type="button" id="cf" style="width:100%;border:0;font:inherit;cursor:pointer">أؤكد أن هذا طلبي</button><p class="muted" style="margin-top:6px;font-size:13px">يثبت التأكيد أن هذا الجوال جوال مقدّم الطلب.</p>');
+  const cf = $('cf'); if (cf) cf.onclick = async () => { cf.disabled = true; try { const r = await fetch('/api/t/' + parts[2] + '/' + parts[3] + '/confirm', { method: 'POST' }); if (!r.ok) throw 0; cf.outerHTML = '<p class="muted" style="color:#2f8a4b;font-weight:700;margin-top:12px">✔ تم تأكيد طلبكم، جزاكم الله خيرًا.</p>'; } catch (e) { cf.disabled = false; alert('تعذّر التأكيد، أعد المحاولة.'); } };
   if (d.status !== 'rejected') {
     $('flow').hidden = false;
     $('tl').innerHTML = st.map((s, i) => {
