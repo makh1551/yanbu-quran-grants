@@ -72,6 +72,23 @@
   .stat.c-o { background: #fff0e3; } .stat.c-o b { color: #b5540b; }
   .stat.c-n { background: #f2f4f6; } .stat.c-n b { color: #4b5a63; }
   .kst { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; margin: 0 0 12px; }
+  .pnl { background: #fff; border: 1.5px solid #d9e3e8; border-radius: 16px; padding: 12px; margin: 0 0 12px; box-shadow: 0 2px 10px #142f470a; }
+  .pnl > h4 { margin: 0 0 10px; font-size: 15px; color: var(--navy); display: flex; justify-content: space-between; align-items: baseline; gap: 8px; white-space: nowrap; }
+  .pnl > h4 small { font-weight: 500; color: #6b7c86; font-size: 12px; overflow: hidden; text-overflow: ellipsis; }
+  .kpis.money { margin: 0 !important; }
+  .kpis.money .stat { border: 1.5px solid #e3ecef !important; border-top-width: 5px !important; border-radius: 12px !important; background: #fff !important; padding: 10px 4px !important; }
+  .kpis.money .stat span { margin-top: 2px; color: #5b6b75; }
+  .kpis.money .stat.c-b { border-top-color: #1d4f8a !important; } .kpis.money .stat.c-g { border-top-color: #2f8a4b !important; } .kpis.money .stat.c-y { border-top-color: #d9a400 !important; }
+  .kpis.money .stat.c-r { border-top-color: #d64545 !important; } .kpis.money .stat.c-o { border-top-color: #e07b1f !important; } .kpis.money .stat.c-n { border-top-color: #9aa7ae !important; }
+  .pipe { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 5px; }
+  .pipe button { position: relative; border: 1.5px solid #e3ecef; border-top-width: 5px; border-radius: 12px; background: #fff; padding: 8px 2px 7px; font: inherit; cursor: pointer; text-align: center; min-width: 0; color: var(--navy); }
+  .pipe button b { display: block; font-size: 20px; line-height: 1.3; } .pipe button span { display: block; font-size: 11px; color: #5b6b75; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .pipe button .s { display: none; }
+  .pipe .p1 { border-top-color: #1d4f8a; } .pipe .p2, .pipe .p3 { border-top-color: #d9a400; } .pipe .p4 { border-top-color: #4f9a62; } .pipe .p5 { border-top-color: #1f7a3a; } .pipe .p6 { border-top-color: #e07b1f; } .pipe .p7 { border-top-color: #9aa7ae; }
+  .pipe button.zero b { color: #b5c0c6; } .pipe button.x { border-color: #f1a7a7; background: #fff5f5; } .pipe button.x b { color: #b42318; }
+  .pipe button.on { box-shadow: 0 0 0 2px #142f47; }
+  .pipe button:not(:last-child)::after { content: '‹'; position: absolute; left: -6px; top: 50%; transform: translateY(-50%); color: #9aa7ae; font-size: 14px; z-index: 1; }
+  @media (max-width: 640px) { .pipe button .l { display: none; } .pipe button .s { display: block; } .pipe button b { font-size: 18px; } .pipe button:not(:last-child)::after { display: none; } }
   .kb { border: 1.5px solid transparent; border-radius: 12px; padding: 7px 2px; font: inherit; cursor: pointer; text-align: center; min-width: 0; }
   .kb b { display: block; font-size: 19px; } .kb span { display: block; font-size: 11px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .kb.s-new { background: #eef4fb; color: #1d4f8a; } .kb.s-link { background: #fff6dc; color: #8a5a00; } .kb.s-act { background: #e8f6ec; color: #1f6b33; }
@@ -142,8 +159,8 @@
   <div id="adminTools" hidden style="margin-bottom:12px"><a class="chip" style="text-decoration:none" href="/admin/halaqat" target="_blank" rel="noopener">لوحة الحلقات</a></div>
   <p class="hint" style="margin:0 0 14px">الدخول باسم: <b id="who"></b> · <a href="#" id="logout">خروج</a></p>
   <div id="adminSum" hidden>
-  <div class="kpis money" id="kMoney"></div>
-  <div class="kst" id="kState"></div>
+  <div class="pnl"><h4>المال <small>المشاريع الجارية · بالريال · المتوقع بنهاية المدد</small></h4><div class="kpis money" id="kMoney"></div></div>
+  <div class="pnl" id="kState"></div>
   <div class="flowb" id="flowB" hidden></div>
   <div class="due" id="due" hidden><h3>تذكيرات الذكرى السنوية</h3><p style="margin:0">مشاريع اقترب مرور عام عليها، ووافق أصحابها على التذكير. أرسل التذكير، ثم جدّد المشروع إن رغب أهله.</p><div id="dueRows"></div></div>
   <div class="proj" id="byProject"></div>
@@ -224,24 +241,29 @@ function draw() {
   const exp = act.reduce((s, c) => { const st = c.started ? new Date(c.started).getTime() : 0, en = ENDS(c); if (!st || !en) return s + SUM(c); const f = Math.min(1, Math.max(0.25, (Date.now() - st) / (en - st))); return s + Math.round(SUM(c) / f); }, 0);
   const pctT = tgt ? Math.round(got / tgt * 100) : 0, tone = (p) => p >= 80 ? 'g' : p >= 50 ? 'y' : 'r';
   $('kMoney').innerHTML =
-    '<div class="stat c-b"><b>' + ar(tgt) + '</b><span>ريال المستهدف</span></div>' +
-    '<div class="stat c-' + tone(pctT) + '"><b>' + ar(got) + '</b><span>المحصّل (' + ar(pctT) + '٪)</span></div>' +
-    '<div class="stat c-n"><b>' + ar(Math.max(0, tgt - got)) + '</b><span>ريال المتبقي</span></div>' +
-    '<div class="stat c-' + (exp >= tgt ? 'g' : 'o') + '"><b>' + ar(exp) + '</b><span>المتوقع بنهاية المدد</span></div>';
+    '<div class="stat c-b"><b>' + ar(tgt) + '</b><span>المستهدف</span></div>' +
+    '<div class="stat c-' + tone(pctT) + '"><b>' + ar(got) + '</b><span>المحصّل ' + ar(pctT) + '٪</span></div>' +
+    '<div class="stat c-n"><b>' + ar(Math.max(0, tgt - got)) + '</b><span>المتبقي</span></div>' +
+    '<div class="stat c-' + (exp >= tgt ? 'g' : 'o') + '"><b>' + ar(exp) + '</b><span>المتوقع</span></div>';
   // حالة المشاريع: كل مربع بلون حالته، ويحمرّ إن كان فيه متأخر، والضغط يفتح تبويبه
   const lateOf = (c) => !!(c.flow && c.flow.stuck) || PH(c) === 'ended';
   const ST5 = [['new', 'للاعتماد', 's-new'], ['link', 'للرابط', 's-link'], ['active', 'جارٍ', 's-act'], ['ended', 'للإغلاق', 's-end'], ['done', 'مكتمل', 's-done']];
-  $('kState').innerHTML = ST5.map(([t, l, cl]) => { const cs = items.filter((c) => IN(c, t)), late = t !== 'done' && cs.some(lateOf); return '<button type="button" class="kb ' + cl + (late ? ' late' : '') + (TAB === t ? ' on' : '') + '" data-t="' + t + '"><b>' + ar(cs.length) + '</b><span>' + l + (late ? ' ⏰' : '') + '</span></button>'; }).join('');
-  // حركة الطلبات: عدد الطلبات في كل محطة الآن، والمتعثّر منها، ومتوسط المدة من الاستلام إلى الإطلاق
+  // الطلبات الآن: مسار واحد من الاعتماد إلى الإغلاق، كل مربع يفتح تبويبه، ويحمرّ إن كان فيه متعثّر
   {
-    const real = items.filter((c) => !c.test && c.flow && !c.flow.rej), F = ['استلام', 'اعتماد', 'الرابط', 'إطلاق', '٨٠٪', 'اكتمال', 'إغلاق'];
-    const at = F.map((_, i) => real.filter((c) => c.status !== 'closed' && c.flow.cur === i)), stk = real.filter((c) => c.flow.stuck && c.status !== 'closed');
-    const KEYI = { ok: 1, link: 2, go: 3, nodon: 4, close: 6 };
+    const real = items.filter((c) => !c.test), stuckOf = (c) => !!(c.flow && c.flow.stuck) || PH(c) === 'ended';
+    const P = [
+      ['p1', 'new', 'ينتظر الاعتماد', 'اعتماد', (c) => IN(c, 'new')],
+      ['p2', 'link', 'ينتظر الرابط', 'رابط', (c) => IN(c, 'link') && !c.link],
+      ['p3', 'link', 'ينتظر الإطلاق', 'إطلاق', (c) => c.status === 'pending' && c.verifiedAt && !!c.link],
+      ['p4', 'active', 'جارٍ دون ٨٠٪', 'دون ٨٠٪', (c) => IN(c, 'active') && !!c.link && SUM(c) < (c.goal || 0) * 0.8],
+      ['p5', 'off', 'جارٍ ٨٠٪ فأكثر', '٨٠٪+', (c) => IN(c, 'active') && !!c.link && (c.goal || 0) > 0 && SUM(c) >= c.goal * 0.8],
+      ['p6', 'ended', 'ينتظر الإغلاق', 'إغلاق', (c) => IN(c, 'ended')],
+      ['p7', 'done', 'مكتمل', 'مكتمل', (c) => IN(c, 'done')]];
     const lt = real.filter((c) => c.created && c.started && new Date(c.started) > new Date(c.created)).map((c) => (new Date(c.started) - new Date(c.created)) / 36e5);
     const avg = lt.length ? lt.reduce((a, b) => a + b, 0) / lt.length : 0, avgT = !avg ? '—' : avg >= 48 ? ar(Math.round(avg / 24)) + ' يوم' : ar(Math.round(avg)) + ' ساعة';
-    $('flowB').hidden = !real.length;
-    $('flowB').innerHTML = '<h4>حركة الطلبات <small>متوسط الاستلام ← الإطلاق: ' + avgT + '</small></h4><div class="fl7">' +
-      F.map((l, i) => '<div class="' + (stk.some((c) => KEYI[c.flow.stuck.k] === i) ? 'x' : '') + '"><b>' + ar(at[i].length) + '</b><span>' + l + '</span></div>').join('') + '</div>' +
+    const stk = real.filter((c) => c.flow && c.flow.stuck && c.status !== 'closed');
+    $('kState').innerHTML = '<h4>الطلبات الآن <small>متوسط الاستلام ← الإطلاق: ' + avgT + '</small></h4><div class="pipe">' +
+      P.map(([cl, t, l, sh, f], i) => { const cs = real.filter(f), x = i < 6 && cs.some(stuckOf); return '<button type="button" class="' + cl + (cs.length ? '' : ' zero') + (x ? ' x' : '') + (TAB === t ? ' on' : '') + '" data-t="' + t + '" title="' + l + '"><b>' + ar(cs.length) + '</b><span class="l">' + l + (x ? ' ⏰' : '') + '</span><span class="s">' + sh + '</span></button>'; }).join('') + '</div>' +
       (stk.length ? '<div class="stk">' + stk.map((c) => '<button type="button" data-go="' + esc(c.id) + '"><span>⏰ ' + esc(c.name) + ' — ' + esc(c.flow.stuck.l) + '</span><span>' + hAgo(c.flow.stuck.h) + '</span></button>').join('') + '</div>' : '');
   }
   $('byProject').innerHTML = Object.entries(PROJECTS).filter(([k]) => k !== 'student').map(([k, p]) => {
@@ -433,7 +455,7 @@ $('dueRows').addEventListener('click', async (e) => {
   try { await api(act, { id: row.dataset.id }); flash(act === 'renew' ? 'جُدّد المشروع لعام جديد.' : 'سُجّل التذكير.'); await load(); } catch (x) { flash(x.message); }
 });
 $('flowB').addEventListener('click', (e) => { const b = e.target.closest('[data-go]'); if (!b) return; TAB = 'all'; Q = b.dataset.go; $('q').value = Q; draw(); const el = document.querySelector('.req[data-id="' + Q + '"]'); if (el) { el.classList.add('hl'); el.scrollIntoView({ block: 'start', behavior: 'smooth' }); } });
-$('kState').addEventListener('click', (e) => { const b = e.target.closest('[data-t]'); if (!b) return; TAB = b.dataset.t; history.replaceState(null, '', location.pathname); draw(); $('tabs').scrollIntoView({ block: 'start', behavior: 'smooth' }); });
+$('kState').addEventListener('click', (e) => { const g = e.target.closest('[data-go]'); if (g) { TAB = 'all'; Q = g.dataset.go; $('q').value = Q; draw(); const el = document.querySelector('.req[data-id="' + Q + '"]'); if (el) { el.classList.add('hl'); el.scrollIntoView({ block: 'start', behavior: 'smooth' }); } return; } const b = e.target.closest('[data-t]'); if (!b) return; TAB = b.dataset.t; history.replaceState(null, '', location.pathname); draw(); $('tabs').scrollIntoView({ block: 'start', behavior: 'smooth' }); });
 $('tabs').addEventListener('click', (e) => { const b = e.target.closest('button[data-t]'); if (!b) return; TAB = b.dataset.t; history.replaceState(null, '', location.pathname); draw(); });
 $('q').addEventListener('input', () => { Q = $('q').value; draw(); });
 let STAGE = 'phone';
