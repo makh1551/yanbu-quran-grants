@@ -2,7 +2,7 @@
 // الصفحات من مستودع الجمعية، والحملات في مخزن KV (الربط: CAMPAIGNS)، ورمز الإدارة في ADMIN_CODE.
 // تنبيه تيليجرام لكل طلب جديد عبر مخزن واتسابي (الربط: WA، المفتاح tg_out).
 const BASE = 'https://raw.githubusercontent.com/makh1551/yanbu-quran-grants/main/alfaqeed';
-const FILES = { '/ok.html': 'ok.html', '/athar': 'athar.html', '/admin/report': 'report.html', '/': 'index.html', '/majlis': 'majlis.html', '/admin': 'admin.html', '/talab': 'talab.html', '/style.css': 'style.css', '/app.js': 'app.js', '/logo.png': 'logo.png', '/waqf.jpg': 'waqf.jpg', '/talab.jpg': 'talab.jpg', '/ahl-photo.jpg': 'ahl-photo.jpg', '/ahl-logo.png': 'ahl-logo.png' };
+const FILES = { '/ok.html': 'ok.html', '/athar': 'athar.html', '/admin/report': 'report.html', '/': 'index.html', '/majlis': 'majlis.html', '/admin': 'admin.html', '/talab': 'talab.html', '/style.css': 'style.css', '/app.js': 'app.js', '/logo.png': 'logo.png', '/waqf.jpg': 'waqf.jpg', '/talab.jpg': 'talab.jpg', '/ahl-photo.jpg': 'ahl-photo.jpg', '/ahl-logo.png': 'ahl-logo.png', '/sig-exec.png': 'sig-exec.png' };
 const STORE_RE = /^https:\/\/store\.yq\.org\.sa\/p\/\d{3,9}/;
 const ROLES = { admin: 'المشرف العام', committee: 'لجنة التنمية', store: 'روابط المتجر' };
 const logIt = (c, by, a) => { c.log = [...(c.log || []), { t: new Date().toISOString(), by: by || 'النظام', a }].slice(-40); };
@@ -434,7 +434,7 @@ async function family(req, env, id, key, action, ctx) {
     id, name: c.name, suffix: c.suffix || '', project: c.project, qty: c.qty || 0, goal: c.goal || 0, requester: c.requester,
     status: c.status, link: c.link || '', total: liveTotal(c, st), donors: c.donors || 0, live: !!(st && st.ok),
     today: c.dayD === new Date(Date.now() + 3 * 36e5).toISOString().slice(0, 10) ? Math.max(0, liveTotal(c, st) - (c.dayT || 0)) : null, lastIncAt: c.lastIncAt || '',
-    created: c.created, started: c.started || '', days, ends, remind: !!c.remind, photo: c.photo || '', result: c.result || '', officialAt: c.officialAt || '', year: c.year || 1,
+    created: c.created, started: c.started || '', days, ends, remind: !!c.remind, photo: c.photo || '', result: c.result || '', officialAt: c.officialAt || '', closedAt: c.closedAt || '', year: c.year || 1,
   });
 }
 
