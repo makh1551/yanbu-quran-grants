@@ -465,9 +465,13 @@ function drawCert() {
     if (sig) { const shh = 104, sww = sig.width * shh / sig.height; x.drawImage(sig, sx - sww / 2, 1014, sww, shh); }
     x.font = F(700, 24); x.fillText('أ. سعد العلوني', sx, 1166);
     const dt = C.closedAt || C.ends || new Date().toISOString();
-    x.textAlign = 'right'; x.fillStyle = '#5b6b75'; x.font = F(400, 21);
-    x.fillText(new Date(dt).toLocaleDateString('ar-SA-u-ca-islamic-umalqura', { day: 'numeric', month: 'long', year: 'numeric' }), R, 1128);
-    x.fillText('الموافق ' + new Date(dt).toLocaleDateString('ar-SA-u-ca-gregory', { day: 'numeric', month: 'long', year: 'numeric' }) + 'م', R, 1162);
+    // التاريخ: عنوان صغير، والهجري أساس، والميلادي تحته أصغر (يوم الإغلاق)
+    const hj = new Date(dt).toLocaleDateString('ar-SA-u-ca-islamic-umalqura', { day: 'numeric', month: 'long', year: 'numeric' }).replace(/\s*هـ$/, '') + 'هـ';
+    const gr = new Date(dt).toLocaleDateString('ar-SA-u-ca-gregory', { day: 'numeric', month: 'long', year: 'numeric' }) + 'م';
+    x.textAlign = 'right';
+    x.fillStyle = v.gold; x.font = F(700, 18); x.fillText('اكتمل المشروع بحمد الله في', R, 1086);
+    x.fillStyle = v.ink; x.font = F(700, 27); x.fillText(hj, R, 1128);
+    x.fillStyle = '#6b7c86'; x.font = F(400, 19); x.fillText('الموافق ' + gr, R, 1162);
   });
 }
 function drawAll() { ready.then(() => { paintCard($('cvSq'), false); paintCard($('cvSt'), true); drawQr($('cvQr')); }); }
