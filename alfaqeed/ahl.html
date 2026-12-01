@@ -449,7 +449,7 @@ function drawCert() {
     if (C.suffix) { x.fillStyle = '#6b7c86'; x.font = F(400, 30); x.fillText(C.suffix, R, 545); }
     // البطاقات
     const chips = [['المشروع', v.pn], ['الحصيلة', ar(C.total) + ' ريال']].concat(C.donors ? [['المتبرعون', ar(C.donors)]] : []);
-    let cxr = R; chips.forEach(([l, val]) => { x.font = F(700, 28); const w = Math.max(170, x.measureText(val).width + 44); x.fillStyle = '#fff'; round(x, cxr - w, 590, w, 86, 14); x.fill(); x.strokeStyle = v.gold; x.globalAlpha = 0.55; x.lineWidth = 1.5; x.stroke(); x.globalAlpha = 1; x.fillStyle = '#7b8a90'; x.font = F(600, 16); x.fillText(l, cxr - 20, 620); x.fillStyle = v.ink; x.font = F(700, 28); x.fillText(val, cxr - 20, 660); cxr -= w + 16; });
+    let cxr = R; chips.forEach(([l, val]) => { x.font = F(700, 28); const w = Math.max(170, x.measureText(val).width + 44); x.fillStyle = '#fff'; round(x, cxr - w, 590, w, 86, 14); x.fill(); x.strokeStyle = v.gold; x.globalAlpha = 0.55; x.lineWidth = 1.5; x.stroke(); x.globalAlpha = 1; x.textAlign = 'center'; x.fillStyle = '#7b8a90'; x.font = F(600, 16); x.fillText(l, cxr - w / 2, 621); x.fillStyle = v.ink; x.font = F(700, 28); x.fillText(val, cxr - w / 2, 659); x.textAlign = 'right'; cxr -= w + 16; });
     // أثر الصدقة
     const res = C.result || (C.project === 'mushaf' ? 'مصاحف باسم' + G + ' في حلقات الجمعية، يُتلى فيها كتاب الله' : C.project === 'waqf' ? 'أسهم باسم' + G + ' في «وقف الأم»، يُنفق ريعها على حلقات القرآن الكريم' : 'حلقةٌ قرآنية باسم' + G + '، يُتلى فيها كتاب الله ويُحفظ');
     x.font = F(600, 27); const rl = wrapLines(x, res, MW - 30).slice(0, 2);
