@@ -419,7 +419,7 @@ function drawCert() {
     x.fillStyle = v.paper; x.fillRect(0, 0, W, H);
     // اللوحة الجانبية
     const g = x.createLinearGradient(0, 0, SW, H); g.addColorStop(0, v.p1); g.addColorStop(0.7, v.p2); x.fillStyle = g; x.fillRect(0, 0, SW, H);
-    if (ph) { x.save(); x.globalAlpha = 0.3; x.globalCompositeOperation = 'luminosity'; const s = Math.max(SW / ph.width, H / ph.height); x.drawImage(ph, (SW - ph.width * s) / 2, (H - ph.height * s) / 2, ph.width * s, ph.height * s); x.restore(); }
+    if (ph) { x.save(); x.beginPath(); x.rect(0, 0, SW, H); x.clip(); x.globalAlpha = 0.3; x.globalCompositeOperation = 'luminosity'; const s = Math.max(SW / ph.width, H / ph.height); x.drawImage(ph, (SW - ph.width * s) / 2, (H - ph.height * s) / 2, ph.width * s, ph.height * s); x.restore(); }
     x.save(); x.beginPath(); x.rect(0, 0, SW, H); x.clip(); x.strokeStyle = 'rgba(255,255,255,.09)'; x.lineWidth = 1.3;
     for (let ty = 0; ty < H; ty += 140) for (let tx = 0; tx < SW; tx += 140) { x.strokeRect(tx + 40, ty + 40, 60, 60); x.save(); x.translate(tx + 70, ty + 70); x.rotate(Math.PI / 4); x.strokeRect(-30, -30, 60, 60); x.restore(); x.beginPath(); x.arc(tx + 70, ty + 70, 16, 0, 7); x.stroke(); }
     x.restore();
@@ -431,7 +431,7 @@ function drawCert() {
     x.textAlign = 'center'; x.direction = 'rtl';
     x.fillStyle = v.gold; x.font = F(700, 20); x.fillText('مشروع', SW / 2, 545);
     x.fillStyle = '#fff'; x.font = '700 50px Amiri, serif'; x.fillText(v.pn, SW / 2, 605);
-    x.font = '400 31px Amiri, serif'; x.globalAlpha = 0.92; wrapLines(x, v.tag, 500).forEach((t, i) => x.fillText(t, SW / 2, 790 + i * 50)); x.globalAlpha = 1;
+    x.font = '400 31px Amiri, serif'; x.globalAlpha = 0.92; wrapLines(x, fm ? v.tag.replace(/ له$/, ' لها') : v.tag, 500).forEach((t, i) => x.fillText(t, SW / 2, 790 + i * 50)); x.globalAlpha = 1;
     try { qrDraw(x, SITE + '/c/' + ID, SW / 2, 970, 160); } catch (e) {}
     x.fillStyle = 'rgba(255,255,255,.8)'; x.font = F(400, 15); x.fillText('SQ-' + ID.toUpperCase(), SW / 2, 1150);
     // المتن
@@ -445,8 +445,8 @@ function drawCert() {
     x.save(); x.translate(R - 150, 258); x.rotate(Math.PI / 4); x.strokeRect(-8, -8, 16, 16); x.restore(); x.fillStyle = v.gold; x.beginPath(); x.arc(R - 150, 258, 3.5, 0, 7); x.fill();
     x.fillStyle = '#4d5f68'; x.font = F(400, fitText(x, 'تشهد الجمعية الخيرية لتحفيظ القرآن الكريم بمحافظة ينبع بأنه أُقيم مشروعُ صدقةٍ جارية عن', MW, 26, 20, 400)); x.fillText('تشهد الجمعية الخيرية لتحفيظ القرآن الكريم بمحافظة ينبع بأنه أُقيم مشروعُ صدقةٍ جارية عن', R, 330);
     let ns = 120; x.font = '700 ' + ns + 'px Amiri, serif'; while (x.measureText(C.name).width > MW && ns > 64) { ns -= 4; x.font = '700 ' + ns + 'px Amiri, serif'; }
-    const ng = x.createLinearGradient(0, 380, 0, 500); ng.addColorStop(0, v.gold); ng.addColorStop(1, '#8a6a22'); x.fillStyle = ng; x.fillText(C.name, R, 485);
-    if (C.suffix) { x.fillStyle = '#6b7c86'; x.font = F(400, 30); x.fillText(C.suffix, R, 545); }
+    const ng = x.createLinearGradient(0, 365, 0, 485); ng.addColorStop(0, v.gold); ng.addColorStop(1, '#8a6a22'); x.fillStyle = ng; x.fillText(C.name, R, 468);
+    if (C.suffix) { x.fillStyle = '#6b7c86'; x.font = F(400, 30); x.fillText(C.suffix, R, 572); }
     // البطاقات
     const chips = [['المشروع', v.pn], ['الحصيلة', ar(C.total) + ' ريال']].concat(C.donors ? [['المتبرعون', ar(C.donors)]] : []);
     let cxr = R; chips.forEach(([l, val]) => { x.font = F(700, 28); const w = Math.max(170, x.measureText(val).width + 44); x.fillStyle = '#fff'; round(x, cxr - w, 590, w, 86, 14); x.fill(); x.strokeStyle = v.gold; x.globalAlpha = 0.55; x.lineWidth = 1.5; x.stroke(); x.globalAlpha = 1; x.textAlign = 'center'; x.fillStyle = '#7b8a90'; x.font = F(600, 16); x.fillText(l, cxr - w / 2, 621); x.fillStyle = v.ink; x.font = F(700, 28); x.fillText(val, cxr - w / 2, 659); x.textAlign = 'right'; cxr -= w + 16; });
