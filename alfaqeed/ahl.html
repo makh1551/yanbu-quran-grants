@@ -459,15 +459,15 @@ function drawCert() {
     const dy = 800 + rl.length * 42 + 78;
     x.font = '700 44px Amiri, serif'; x.fillText((CERT_DUA[k] || CERT_DUA.dead)[fm], R, dy);
     // التوقيع والتاريخ
-    x.textAlign = 'center'; const sx = R - 140;
+    x.textAlign = 'center'; const sx = SW + 120 + 140; // التوقيع يسارًا والتاريخ يمينًا (قرار عبدالمجيد)
     // التوقيع بين المنصب والاسم في الوسط، ولا يغطي أيًّا منهما
     x.fillStyle = v.ink; x.font = F(400, 21); x.fillText('المدير التنفيذي', sx, 1000);
     if (sig) { const shh = 104, sww = sig.width * shh / sig.height; x.drawImage(sig, sx - sww / 2, 1014, sww, shh); }
     x.font = F(700, 24); x.fillText('أ. سعد العلوني', sx, 1166);
     const dt = C.closedAt || C.ends || new Date().toISOString();
-    x.textAlign = 'left'; x.fillStyle = '#5b6b75'; x.font = F(400, 21);
-    x.fillText(new Date(dt).toLocaleDateString('ar-SA-u-ca-islamic-umalqura', { day: 'numeric', month: 'long', year: 'numeric' }), SW + 120, 1128);
-    x.fillText('الموافق ' + new Date(dt).toLocaleDateString('ar-SA-u-ca-gregory', { day: 'numeric', month: 'long', year: 'numeric' }) + 'م', SW + 120, 1162);
+    x.textAlign = 'right'; x.fillStyle = '#5b6b75'; x.font = F(400, 21);
+    x.fillText(new Date(dt).toLocaleDateString('ar-SA-u-ca-islamic-umalqura', { day: 'numeric', month: 'long', year: 'numeric' }), R, 1128);
+    x.fillText('الموافق ' + new Date(dt).toLocaleDateString('ar-SA-u-ca-gregory', { day: 'numeric', month: 'long', year: 'numeric' }) + 'م', R, 1162);
   });
 }
 function drawAll() { ready.then(() => { paintCard($('cvSq'), false); paintCard($('cvSt'), true); drawQr($('cvQr')); }); }
