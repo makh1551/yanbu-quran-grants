@@ -2,7 +2,7 @@
 // الصفحات من مستودع الجمعية، والحملات في مخزن KV (الربط: CAMPAIGNS)، ورمز الإدارة في ADMIN_CODE.
 // تنبيه تيليجرام لكل طلب جديد عبر مخزن واتسابي (الربط: WA، المفتاح tg_out).
 const BASE = 'https://raw.githubusercontent.com/makh1551/yanbu-quran-grants/main/alfaqeed';
-const FILES = { '/ok.html': 'ok.html', '/athar': 'athar.html', '/admin/report': 'report.html', '/': 'index.html', '/majlis': 'majlis.html', '/admin': 'admin.html', '/talab': 'talab.html', '/style.css': 'style.css', '/app.js': 'app.js', '/logo.png': 'logo.png', '/waqf.jpg': 'waqf.jpg', '/talab.jpg': 'talab.jpg', '/ahl-photo.jpg': 'ahl-photo.jpg', '/ahl-logo.png': 'ahl-logo.png' };
+const FILES = { '/ok.html': 'ok.html', '/athar': 'athar.html', '/admin/report': 'report.html', '/': 'index.html', '/majlis': 'majlis.html', '/admin': 'admin.html', '/talab': 'talab.html', '/style.css': 'style.css', '/app.js': 'app.js', '/logo.png': 'logo.png', '/waqf.jpg': 'waqf.jpg', '/talab.jpg': 'talab.jpg', '/ahl-photo.jpg': 'ahl-photo.jpg', '/ahl-logo.png': 'ahl-logo.png', '/sig-exec.png': 'sig-exec.png' };
 const STORE_RE = /^https:\/\/store\.yq\.org\.sa\/p\/\d{3,9}/;
 const ROLES = { admin: 'المشرف العام', committee: 'لجنة التنمية', store: 'روابط المتجر' };
 const logIt = (c, by, a) => { c.log = [...(c.log || []), { t: new Date().toISOString(), by: by || 'النظام', a }].slice(-40); };
@@ -426,19 +426,6 @@ async function family(req, env, id, key, action, ctx) {
     c.remind = !!(b && b.remind === true); c.updated = new Date().toISOString();
     await env.CAMPAIGNS.put('c:' + id, JSON.stringify(c));
     return json({ ok: true, remind: c.remind });
-  }
-  if (action === 'sig') { // توقيع المدير التنفيذي: لا يُقدَّم إلا لشهادة مشروع مغلق برابط أسرته، ومعلّم بعلامة مائية
-    if (c.status !== 'closed') return json({ error: 'غير متاح' }, 403);
-    // الملف في المستودع مشفّر (sig.enc)، ومفتاحه سرّ SIG_KEY في العامل؛ ويُحفظ بعد فكّه في KV
-    let png = await env.CAMPAIGNS.get('asset:sig', 'arrayBuffer');
-    if (!png && env.SIG_KEY) {
-      const enc = new Uint8Array(await (await fetch(BASE + '/sig.enc', { cf: { cacheTtl: 0 } })).arrayBuffer());
-      const k = await crypto.subtle.importKey('raw', Uint8Array.from(atob(env.SIG_KEY), (ch) => ch.charCodeAt(0)), 'AES-GCM', false, ['decrypt']);
-      png = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: enc.slice(0, 12) }, k, enc.slice(12)).catch(() => null);
-      if (png) await env.CAMPAIGNS.put('asset:sig', png, { expirationTtl: 86400 });
-    }
-    if (!png) return json({ error: 'غير متاح' }, 404);
-    return new Response(png, { headers: { 'content-type': 'image/png', 'cache-control': 'private, no-store', 'x-robots-tag': 'noindex, noimageindex' } });
   }
   if (action) return json({ error: 'غير موجود' }, 404);
   const st = await storeLive(c.link, ctx);

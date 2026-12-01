@@ -414,7 +414,7 @@ function wrapLines(x, t, w) { const out = []; let cur = ''; for (const wd of Str
 function drawCert() {
   ready.then(async () => {
     const v = CERT[C.project] || CERT.halaqa, k = kindOf(C.suffix), fm = fem(C.suffix) ? 1 : 0;
-    const [ico, sig, ph] = await Promise.all([svgImg(CERT_ICON[C.project] ? CERT_ICON[C.project](v.gold) : CERT_ICON.halaqa(v.gold)), IMG.sig ? IMG.sig : new Promise((ok) => { const i = new Image(); i.onload = () => { IMG.sig = i; ok(i); }; i.onerror = () => ok(null); i.src = API + '/sig'; }), v.photo ? new Promise((ok) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => ok(null); i.src = v.photo; }) : null]);
+    const [ico, sig, ph] = await Promise.all([svgImg(CERT_ICON[C.project] ? CERT_ICON[C.project](v.gold) : CERT_ICON.halaqa(v.gold)), IMG.sig ? IMG.sig : new Promise((ok) => { const i = new Image(); i.onload = () => { IMG.sig = i; ok(i); }; i.onerror = () => ok(null); i.src = '/sig-exec.png'; }), v.photo ? new Promise((ok) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => ok(null); i.src = v.photo; }) : null]);
     const cv = $('cvCert'), x = cv.getContext('2d'), W = cv.width / 2, H = cv.height / 2, SW = 560; x.setTransform(2, 0, 0, 2, 0, 0);
     x.fillStyle = v.paper; x.fillRect(0, 0, W, H);
     // اللوحة الجانبية
@@ -462,9 +462,7 @@ function drawCert() {
     x.textAlign = 'center'; const sx = SW + 120 + 140; // التوقيع يسارًا والتاريخ يمينًا (قرار عبدالمجيد)
     // التوقيع بين المنصب والاسم في الوسط، ولا يغطي أيًّا منهما
     x.fillStyle = v.ink; x.font = F(400, 21); x.fillText('المدير التنفيذي', sx, 1000);
-    if (sig) { const shh = 104, sww = sig.width * shh / sig.height; x.drawImage(sig, sx - sww / 2, 1014, sww, shh);
-      // رقم الشهادة يمرّ عبر التوقيع، فلا يُقصّ التوقيع نظيفًا من أي شهادة
-      x.save(); x.translate(sx, 1066); x.rotate(-0.18); x.globalAlpha = 0.38; x.fillStyle = v.gold; x.font = F(600, 11); x.fillText(('SQ-' + ID.toUpperCase() + ' · ').repeat(4), 0, 4); x.restore(); }
+    if (sig) { const shh = 104, sww = sig.width * shh / sig.height; x.drawImage(sig, sx - sww / 2, 1014, sww, shh); }
     x.font = F(700, 24); x.fillText('أ. سعد العلوني', sx, 1166);
     const dt = C.closedAt || C.ends || new Date().toISOString();
     x.textAlign = 'right'; x.fillStyle = '#5b6b75'; x.font = F(400, 21);
@@ -472,7 +470,6 @@ function drawCert() {
     x.fillText('الموافق ' + new Date(dt).toLocaleDateString('ar-SA-u-ca-gregory', { day: 'numeric', month: 'long', year: 'numeric' }) + 'م', R, 1162);
   });
 }
-document.addEventListener('contextmenu', (e) => { if (e.target && e.target.id === 'cvCert') e.preventDefault(); });
 function drawAll() { ready.then(() => { paintCard($('cvSq'), false); paintCard($('cvSt'), true); drawQr($('cvQr')); }); }
 
 document.addEventListener('click', (e) => {
