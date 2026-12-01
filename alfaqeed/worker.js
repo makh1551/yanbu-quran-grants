@@ -196,6 +196,12 @@ async function sendTpl(env, to, name, params) {
   if (r.ok && d.messages && d.messages[0] && env.RDB) await env.RDB.prepare("INSERT OR IGNORE INTO rasmi_msgs(wamid,dir,phone,name,type,text,template,status,ts,read) VALUES(?,?,?,?,?,?,?,?,?,1)").bind(d.messages[0].id, 'out', to, 'صدقة لعزيز عليك', 'template', TPLS[name].auth ? '(رمز دخول)' : params.join(' | '), name, 'sent', Date.now()).run().catch(() => {});
   return r.ok && !!(d.messages && d.messages[0]);
 }
+// هل يرفض Meta رسائل الرقم الرسمي الآن (مثل مستحقات غير مسددة)؟ يُحكم من آخر رسالة قالب انتهت حالتها خلال ٦ ساعات
+async function waBlocked(env) {
+  if (!env.RDB) return false;
+  const r = await env.RDB.prepare("SELECT status, err FROM rasmi_msgs WHERE dir='out' AND type='template' AND status IN ('failed','delivered','read') AND ts > ? ORDER BY ts DESC LIMIT 1").bind(Date.now() - 6 * 36e5).first().catch(() => null);
+  return !!(r && r.status === 'failed' && /unsettled payments|payment|billing/i.test(r.err || ''));
+}
 async function waOfficial(env, to, p1, p2, p3, alt) {
   if (!env.WA_TOKEN || !env.WA_PHONE_ID) return false;
   if (alt && await sendTpl(env, to, alt[0], alt.slice(1)).catch(() => false)) return true;
@@ -314,6 +320,12 @@ function normName(name, suffix) {
 }
 
 // تأكيد جوال مقدّم الطلب برمز من واتساب الجمعية (وعند تعذّره رسالة نصية)، والتحقق الخفي هنا لأن الرمز يكلّف إرسالًا
+// تنبيه عبدالمجيد مرة كل ٦ ساعات إن أوقف Meta رسائل الرقم الرسمي
+async function ctx_alert(env) {
+  if (await env.CAMPAIGNS.get('wa_blocked_alert')) return;
+  await env.CAMPAIGNS.put('wa_blocked_alert', '1', { expirationTtl: 6 * 3600 });
+  await sendAlert(env, 'تنبيه: Meta أوقف رسائل واتساب الجمعية الرسمي بسبب مستحقات غير مسددة. رموز التأكيد والدخول تُرسل الآن برسائل نصية. سدّد من مركز الفوترة:\nhttps://business.facebook.com/billing_hub/', 'wa-billing').catch(() => {});
+}
 // أرقام التجارب (قرار عبدالمجيد ١ ديسمبر): طلباتها تجريبية تلقائيًا بلا تنبيهات، وحد الرموز لها أوسع
 const TEST_PHONES = ['0503344830'];
 async function requestOtp(req, env, ip) {
@@ -337,7 +349,9 @@ async function requestOtp(req, env, ip) {
   await env.CAMPAIGNS.put('rotp:' + phone, JSON.stringify({ otp, tries: 0, at: Date.now() }), { expirationTtl: 600 });
   const to = ksaPhone(phone);
   let via = 'whatsapp', ok = false;
-  if (!b.sms) ok = await waOfficial(env, to, 'رمز تأكيد طلب «صدقة لعزيز عليك»', 'رمزك: ' + otp + ' — صالح ١٠ دقائق، لا تشاركه مع أحد.', OFFICIAL_SITE + '/talab', ['sq_login', otp]).catch(() => false);
+  const blocked = await waBlocked(env);
+  if (blocked) ctx_alert(env);
+  if (!b.sms && !blocked) ok = await waOfficial(env, to, 'رمز تأكيد طلب «صدقة لعزيز عليك»', 'رمزك: ' + otp + ' — صالح ١٠ دقائق، لا تشاركه مع أحد.', OFFICIAL_SITE + '/talab', ['sq_login', otp]).catch(() => false);
   if (!ok) { via = 'sms'; ok = await smsTo(env, to, 'رمز تأكيد طلب صدقة لعزيز عليك: ' + otp + ' (صالح 10 دقائق)').catch(() => false); }
   if (!ok) return json({ error: 'تعذّر إرسال الرمز الآن. حاول بعد قليل أو تواصل مع الجمعية.' }, 502);
   return json({ ok: true, via });
@@ -494,7 +508,7 @@ async function login(req, env, step, ip) {
     await env.CAMPAIGNS.put('otp:' + phone, JSON.stringify({ otp, tries: 0 }), { expirationTtl: 300 });
     const to = ksaPhone(phone);
     let via = 'whatsapp';
-    const ok = await waOfficial(env, to, 'رمز الدخول إلى لوحة «صدقة لعزيز عليك»', 'رمزك: ' + otp + ' — صالح ٥ دقائق، لا تشاركه مع أحد.', OFFICIAL_SITE + '/admin', ['sq_login', otp]).catch(() => false);
+    const ok = !(await waBlocked(env)) && await waOfficial(env, to, 'رمز الدخول إلى لوحة «صدقة لعزيز عليك»', 'رمزك: ' + otp + ' — صالح ٥ دقائق، لا تشاركه مع أحد.', OFFICIAL_SITE + '/admin', ['sq_login', otp]).catch(() => false);
     if (!ok) { via = 'sms'; await smsTo(env, to, 'رمز دخول لوحة صدقة لعزيز عليك: ' + otp + ' (صالح 5 دقائق)').catch(() => {}); }
     return json({ ok: true, via, name: u.name });
   }
