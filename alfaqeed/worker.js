@@ -373,6 +373,7 @@ async function createRequest(req, env, ip, ctx) {
   if (!/^05\d{8}$/.test(c.phone)) return json({ error: 'اكتب رقم الجوال بصيغة 05xxxxxxxx.' }, 400);
   if (!c.commit) return json({ error: 'الموافقة على مدة المشروع وآلية التخصيص ونشره عبر قنواتكم شرط لتقديم الطلب.' }, 400);
   if (await limited(env, 'req:' + ip, 5)) return json({ error: 'تجاوزت عدد الطلبات المسموح به مؤقتًا.' }, 429);
+  if (b.otp === undefined) return json({ error: 'حُدّثت صفحة الطلب: أعد تحميل الصفحة ثم أرسل الطلب مرة أخرى، وسيصلك رمز تأكيد على جوالك.' }, 400);
   const oe = await checkOtp(env, c.phone, b.otp);
   if (oe) return json({ error: oe, otp: true }, 400);
   c.phoneVerified = new Date().toISOString();
