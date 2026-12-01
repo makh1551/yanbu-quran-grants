@@ -25,7 +25,7 @@ export default {
       hit = new Response(body, { headers: { 'content-type': TYPES[ext], 'cache-control': 'public, max-age=31536000' } });
       ctx.waitUntil(cache.put(key, hit.clone()));
     }
-    const browser = ext === 'html' ? 'public, max-age=300' : 'public, max-age=604800';
+    const browser = ext === 'png' ? 'public, max-age=604800' : 'no-cache';
     return new Response(req.method === 'HEAD' ? null : hit.body, { headers: { 'content-type': TYPES[ext], 'cache-control': browser, 'x-rev': REV.slice(0, 7), ...H } });
   },
 };
