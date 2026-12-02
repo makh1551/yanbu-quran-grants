@@ -965,6 +965,8 @@ async function sendInvites(env) {
 async function hourly(env) {
   await endSweep(env);
   await flowSweep(env).catch(() => {});
+  // لقطة أولى لحصيلة المشاريع حتى يقارن أول تقرير أسبوعي بها
+  if (!(await env.CAMPAIGNS.get('wk:snap'))) await wkSnap(env).catch(() => {});
   const h = new Date().getUTCHours();
   if (h === 20) await dailyLine(env).catch(() => {});
   if (h === 7 || h === 9) await dailyQueue(env, h).catch(() => {});
@@ -977,31 +979,50 @@ async function hourly(env) {
 }
 
 // ملخص أسبوعي كل خميس للقروب وتيليجرام
+async function wkSnap(env) {
+  const t = {}; let cursor;
+  do { const l = await env.CAMPAIGNS.list({ prefix: 'c:', cursor }); for (const k of l.keys) { const c = await env.CAMPAIGNS.get(k.name, 'json'); if (c && !c.test && (c.status === 'active' || c.status === 'closed')) t[c.id] = liveTotal(c, c.link ? await storeLive(c.link) : null); } cursor = l.list_complete ? null : l.cursor; } while (cursor);
+  await env.CAMPAIGNS.put('wk:snap', JSON.stringify({ at: new Date().toISOString(), t }));
+}
 async function weekly(env) {
   const all = []; let cursor;
   do { const l = await env.CAMPAIGNS.list({ prefix: 'c:', cursor }); all.push(...(await Promise.all(l.keys.map((k) => env.CAMPAIGNS.get(k.name, 'json')))).filter((c) => c && !c.test)); cursor = l.list_complete ? null : l.cursor; } while (cursor);
-  const wk = Date.now() - 7 * 864e5, n = (f) => all.filter(f).length;
-  let sum = 0; for (const c of all) if (c.status === 'active' || c.status === 'closed') sum += liveTotal(c, await storeLive(c.link));
-  const off = all.filter((c) => c.status === 'active' && !c.officialAt && c.goal && liveTotal(c, null) >= c.goal * 0.8).length;
-  const ended = all.filter((c) => c.status === 'active' && c.started && Date.now() > new Date(c.started).getTime() + DAYS(c.project) * 864e5);
-  const text = ['📊 *الملخص الأسبوعي — صدقة لعزيز عليك*', '━━━━━━━━━━',
-    '*طلبات جديدة هذا الأسبوع:* ' + n((c) => new Date(c.created).getTime() > wk),
-    '*بانتظار اعتماد اللجنة:* ' + n((c) => c.status === 'pending' && !c.verifiedAt),
-    '*بانتظار رابط المتجر:* ' + n((c) => c.status === 'pending' && c.verifiedAt),
-    '*مشاريع جارية:* ' + n((c) => c.status === 'active'),
-    '*أُطلقت هذا الأسبوع:* ' + n((c) => c.started && new Date(c.started).getTime() > wk),
-    '*تنتظر النشر الرسمي:* ' + off,
-    '*انتهت مدتها وتنتظر توثيق التنفيذ:* ' + ended.length,
-    '*اكتملت (مغلقة):* ' + n((c) => c.status === 'closed'),
-    '*متأخرة (اعتماد أو رابط أكثر من يوم):* ' + n((c) => (c.status === 'pending' && !c.verifiedAt && Date.now() - new Date(c.created).getTime() > 864e5) || (c.status === 'pending' && c.verifiedAt && Date.now() - new Date(c.verifiedAt).getTime() > 864e5) || (c.status === 'active' && !c.link)),
-    ...(ended.length ? ['', '🧾 *للإغلاق في مراجعة اليوم:*', ...ended.map((c) => '• ' + c.name + ' — ' + OFFICIAL_SITE + '/admin#c-' + c.id)] : []),
-    '*إجمالي المجموع:* ' + Math.round(sum) + ' ريال', '━━━━━━━━━━', 'اللوحة:', 'https://sadaqa.yanbuquran.app/admin'].join('\n');
-  await groupSend(env, text, 'الملخص الأسبوعي');
+  const now = Date.now(), wk = now - 7 * 864e5, n = (f) => all.filter(f).length, who = (c) => c.name + (c.suffix ? ' ' + c.suffix : '');
+  // الحصيلة الحالية لكل مشروع، والفرق عن لقطة الأسبوع الماضي
+  const snap = (await env.CAMPAIGNS.get('wk:snap', 'json')) || null, cur = {};
+  let sum = 0, wsum = 0; const rows = [];
+  for (const c of all) {
+    if (c.status !== 'active' && c.status !== 'closed') continue;
+    const t = liveTotal(c, c.link ? await storeLive(c.link) : null); cur[c.id] = t; sum += t;
+    const d = snap ? Math.max(0, t - (snap.t[c.id] || 0)) : null; if (d) wsum += d;
+    if (c.status === 'active') rows.push({ c, t, d, pct: c.goal ? Math.round(t / c.goal * 100) : 0 });
+  }
+  await env.CAMPAIGNS.put('wk:snap', JSON.stringify({ at: new Date(now).toISOString(), t: cur }));
+  const best = snap ? rows.filter((r) => r.d > 0).sort((a, b) => b.d - a.d)[0] : rows.slice().sort((a, b) => b.pct - a.pct)[0];
+  const still = rows.filter((r) => r.c.link && ms(r.c.started) < now - 3 * 864e5 && (!r.c.lastIncAt || ms(r.c.lastIncAt) < now - 3 * 864e5) && (!snap || !r.d));
+  const ended = all.filter((c) => c.status === 'active' && c.started && now > ms(c.started) + DAYS(c.project) * 864e5);
+  const act = [
+    ...all.filter((c) => c.status === 'pending' && !c.verifiedAt).map((c) => '• اعتماد: ' + who(c)),
+    ...all.filter((c) => (c.status === 'pending' && c.verifiedAt && !c.link) || (c.status === 'active' && !c.link)).map((c) => '• رابط المتجر: ' + who(c)),
+    ...all.filter((c) => c.status === 'pending' && c.verifiedAt && c.link).map((c) => '• إطلاق: ' + who(c)),
+    ...rows.filter((r) => r.c.goal && r.t >= r.c.goal * 0.8 && !r.c.officialAt).map((r) => '• نشر رسمي (' + r.pct + '٪): ' + who(r.c)),
+    ...ended.map((c) => '• توثيق التنفيذ والإغلاق: ' + who(c)),
+    ...all.filter((c) => c.status === 'closed' && !c.result).map((c) => '• كتابة ما نُفّذ بالمبلغ: ' + who(c)),
+  ];
+  const text = ['📊 *التقرير الأسبوعي — صدقة لعزيز عليك*', '━━━━━━━━━━',
+    '*تبرعات هذا الأسبوع:* ' + (snap ? Math.round(wsum) + ' ريال' : 'تبدأ المقارنة من الأسبوع القادم'),
+    '*إجمالي المجموع:* ' + Math.round(sum) + ' ريال',
+    '*طلبات جديدة:* ' + n((c) => ms(c.created) > wk) + ' · *أُطلقت:* ' + n((c) => c.started && ms(c.started) > wk) + ' · *جارية:* ' + rows.length + ' · *مكتملة:* ' + n((c) => c.status === 'closed'),
+    ...(best && (best.d || best.pct) ? ['', (snap ? '🏆 *الأفضل هذا الأسبوع:* ' : '🏆 *الأعلى نسبة:* ') + who(best.c) + ' — ' + (best.d ? '+' + Math.round(best.d) + ' ريال، ' : '') + best.pct + '٪'] : []),
+    ...(still.length ? ['', '💤 *راكدة (لا تبرعات منذ ٣ أيام أو أكثر):*', ...still.map((r) => '• ' + who(r.c) + ' — ' + r.pct + '٪')] : []),
+    '', act.length ? '📌 *ينتظر إجراءً منكم (' + act.length + '):*' : '✅ *لا شيء ينتظر إجراءً.*', ...act,
+    '━━━━━━━━━━', 'اللوحة:', OFFICIAL_SITE + '/admin'].join('\n');
+  await groupSend(env, text, 'التقرير الأسبوعي');
   const prev = await env.WA.get('tg_out'); await env.WA.put('tg_out', (prev ? prev + '\n\n— — —\n\n' : '') + text.replace(/\*/g, ''));
 }
 
 export default {
-  async scheduled(event, env, ctx) { ctx.waitUntil(/^0 14 \* \* (THU|5)$/i.test(event.cron) ? weekly(env) : hourly(env)); },
+  async scheduled(event, env, ctx) { ctx.waitUntil(/^0 5 \* \* (SUN|0)$/i.test(event.cron) ? weekly(env) : hourly(env)); },
   async fetch(req, env, ctx) {
     const u = new URL(req.url), p = u.pathname.replace(/\/+$/, '') || '/';
     const ip = req.headers.get('cf-connecting-ip') || 'x';
