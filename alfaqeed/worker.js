@@ -642,12 +642,13 @@ async function admin(req, env, action, ip, ctx) {
         const lk = b.link !== undefined ? clean(b.link, 300) : (c.link || '');
         if (!STORE_RE.test(lk)) return json({ error: 'لا يُطلق المشروع قبل وضع رابطه في المتجر (store.yq.org.sa/p/…).' }, 400);
       }
+      if (b.status === 'closed' && c.status !== 'closed' && !clean(b.result !== undefined ? b.result : (c.result || ''), 300)) return json({ error: 'اكتب «ماذا نُفّذ بالمبلغ؟» أولًا، ثم أغلق المشروع.' }, 400);
       if (b.status === 'active' && c.status !== 'active' && !c.approvedNotified) { c.approvedNotified = new Date().toISOString(); c._notifyApproved = true; }
       c.status = b.status;
       if (b.status === 'active' && !c.started) c.started = new Date().toISOString();
       if (b.status === 'closed' && !c.closedAt) c.closedAt = new Date().toISOString();
       // حفظ الحصيلة لحظة الإغلاق حتى لا تعتمد الشهادة والتقرير على بقاء صفحة المتجر
-      if (b.status === 'closed' && c.link) { try { const st = await storeLive(c.link); if (st && st.ok) { c.total = Math.max(c.total || 0, Math.round(st.collected)); if (st.donors) c.donors = Math.max(c.donors || 0, st.donors); } } catch (e) {} }
+      if (b.status === 'closed' && c.link) { try { const st = await storeLive(c.link); if (st && st.ok) { c.total = Math.max(c.total || 0, Math.round(st.collected)); c.totalSavedAt = new Date().toISOString(); if (st.donors) c.donors = Math.max(c.donors || 0, st.donors); } } catch (e) {} }
     }
     if (b.started !== undefined) { const d = new Date(String(b.started)); c.started = isNaN(d) ? '' : d.toISOString(); }
     if (b.photo !== undefined) { let ok = ''; try { const u = new URL(clean(b.photo, 400)); if (u.protocol === 'https:') ok = u.href; } catch (e) {} c.photo = ok; }
@@ -693,13 +694,17 @@ async function admin(req, env, action, ip, ctx) {
     if ((c.officialAt || '') !== before.officialAt) logIt(c, me.name, c.officialAt ? 'نُشر رسميًا في قنوات الجمعية' : 'أُلغي تسجيل النشر الرسمي');
     c.updated = new Date().toISOString();
     const notifyApproved = c._notifyApproved; delete c._notifyApproved;
+    // رابط الأسرة يُرسل تلقائيًا متى صار المشروع جاريًا برابط ولم يُرسل بعد (عند الإطلاق أو عند وضع الرابط لاحقًا)
+    const famNow = c.status === 'active' && !!c.link && !c.familySentAt && !c.test && (before.status !== 'active' || !before.link);
     // شكر آلي عند الإغلاق: الحصيلة والنتيجة ورابط صفحة الأسرة (فيها البيان والشهادة)
     let thank = false;
     if (c.status === 'closed' && before.status !== 'closed' && !c.thankedAt && !c.test && c.phone) { c.thankedAt = new Date().toISOString(); thank = true; logIt(c, 'النظام', 'أُرسل شكر الإغلاق لمقدّم الطلب'); }
     await env.CAMPAIGNS.put(key, JSON.stringify(c));
     if (thank) { const tot = liveTotal(c, await storeLive(c.link)); ctx.waitUntil(requesterMsg(env, c, 'اكتمل المشروع بحمد الله، وبلغت الحصيلة ' + tot + ' ريال' + (c.result ? '، والنتيجة: ' + c.result : '') + '. جزاكم الله خيرًا، وتجدون البيان والشهادة في صفحتكم.', OFFICIAL_SITE + '/ahl/' + c.id + '/' + c.key, ['sq_closed', c.name + (c.suffix ? ' ' + c.suffix : ''), String(tot), OFFICIAL_SITE + '/ahl/' + c.id + '/' + c.key]).catch(() => {})); }
+    if ((notifyApproved || famNow) && !c.familySentAt && !c.test) {
+      if (await approvedRequester(env, c).catch(() => false)) { c.familySentAt = new Date().toISOString(); logIt(c, 'النظام', 'أُرسلت صفحة الأسرة ورابط التبرع لمقدّم الطلب تلقائيًا (رقم الجمعية)'); await env.CAMPAIGNS.put(key, JSON.stringify(c)); }
+    }
     if (notifyApproved) {
-      if (await approvedRequester(env, c).catch(() => false)) { c.familySentAt = new Date().toISOString(); logIt(c, 'النظام', 'أُرسلت صفحة الأسرة ورابط التبرع لمقدّم الطلب (رقم الجمعية)'); await env.CAMPAIGNS.put(key, JSON.stringify(c)); }
       if (!c.test) ctx.waitUntil(groupSend(env, ['🚀 *أُطلق المشروع*', '━━━━━━━━━━', '*العزيز:* ' + c.name + (c.suffix ? ' ' + c.suffix : ''), '*المشروع:* ' + (PROJECT_NAMES[c.project] || c.project) + (c.goal ? ' — ' + c.goal + ' ريال' : ''), '*أطلقه:* ' + me.name, '━━━━━━━━━━', 'رابط التبرع (ينشره مقدّم الطلب، والنشر الرسمي عند ٨٠٪):', c.link].join('\n'), 'أُطلق — ' + c.name).catch(() => {}));
     }
     return json({ ok: true });
@@ -824,8 +829,15 @@ async function flowSweep(env) {
     const l = await env.CAMPAIGNS.list({ prefix: 'c:', cursor });
     for (const k of l.keys) {
       const c = await env.CAMPAIGNS.get(k.name, 'json');
-      if (!c || c.test || c.status === 'closed' || c.status === 'rejected') continue;
+      if (!c || c.test || c.status === 'rejected') continue;
+      // المغلق قديمًا: تُحفظ حصيلته من المتجر مرة واحدة
+      if (c.status === 'closed') { if (c.link && !c.totalSavedAt) { const st = await storeLive(c.link); if (st && st.ok) { c.total = Math.max(c.total || 0, Math.round(st.collected)); c.totalSavedAt = new Date(now).toISOString(); await env.CAMPAIGNS.put(k.name, JSON.stringify(c)); } } continue; }
       let dirty = false, live = 0;
+      // جارٍ برابط ولم يصل الأسرة رابطها: محاولة تلقائية كل ٦ ساعات خارج أوقات الهدوء
+      if (c.status === 'active' && c.link && !c.familySentAt && !quiet && (!c.famTryAt || now - new Date(c.famTryAt).getTime() > 6 * 36e5)) {
+        c.famTryAt = new Date(now).toISOString(); dirty = true;
+        if (await approvedRequester(env, c).catch(() => false)) { c.familySentAt = new Date(now).toISOString(); logIt(c, 'النظام', 'أُرسلت صفحة الأسرة ورابط التبرع تلقائيًا (رقم الجمعية)'); }
+      }
       if (c.status === 'active' && c.link) { const st = await storeLive(c.link); live = st && st.ok ? Math.round(st.collected) : null; }
       const who = c.name + (c.suffix ? ' ' + c.suffix : ''), adm = OFFICIAL_SITE + '/admin#c-' + c.id;
       // بلوغ المستهدف: يُسجَّل وقته، وإن كان تنبيه ٨٠٪ قد سبق يُرسل تنبيه الاكتمال للقروب
