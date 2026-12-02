@@ -131,7 +131,10 @@
       <img id="resImg" alt="صورة التنفيذ" hidden>
       <h2 style="margin-top:18px">شهادة الصدقة</h2>
       <canvas id="cvCert" width="3508" height="2480" style="width:100%;height:auto;border-radius:10px;border:1px solid #e3ecef"></canvas>
-      <div class="bs" style="margin-top:10px"><button class="b g" type="button" data-dl="cvCert">تحميل الشهادة</button></div>
+      <div class="bs" style="margin-top:10px"><button class="b g" type="button" data-dl="cvCert">تحميل الشهادة (A4)</button></div>
+      <h2 style="margin-top:18px">نسخة واتساب</h2>
+      <canvas id="cvCertSq" width="2160" height="2160" style="width:100%;max-width:420px;height:auto;border-radius:10px;border:1px solid #e3ecef;display:block;margin:0 auto"></canvas>
+      <div class="bs" style="margin-top:10px"><button class="b g" type="button" data-share="cvCertSq">مشاركة</button><button class="b l" type="button" data-dl="cvCertSq">تحميل</button></div>
     </div>
 
     <details class="box fold" id="kit" hidden><summary>حقيبة النشر: نصوص وصور ورمز للطباعة</summary><div class="in">
@@ -322,7 +325,7 @@ function render() {
     $('resText').innerHTML = tx;
     if (C.result) { const p = document.createElement('div'); p.style.marginTop = '6px'; p.textContent = C.result; $('resText').append(p); }
     if (C.photo) { $('resImg').src = C.photo; $('resImg').hidden = false; }
-    drawCert();
+    drawCert(); drawCertSq();
   }
 }
 
@@ -347,7 +350,7 @@ async function shareImg(cvId, text) {
 const IMG = {};
 const getImg = (k, src) => new Promise((ok) => { const i = new Image(); i.onload = () => { IMG[k] = i; ok(); }; i.onerror = ok; i.src = src; });
 const ready = Promise.all([
-  getImg('photo', '/ahl-photo.jpg'), getImg('logoW', '/ahl-logo.png'), getImg('logo', '/logo.png'),
+  getImg('photo', '/ahl-photo.jpg'), getImg('waqf', '/waqf.jpg'), getImg('logoW', '/ahl-logo.png'), getImg('logo', '/logo.png'),
   document.fonts ? Promise.all(['400 40px "IBM Plex Sans Arabic"', '700 40px "IBM Plex Sans Arabic"', '700 40px Amiri']).then(() => Promise.all(['400 40px "IBM Plex Sans Arabic"', '700 40px "IBM Plex Sans Arabic"', '700 40px Amiri'].map((f) => document.fonts.load(f)))) : 0,
 ]);
 const F = (w, s) => w + ' ' + s + 'px "IBM Plex Sans Arabic", sans-serif';
@@ -360,26 +363,40 @@ function qrDraw(x, text, cx, top, size) {
   x.fillStyle = '#0b3441';
   for (let r = 0; r < n; r++) for (let c = 0; c < n; c++) if (q.isDark(r, c)) x.fillRect(left + pad + c * cell, top + pad + r * cell, cell, cell);
 }
-function base(x, W, H) {
-  x.fillStyle = '#0b3441'; x.fillRect(0, 0, W, H);
-  if (IMG.photo) { const ph = IMG.photo.height * W / IMG.photo.width; x.drawImage(IMG.photo, 0, H - ph, W, ph); const g = x.createLinearGradient(0, H - ph, 0, H - ph + 150); g.addColorStop(0, '#0b3441'); g.addColorStop(1, 'rgba(11,52,65,0)'); x.fillStyle = g; x.fillRect(0, H - ph, W, 150); }
-  x.strokeStyle = '#C8A24A99'; x.lineWidth = 2; round(x, 24, 24, W - 48, H - 48, 30); x.stroke();
-  if (IMG.logoW) x.drawImage(IMG.logoW, W / 2 - 185, 60, 370, 80);
+// صور النشر بتصميم المتجر نفسه (قرار عبدالمجيد ٢ ديسمبر): خلفية فاتحة، شريط «صدقةٌ جارية عن»، الاسم، سطر المشروع، وصورة بأمواج الهوية
+function storeWaves(x, W, top, H) {
+  const wave = (y0, amp, col) => { x.beginPath(); x.moveTo(0, y0); x.bezierCurveTo(W * 0.25, y0 - amp, W * 0.55, y0 + amp, W, y0 - amp * 0.4); x.lineTo(W, H); x.lineTo(0, H); x.closePath(); x.fillStyle = col; x.fill(); };
+  wave(H - 120, 34, '#D6ECF3'); wave(H - 96, 30, '#5FA84A'); wave(H - 78, 26, '#163B55');
 }
 function paintCard(cv, story) {
-  const x = cv.getContext('2d'), W = cv.width, H = cv.height, L = lines();
-  base(x, W, H); x.textAlign = 'center'; x.direction = 'rtl'; x.textBaseline = 'alphabetic';
-  let y = story ? 380 : 230;
-  x.fillStyle = '#e9eef0'; x.font = F(400, story ? 52 : 44); x.fillText('صدقةٌ جارية عن', W / 2, y);
-  y += story ? 140 : 110;
-  const s = fitText(x, C.name, W - 150, story ? 120 : 104, 52, 700); x.fillStyle = '#E8C36A'; x.font = F(700, s); x.fillText(C.name, W / 2, y);
-  if (C.suffix) { y += story ? 80 : 66; x.fillStyle = '#e9eef0'; x.font = F(400, story ? 46 : 40); x.fillText(C.suffix, W / 2, y); }
-  y += story ? 70 : 56; x.fillStyle = '#E8C36A'; round(x, W / 2 - 65, y, 130, 5, 2); x.fill();
-  y += story ? 100 : 82; x.fillStyle = '#fff'; x.font = F(700, fitText(x, L[0], W - 140, story ? 60 : 52, 30, 700)); x.fillText(L[0], W / 2, y);
-  y += story ? 70 : 58; x.fillStyle = '#e9eef0'; x.font = F(400, fitText(x, L[1], W - 140, story ? 38 : 32, 22, 400)); x.fillText(L[1], W / 2, y);
-  if (story) {
-    qrDraw(x, C.link, W / 2, y + 70, 300);
-    x.fillStyle = '#e9eef0'; x.font = F(600, 36); x.fillText('امسح الرمز للتبرع', W / 2, y + 430);
+  const x = cv.getContext('2d'), W = cv.width, H = cv.height, L = lines(), k = kindOf(C.suffix);
+  const photo = C.project === 'waqf' && IMG.waqf ? IMG.waqf : IMG.photo;
+  const pTop = story ? 1060 : 600;
+  x.fillStyle = '#F4F8FA'; x.fillRect(0, 0, W, H);
+  // الصورة أسفل التصميم
+  if (photo) { x.save(); x.beginPath(); x.rect(0, pTop, W, H - pTop); x.clip(); const r = Math.max(W / photo.width, (H - pTop) / photo.height); x.drawImage(photo, (W - photo.width * r) / 2, pTop + (H - pTop - photo.height * r) / 2, photo.width * r, photo.height * r); x.restore(); }
+  const fade = x.createLinearGradient(0, pTop, 0, pTop + 140); fade.addColorStop(0, '#F4F8FA'); fade.addColorStop(1, 'rgba(244,248,250,0)'); x.fillStyle = fade; x.fillRect(0, pTop, W, 140);
+  storeWaves(x, W, pTop, H);
+  // الشعار
+  if (IMG.logo) { const lh = story ? 110 : 84, lw = IMG.logo.width * lh / IMG.logo.height; x.drawImage(IMG.logo, W / 2 - lw / 2, story ? 90 : 46, lw, lh); }
+  x.textAlign = 'center'; x.direction = 'rtl'; x.textBaseline = 'alphabetic';
+  let y = story ? 330 : 190;
+  // شريط «صدقةٌ جارية عن»
+  const pill = k === 'alive' || k === 'newborn' ? 'صدقةٌ جارية باسم' : 'صدقةٌ جارية عن';
+  x.font = F(700, story ? 40 : 32); const pw = x.measureText(pill).width + (story ? 80 : 64), ph = story ? 74 : 58;
+  x.fillStyle = '#5FA84A'; round(x, W / 2 - pw / 2, y - ph + (story ? 16 : 12), pw, ph, ph / 2); x.fill();
+  x.fillStyle = '#fff'; x.fillText(pill, W / 2, y);
+  // الاسم
+  y += story ? 170 : 128;
+  const ns = fitText(x, C.name, W - 120, story ? 150 : 116, 56, 700); x.fillStyle = '#163B55'; x.font = F(700, ns); x.fillText(C.name, W / 2, y);
+  if (C.suffix) { y += story ? 116 : 92; x.fillStyle = '#4F7A8C'; x.font = F(400, story ? 46 : 36); x.fillText(C.suffix, W / 2, y); }
+  y += story ? 50 : 34; x.fillStyle = '#5FA84A'; round(x, W / 2 - 60, y, 120, 6, 3); x.fill();
+  y += story ? 100 : 70; x.fillStyle = '#163B55'; x.font = F(700, fitText(x, L[0], W - 140, story ? 64 : 50, 30, 700)); x.fillText(L[0], W / 2, y);
+  y += story ? 66 : 50; x.fillStyle = '#5b6b75'; x.font = F(400, fitText(x, L[1], W - 140, story ? 38 : 30, 20, 400)); x.fillText(L[1], W / 2, y);
+  if (story && C.link) { // رمز التبرع فوق الصورة
+    x.fillStyle = '#fff'; round(x, W / 2 - 230, 1290, 460, 470, 36); x.fill();
+    qrDraw(x, C.link, W / 2, 1310, 360);
+    x.fillStyle = '#163B55'; x.font = F(700, 34); x.fillText('امسح الرمز للتبرع', W / 2, 1722);
   }
 }
 function drawQr(cv) {
@@ -476,12 +493,44 @@ function drawCert() {
     x.fillStyle = '#6b7c86'; x.font = F(400, 19); x.fillText('الموافق ' + gr, R, 1162);
   });
 }
+// نسخة الشهادة المربعة لواتساب بالتصميم نفسه: رأس بلون المشروع، ثم الاسم والأثر والدعاء
+function drawCertSq() {
+  ready.then(async () => {
+    const v = CERT[C.project] || CERT.halaqa, k = kindOf(C.suffix), fm = fem(C.suffix) ? 1 : 0;
+    const ico = await svgImg((CERT_ICON[C.project] || CERT_ICON.halaqa)(v.gold));
+    const cv = $('cvCertSq'), x = cv.getContext('2d'), W = 1080, H = 1080, TB = 330; x.setTransform(2, 0, 0, 2, 0, 0);
+    x.fillStyle = v.paper; x.fillRect(0, 0, W, H);
+    const g = x.createLinearGradient(0, 0, W, TB); g.addColorStop(0, v.p1); g.addColorStop(1, v.p2); x.fillStyle = g; x.fillRect(0, 0, W, TB);
+    x.save(); x.beginPath(); x.rect(0, 0, W, TB); x.clip(); x.strokeStyle = 'rgba(255,255,255,.08)'; x.lineWidth = 1.3;
+    for (let ty = -40; ty < TB; ty += 140) for (let tx = 0; tx < W; tx += 140) { x.strokeRect(tx + 40, ty + 40, 60, 60); x.save(); x.translate(tx + 70, ty + 70); x.rotate(Math.PI / 4); x.strokeRect(-30, -30, 60, 60); x.restore(); }
+    x.restore();
+    if (IMG.logoW) { const lh = 70, lw = IMG.logoW.width * lh / IMG.logoW.height; x.drawImage(IMG.logoW, W / 2 - lw / 2, 40, lw, lh); }
+    if (ico) x.drawImage(ico, W / 2 - 50, 128, 100, 100);
+    x.textAlign = 'center'; x.direction = 'rtl';
+    x.fillStyle = '#fff'; x.font = '700 40px Amiri, serif'; x.fillText('مشروع ' + v.pn, W / 2, 285);
+    x.strokeStyle = v.gold; x.lineWidth = 3; x.beginPath(); x.moveTo(0, TB); x.lineTo(W, TB); x.stroke();
+    x.fillStyle = v.ink; x.font = '700 64px Amiri, serif'; x.fillText('شهادة صدقة جارية', W / 2, 445);
+    let ns = 104; x.font = '700 ' + ns + 'px Amiri, serif'; while (x.measureText(C.name).width > W - 140 && ns > 56) { ns -= 4; x.font = '700 ' + ns + 'px Amiri, serif'; }
+    const ng = x.createLinearGradient(0, 490, 0, 590); ng.addColorStop(0, v.gold); ng.addColorStop(1, '#8a6a22'); x.fillStyle = ng; x.fillText(C.name, W / 2, 585);
+    if (C.suffix) { x.fillStyle = '#6b7c86'; x.font = F(400, 30); x.fillText(C.suffix, W / 2, 660); }
+    const res = C.result || P(lines()[0]) + '، ' + (C.project === 'waqf' ? 'يُنفق ريعها على حلقات القرآن' : 'يُتلى فيها كتاب الله');
+    x.font = F(600, 30); const rl = wrapLines(x, res, W - 200).slice(0, 2);
+    const bh = 56 + rl.length * 44; x.fillStyle = '#fff'; round(x, 90, 705, W - 180, bh, 18); x.fill(); x.strokeStyle = v.gold; x.globalAlpha = 0.6; x.lineWidth = 1.5; x.stroke(); x.globalAlpha = 1;
+    x.fillStyle = v.gold; x.font = F(700, 18); x.fillText('أثر الصدقة', W / 2, 735);
+    x.fillStyle = v.ink; x.font = F(600, 30); rl.forEach((t, i) => x.fillText(t, W / 2, 777 + i * 44));
+    x.font = '700 42px Amiri, serif'; x.fillStyle = v.ink; x.fillText((CERT_DUA[k] || CERT_DUA.dead)[fm], W / 2, 705 + bh + 100);
+    const dt = C.closedAt || C.ends || new Date().toISOString();
+    x.fillStyle = '#6b7c86'; x.font = F(400, 22);
+    x.fillText('اكتمل بحمد الله في ' + new Date(dt).toLocaleDateString('ar-SA-u-ca-islamic-umalqura', { day: 'numeric', month: 'long', year: 'numeric' }).replace(/\s*هـ$/, '') + 'هـ · شهادة موثّقة إلكترونيًا', W / 2, 1012);
+    x.strokeStyle = v.gold; x.lineWidth = 1.5; x.strokeRect(24, 24, W - 48, H - 48);
+  });
+}
 function drawAll() { ready.then(() => { paintCard($('cvSq'), false); paintCard($('cvSt'), true); drawQr($('cvQr')); }); }
 
 document.addEventListener('click', (e) => {
-  const sh = e.target.closest('[data-share]'); if (sh) { shareImg(sh.dataset.share, modelMessage(C.name, C.suffix, C.project, C.link)); return; }
+  const sh = e.target.closest('[data-share]'); if (sh) { shareImg(sh.dataset.share, sh.dataset.share === 'cvCertSq' ? 'شهادة صدقة جارية عن ' + C.name + (C.suffix ? ' ' + C.suffix : '') + '\nتقبّل الله منا ومنكم.' : modelMessage(C.name, C.suffix, C.project, C.link)); return; }
   const b = e.target.closest('[data-dl]'); if (!b) return;
-  const cv = $(b.dataset.dl), names = { cvSq: 'منشور', cvSt: 'حالة', cvQr: 'رمز-للطباعة', cvCert: 'شهادة' };
+  const cv = $(b.dataset.dl), names = { cvSq: 'منشور', cvSt: 'حالة', cvQr: 'رمز-للطباعة', cvCert: 'شهادة', cvCertSq: 'شهادة-واتساب' };
   const a = document.createElement('a'); a.download = names[b.dataset.dl] + '-' + C.name.replace(/\s+/g, '-') + '.png'; a.href = cv.toDataURL('image/png'); a.click();
 });
 $('remind').addEventListener('change', async () => {
