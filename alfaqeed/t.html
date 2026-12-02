@@ -70,7 +70,7 @@ fetch('/api/t/' + parts[2] + '/' + parts[3]).then((r) => r.json().then((d) => {
   const st = d.st || [], cur = d.cur;
   let head = '', body = '';
   if (d.status === 'rejected') { head = 'تعذّر قبول الطلب'; body = 'نعتذر منكم، ويسعدنا تواصلكم مع الجمعية لمعرفة التفاصيل.'; }
-  else if (d.status === 'closed') { head = 'اكتمل المشروع بحمد الله'; body = 'بلغت الحصيلة ' + ar(d.sum) + ' ريال' + (d.result ? '، والتخصيص: ' + d.result : '') + '. تقبّل الله منكم.'; }
+  else if (d.status === 'closed') { head = 'اكتمل المشروع بحمد الله'; body = 'بلغت الحصيلة ' + ar(d.sum) + ' ريال' + (d.result ? '، وما نُفّذ: ' + d.result : '') + '. تقبّل الله منكم.'; }
   else { const k = (st[cur] || {}).k; [head, body] = NOW[k] || ['', '']; }
   const pct = d.goal ? Math.min(100, Math.round(d.sum / d.goal * 100)) : 0;
   $('now').innerHTML = '<h2>' + esc(head) + '</h2><p class="muted">' + esc(body) + '</p>' +

@@ -180,7 +180,7 @@
     <div class="acts" style="margin-top:8px"><button class="chip" id="bNow" type="button">نسخة الآن</button></div></div>
   </details>
   <details class="box users" id="usersBox" hidden style="margin-top:24px"><summary><b>المستخدمون والصلاحيات</b></summary>
-    <p class="hint">يدخل كل شخص بجواله المسجّل هنا (رمز على واتساب)، ويظهر اسمه في سجل الطلبات. الرمز الظاهر احتياطي. «روابط المتجر» يرى زر الإطلاق ويصله تنبيه واتساب عند اعتماد كل طلب (إن كُتب جواله). «لجنة التنمية» تعتمد وتنشر رسميًا وتخصّص وتغلق. «المشرف العام» كل الصلاحيات.</p>
+    <p class="hint">يدخل كل شخص بجواله المسجّل هنا (رمز على واتساب)، ويظهر اسمه في سجل الطلبات. الرمز الظاهر احتياطي. «روابط المتجر» يرى زر الإطلاق ويصله تنبيه واتساب عند اعتماد كل طلب (إن كُتب جواله). «لجنة التنمية» تعتمد وتنشر رسميًا وتوثّق التنفيذ وتغلق. «المشرف العام» كل الصلاحيات.</p>
     <div id="uRows"></div>
     <div class="grid" style="margin-top:10px"><div><label>الاسم</label><input id="uName"></div><div><label>الدور</label><select id="uRole"><option value="store">روابط المتجر</option><option value="committee">لجنة التنمية</option><option value="admin">المشرف العام</option></select></div><div class="full"><label>الجوال (للتنبيهات، اختياري)</label><input id="uPhone" dir="ltr" placeholder="05xxxxxxxx"></div></div>
     <div class="acts"><button class="chip hot" id="uAdd" type="button">أضف مستخدمًا وأنشئ رمزه</button></div>
@@ -304,7 +304,7 @@ function draw() {
       !c.verifiedAt && c.status === 'pending' ? ['لجنة التنمية', 'اعتماد الطلب (من رابط القروب أو هنا)'] :
       c.status === 'pending' ? ['روابط المتجر', 'فتح المشروع في المتجر ووضع رابطه ثم «أطلق المشروع»'] :
       !c.link ? ['روابط المتجر', 'المشروع جارٍ بلا رابط متجر — ضع الرابط الآن'] :
-      FULL(c) ? ['لجنة التنمية', 'اكتمل المستهدف: خصّص المبلغ وأغلق المشروع'] :
+      FULL(c) ? ['لجنة التنمية', 'اكتمل المستهدف: وثّق التنفيذ وأغلق المشروع'] :
       !c.familySentAt ? ['لجنة التنمية', 'إرسال الرابط وصفحة الأسرة لمقدّم الطلب'] :
       ph === 'ended' ? ['لجنة التنمية', 'تخصيص المبلغ وكتابة النتيجة ثم الإغلاق'] :
       OFF(c) ? ['لجنة التنمية', 'النشر الرسمي في قنوات الجمعية'] : ['مقدّم الطلب', 'ينشر المشروع عبر قنواته حتى ٨٠٪'];
@@ -318,8 +318,8 @@ function draw() {
       (c.flow && !c.flow.rej ? '<ol class="wz">' + c.flow.st.map((s, i) => { const prev = c.flow.st.slice(0, i).reverse().find((x) => x.at), cur = i === c.flow.cur && c.status !== 'closed'; const sub = s.done && s.at && prev ? dur(prev.at, s.at) : s.done ? '✓' : s.skip ? '—' : cur && prev ? hAgo((Date.now() - new Date(prev.at).getTime()) / 36e5) : ''; return '<li class="' + (s.done ? 'd' : s.skip ? 's' : cur ? (c.flow.stuck ? 'x' : 'c') : '') + '"><b>' + s.l + '</b>' + (sub ? '<small>' + sub + '</small>' : '') + '</li>'; }).join('') + '</ol>' : '') +
       (NEXT[1] ? '<div class="next"><em>الخطوة التالية:</em> ' + NEXT[1] + (NEXT[0] ? ' <span>· ' + NEXT[0] + '</span>' : '') + '</div>' : '') +
       (late ? '<div class="alert red">⏰ ' + late + '</div>' : '') +
-      (ph === 'ended' ? '<div class="alert red">انتهت مدة المشروع؛ خصّص المبلغ (' + ar(sum) + ' ريال)، واكتب النتيجة، ثم اجعل الحالة «مغلقة».</div>' : '') +
-      (FULL(c) ? '<div class="alert" style="background:#e9f7ec;color:#1f6b33">اكتمل المستهدف ✅ — خصّص المبلغ وأغلق المشروع</div>' : '') +
+      (ph === 'ended' ? '<div class="alert red">انتهت مدة المشروع؛ وثّق ما نُفّذ بالمبلغ (' + ar(sum) + ' ريال)، ثم اجعل الحالة «مغلقة».</div>' : '') +
+      (FULL(c) ? '<div class="alert" style="background:#e9f7ec;color:#1f6b33">اكتمل المستهدف ✅ — وثّق التنفيذ وأغلق المشروع</div>' : '') +
       (OFF(c) ? '<div class="alert" style="background:#e9f7ec;color:#1f6b33">بلغ ' + ar(pct) + '٪ — انشره رسميًا ثم «تم النشر الرسمي»</div>' : '') +
       (ph === 'active' && half && goal && pct < 50 && !(left !== null && left <= 3) ? '<div class="alert">مضى نصف المدة والمجموع ' + ar(pct) + '٪ فقط؛ أرسل لمقدّم الطلب تذكير منتصف المدة.</div>' : '') +
       (ph === 'active' && left !== null && left <= 3 ? '<div class="alert">بقيت ' + ar(left) + ' أيام على النهاية؛ أرسل للأسرة تذكير النشر الأخير.</div>' : '') +
@@ -332,7 +332,7 @@ function draw() {
       (c.link && !c.familySentAt && (isC || isS) ? '<button class="chip hot osend" type="button" data-k="fam">أرسل للأسرة (رقم الجمعية)</button>' : '') +
       (OFF(c) && isC ? '<button class="chip hot official" type="button">تم النشر الرسمي</button>' : '') +
       (c.link && c.status === 'active' ? '<button class="chip cpModel" type="button">انسخ نص النشر</button>' : '') +
-      ((FULL(c) || ph === 'ended') && isC ? '<button class="chip hot closeNow" type="button">خصّص وأغلق</button>' : '') +
+      ((FULL(c) || ph === 'ended') && isC ? '<button class="chip hot closeNow" type="button">وثّق التنفيذ وأغلق</button>' : '') +
       (ph === 'active' && half && goal && pct < 50 && c.link && isC && !(left !== null && left <= 3) ? '<button class="chip osend" type="button" data-k="mid">تذكير منتصف المدة</button>' : '') +
       (ph === 'active' && left !== null && left <= 3 && c.link && isC ? '<button class="chip hot osend" type="button" data-k="near">تذكير الأسرة (بقي ' + ar(left) + ')</button>' : '') +
       '</div>' +
@@ -354,12 +354,12 @@ function draw() {
         '<div><label>الكمية</label><select class="eQty">' + qtyOpts(c.project, c.qty) + '</select></div>' +
         '</div><div class="acts"><button class="chip saveEdit" type="button">حفظ التعديل</button></div></details>' : '') +
       // حقول اللجنة
-      (isC ? '<details class="more alloc"><summary>بيانات المشروع والتخصيص</summary><div class="grid">' +
+      (isC ? '<details class="more alloc"><summary>بيانات المشروع والتنفيذ</summary><div class="grid">' +
         '<div><label>الحالة</label><select class="st">' + st + '</select></div>' +
         '<div><label>المتبرعون</label><input class="dn" inputmode="numeric" value="' + esc(c.donors || 0) + '"></div>' +
         '<div><label>الحصيلة (يدوي)</label><input class="tt" inputmode="numeric" value="' + esc(c.total || 0) + '"></div>' +
         '<div><label>صورة التنفيذ</label><input class="ph" dir="ltr" placeholder="رابط (اختياري)" value="' + esc(c.photo || '') + '"></div>' +
-        '<div class="full"><label>نتيجة التخصيص</label><input class="rs" placeholder="مثل: سُمّيت الحلقة باسمه" value="' + esc(c.result || '') + '"></div>' +
+        '<div class="full"><label>ماذا نُفّذ بالمبلغ؟</label><input class="rs" placeholder="مثل: سُمّيت الحلقة باسمه في مجمع ابن عثيمين" value="' + esc(c.result || '') + '"></div>' +
         '<label class="ck"><input type="checkbox" class="pub"' + (c.showPublic ? ' checked' : '') + '> يُعرض في «مشاريع اكتملت» بالموقع (بإذن الأسرة)</label>' +
         '<label class="ck"><input type="checkbox" class="tst"' + (c.test ? ' checked' : '') + '> طلب تجربة (بلا تنبيهات)</label>' +
         '</div><div class="acts"><button class="chip save" type="button">حفظ البيانات</button></div></details>' : '') +
@@ -380,7 +380,7 @@ $('rows').addEventListener('click', async (e) => {
   const id = tr.dataset.id, q = (s) => tr.querySelector(s), num = (s) => parseInt(latinDigits(q(s).value).replace(/[^\d]/g, ''), 10) || 0;
   const t = e.target.classList;
   try {
-    if (t.contains('closeNow')) { const m = q('details.all'), a = q('details.alloc'); m.open = true; a.open = true; q('.st').value = 'closed'; q('.rs').focus(); flash('اكتب نتيجة التخصيص ثم «حفظ البيانات» لإغلاق المشروع.'); return; }
+    if (t.contains('closeNow')) { const m = q('details.all'), a = q('details.alloc'); m.open = true; a.open = true; q('.st').value = 'closed'; q('.rs').focus(); flash('اكتب ماذا نُفّذ بالمبلغ، ثم «حفظ البيانات» لإغلاق المشروع.'); return; }
     if (t.contains('genBtn')) { // مولّد التصاميم محمي: تذكرة دخول صالحة دقيقتين
       const w = window.open('', '_blank'); const j = await api('tasmim_ticket', {}); const u = e.target.dataset.u + (e.target.dataset.u.includes('?') ? '&' : '?') + 't=' + j.t;
       if (w) w.location = u; else location.href = u; return;

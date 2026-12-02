@@ -687,7 +687,7 @@ async function admin(req, env, action, ip, ctx) {
     if ((c.link || '') !== before.link) { logIt(c, me.name, c.link ? 'وُضع رابط المتجر' : 'حُذف رابط المتجر'); if (c.link && !before.link) c.linkAt = new Date().toISOString(); }
     // مشروع أُطلق بلا رابط: تبدأ مدته من وضع الرابط
     if (c.status === 'active' && before.status === 'active' && !before.link && c.link && !b.edit?.started) { c.started = new Date().toISOString(); c.endNotified = ''; logIt(c, me.name, 'بدأت المدة من يوم وضع الرابط'); }
-    if ((c.result || '') !== before.result && c.result) logIt(c, me.name, 'كُتبت نتيجة التخصيص');
+    if ((c.result || '') !== before.result && c.result) logIt(c, me.name, 'وُثّق ما نُفّذ بالمبلغ');
     if ((c.officialAt || '') !== before.officialAt) logIt(c, me.name, c.officialAt ? 'نُشر رسميًا في قنوات الجمعية' : 'أُلغي تسجيل النشر الرسمي');
     c.updated = new Date().toISOString();
     const notifyApproved = c._notifyApproved; delete c._notifyApproved;
@@ -785,7 +785,7 @@ async function endSweep(env) {
           'الأيام المتبقية: ' + left,
         ];
         const full = s80 >= c.goal;
-        if (full) { await sendAlert(env, ['اكتمل مستهدف مشروع — صدقة لعزيز عليك', ...lines, '', 'خصّص المبلغ وأغلق المشروع:', 'https://sadaqa.yanbuquran.app/admin#c-' + c.id].join('\n'), 'full-' + c.id); await groupSend(env, ['✅ *اكتمل مستهدف المشروع*', '━━━━━━━━━━', '*المبادرة:* صدقة لعزيز عليك', ...lines.map((x) => '*' + x.replace(': ', ':* ')), '━━━━━━━━━━', 'لا حاجة للنشر الرسمي. خصّص المبلغ وأغلق المشروع:', 'https://sadaqa.yanbuquran.app/admin#c-' + c.id].join('\n'), 'اكتمل — ' + c.name); }
+        if (full) { await sendAlert(env, ['اكتمل مستهدف مشروع — صدقة لعزيز عليك', ...lines, '', 'وثّق التنفيذ وأغلق المشروع:', 'https://sadaqa.yanbuquran.app/admin#c-' + c.id].join('\n'), 'full-' + c.id); await groupSend(env, ['✅ *اكتمل مستهدف المشروع*', '━━━━━━━━━━', '*المبادرة:* صدقة لعزيز عليك', ...lines.map((x) => '*' + x.replace(': ', ':* ')), '━━━━━━━━━━', 'لا حاجة للنشر الرسمي. وثّق التنفيذ وأغلق المشروع:', 'https://sadaqa.yanbuquran.app/admin#c-' + c.id].join('\n'), 'اكتمل — ' + c.name); }
         else await sendAlert(env, ['مشروع جاهز للنشر الرسمي — صدقة لعزيز عليك', ...lines, '', 'رابط التبرع للنشر:', c.link, '', 'بعد النشر سجّله في اللوحة:', 'https://sadaqa.yanbuquran.app/admin#c-' + c.id].join('\n'), 'off-' + c.id);
         if (!full) await groupSend(env, ['🟢 *مشروع جاهز للنشر الرسمي*', '━━━━━━━━━━', '*المبادرة:* صدقة لعزيز عليك', ...lines.map((x) => '*' + x.replace(': ', ':* ')), '━━━━━━━━━━', 'بعد النشر سجّله في اللوحة:', 'https://sadaqa.yanbuquran.app/admin#c-' + c.id].join('\n'), 'جاهز للنشر الرسمي — ' + c.name); if (!full) await groupSend(env, modelMessage(c), 'نص النشر الرسمي — ' + c.name);
         c.officialNotified = new Date().toISOString();
@@ -829,7 +829,7 @@ async function flowSweep(env) {
       // بلوغ المستهدف: يُسجَّل وقته، وإن كان تنبيه ٨٠٪ قد سبق يُرسل تنبيه الاكتمال للقروب
       if (c.status === 'active' && c.goal && !c.fullAt && liveTotal(c, live === null ? null : { ok: true, collected: live }) >= c.goal) {
         c.fullAt = new Date().toISOString(); logIt(c, 'النظام', 'اكتمل المستهدف'); dirty = true;
-        await groupSend(env, ['✅ *اكتمل مستهدف المشروع*', '━━━━━━━━━━', '*العزيز:* ' + who, '*المشروع:* ' + (PROJECT_NAMES[c.project] || c.project), '*المجموع:* ' + liveTotal(c, { ok: true, collected: live || 0 }) + ' من ' + c.goal + ' ريال', '━━━━━━━━━━', 'خصّص المبلغ وأغلق المشروع:', adm].join('\n'), 'اكتمل — ' + c.name).catch(() => {});
+        await groupSend(env, ['✅ *اكتمل مستهدف المشروع*', '━━━━━━━━━━', '*العزيز:* ' + who, '*المشروع:* ' + (PROJECT_NAMES[c.project] || c.project), '*المجموع:* ' + liveTotal(c, { ok: true, collected: live || 0 }) + ' من ' + c.goal + ' ريال', '━━━━━━━━━━', 'وثّق التنفيذ وأغلق المشروع:', adm].join('\n'), 'اكتمل — ' + c.name).catch(() => {});
       }
       // لقطة أول اليوم (لحساب «زاد اليوم» في صفحة الأسرة) وآخر زيادة
       if (c.status === 'active' && live !== null) {
@@ -847,7 +847,7 @@ async function flowSweep(env) {
           else if (w.k === 'link') await toStore(env, c, ['طلب معتمد ينتظر رابط المتجر منذ ' + ag + again, 'العزيز: ' + who, 'المشروع: ' + (PROJECT_NAMES[c.project] || c.project), '', 'ضع الرابط وأطلقه من اللوحة:', adm].join('\n'), 'stuck-link-' + c.id);
           else if (w.k === 'go') await groupSend(env, ['🚀 *وُضع رابط المتجر ولم يُطلق المشروع منذ ' + ag + '*' + again, '━━━━━━━━━━', '*العزيز:* ' + who, '*المشروع:* ' + (PROJECT_NAMES[c.project] || c.project), '━━━━━━━━━━', 'أطلقه من اللوحة:', adm].join('\n'), 'تعثّر إطلاق — ' + c.name);
           else if (w.k === 'nodon') await requesterMsg(env, c, 'مضت ' + hTxt(w.h) + ' على إطلاق المشروع ولم يصله تبرع بعد. البداية من قنواتكم: شاركوا رابط التبرع مع الأهل والمحبين، وعند بلوغه ٨٠٪ تنشره الجمعية رسميًا.', c.link);
-          else if (w.k === 'close') await sendAlert(env, ['اكتمل مستهدف مشروع منذ ' + ag + ' ولم يُغلق' + again + ' — صدقة لعزيز عليك', 'العزيز: ' + who, 'المشروع: ' + (PROJECT_NAMES[c.project] || c.project), '', 'خصّص المبلغ وأغلق المشروع:', adm].join('\n'), 'stuck-close-' + c.id);
+          else if (w.k === 'close') await sendAlert(env, ['اكتمل مستهدف مشروع منذ ' + ag + ' ولم يُغلق' + again + ' — صدقة لعزيز عليك', 'العزيز: ' + who, 'المشروع: ' + (PROJECT_NAMES[c.project] || c.project), '', 'وثّق التنفيذ وأغلق المشروع:', adm].join('\n'), 'stuck-close-' + c.id);
           fl[w.k] = [...sent, new Date().toISOString()]; c.fl = fl; dirty = true;
           logIt(c, 'النظام', 'تنبيه تعثّر' + (second ? ' ثانٍ' : '') + ': ' + STUCK_AR[w.k] + ' منذ ' + ag);
         }
@@ -977,7 +977,7 @@ async function weekly(env) {
     '*مشاريع جارية:* ' + n((c) => c.status === 'active'),
     '*أُطلقت هذا الأسبوع:* ' + n((c) => c.started && new Date(c.started).getTime() > wk),
     '*تنتظر النشر الرسمي:* ' + off,
-    '*انتهت مدتها وتنتظر التخصيص:* ' + ended.length,
+    '*انتهت مدتها وتنتظر توثيق التنفيذ:* ' + ended.length,
     '*اكتملت (مغلقة):* ' + n((c) => c.status === 'closed'),
     '*متأخرة (اعتماد أو رابط أكثر من يوم):* ' + n((c) => (c.status === 'pending' && !c.verifiedAt && Date.now() - new Date(c.created).getTime() > 864e5) || (c.status === 'pending' && c.verifiedAt && Date.now() - new Date(c.verifiedAt).getTime() > 864e5) || (c.status === 'active' && !c.link)),
     ...(ended.length ? ['', '🧾 *للإغلاق في مراجعة اليوم:*', ...ended.map((c) => '• ' + c.name + ' — ' + OFFICIAL_SITE + '/admin#c-' + c.id)] : []),
