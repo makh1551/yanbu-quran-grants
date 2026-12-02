@@ -45,7 +45,7 @@ const KSA = (t) => t ? new Date(new Date(t).getTime() + 3 * 36e5).toISOString().
 const now = new Date(Date.now() + 3 * 36e5), months = [];
 for (let i = 0; i < 12; i++) { const d = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() - i, 1)); months.push(d.toISOString().slice(0, 7)); }
 $('m').innerHTML = months.map((m, i) => '<option value="' + m + '"' + (i === 1 ? ' selected' : '') + '>' + m + '</option>').join('');
-const SRCN = { 'مباشر': 'مباشر', jumuah: 'رسالة الجمعة', qr: 'بطاقة QR مطبوعة', qr_aza: 'بطاقة العزاء', qr_sick: 'بطاقة المرضى', wa: 'واتساب عام', status: 'حالات واتساب', imam: 'إمام الجامع', sick: 'رسالة المريض', baby: 'رسالة المولود', birr: 'رسالة البرّ', aza: 'رسالة العزاء', model: 'رسالة النشر المعتمدة', ahl: 'صفحة الأسرة', qr_dead: 'تصميم المتوفى', qr_alive: 'تصميم الحي', qr_baby: 'تصميم المولود', qr_sickcard: 'بطاقة المرضى' };
+const SRCN = { 'مباشر': 'مباشر', jumuah: 'رسالة الجمعة', qr: 'بطاقة QR مطبوعة', qr_aza: 'بطاقة العزاء', qr_sick: 'بطاقة المرضى', wa: 'واتساب عام', qanah: 'قناة واتساب', status: 'حالات واتساب', imam: 'إمام الجامع', sick: 'رسالة المريض', baby: 'رسالة المولود', birr: 'رسالة البرّ', aza: 'رسالة العزاء', model: 'رسالة النشر المعتمدة', ahl: 'صفحة الأسرة', qr_dead: 'تصميم المتوفى', qr_alive: 'تصميم الحي', qr_baby: 'تصميم المولود', qr_sickcard: 'بطاقة المرضى' };
 const NAMES = { halaqa: 'كفالة حلقة قرآنية', mushaf: 'ورِّث مصحفًا', waqf: 'أسهم في وقف الأم' };
 let ITEMS = [];
 function draw() {
