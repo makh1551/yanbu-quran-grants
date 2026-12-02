@@ -646,6 +646,8 @@ async function admin(req, env, action, ip, ctx) {
       c.status = b.status;
       if (b.status === 'active' && !c.started) c.started = new Date().toISOString();
       if (b.status === 'closed' && !c.closedAt) c.closedAt = new Date().toISOString();
+      // حفظ الحصيلة لحظة الإغلاق حتى لا تعتمد الشهادة والتقرير على بقاء صفحة المتجر
+      if (b.status === 'closed' && c.link) { try { const st = await storeLive(c.link); if (st && st.ok) { c.total = Math.max(c.total || 0, Math.round(st.collected)); if (st.donors) c.donors = Math.max(c.donors || 0, st.donors); } } catch (e) {} }
     }
     if (b.started !== undefined) { const d = new Date(String(b.started)); c.started = isNaN(d) ? '' : d.toISOString(); }
     if (b.photo !== undefined) { let ok = ''; try { const u = new URL(clean(b.photo, 400)); if (u.protocol === 'https:') ok = u.href; } catch (e) {} c.photo = ok; }
