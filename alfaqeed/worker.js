@@ -165,6 +165,9 @@ const TPLS = {
   sq_team: { body: 'تنبيه لوحة «صدقة لعزيز عليك» — {{1}}: {{2}}\nاللوحة:\n{{3}}' + FOOT, ex: ['روابط المتجر', 'طلبان بانتظار رابط المتجر.', 'https://sadaqa.yanbuquran.app/admin'] },
   sq_track: { body: 'السلام عليكم، استلمت الجمعية طلب الصدقة الجارية عن {{1}}. تابعوا مراحل طلبكم خطوة بخطوة من هنا:\n{{2}}' + FOOT, ex: ['محمد بن أحمد رحمه الله', 'https://sadaqa.yanbuquran.app/t/abc123/abcdefghjk'] },
   sq_login: { auth: true },
+  // رسالة الخميس للأسرة (تحديث حين يزيد المجموع، وزاوية نشر جديدة حين يركد)، بزرّين: انشر الآن، وأوقف التحديثات
+  sq_weekly: { body: 'السلام عليكم ورحمة الله وبركاته\n\nتحديث صدقة {{1}}:\nجُمع {{2}} ريال من {{3}} ({{4}}٪)، وزاد هذا الأسبوع {{5}} ريال.\n\nباقي {{6}} ريال ويبلغ المشروع ٨٠٪، وعندها تنشره الجمعية في قنواتها الرسمية.\n\nجزاكم الله خيرًا على نشركم، فكل مشاركة باب أجر جديد.' + FOOT, ex: ['محمد بن أحمد رحمه الله', '1547', '7000', '22', '350', '4053'], btns: [['انشر الآن', 'ahl/'], ['أوقف التحديثات', 'stop/']], bex: 'abc123/abcdefghjk' },
+  sq_still: { body: 'السلام عليكم ورحمة الله وبركاته\n\nتحديث صدقة {{1}}:\nجُمع {{2}} ريال من {{3}} ({{4}}٪).\n\n{{5}}\n\nجزاكم الله خيرًا على نشركم، فكل مشاركة باب أجر جديد.' + FOOT, ex: ['محمد بن أحمد رحمه الله', '1547', '7000', '22', 'جهّزنا لكم نصًّا جديدًا بصيغة دعاء، تنشرونه اليوم في مجموعات العائلة.'], btns: [['انشر الآن', 'ahl/'], ['أوقف التحديثات', 'stop/']], bex: 'abc123/abcdefghjk' },
 };
 async function ensureTemplates(env) {
   if (!env.WA_TOKEN) return null;
@@ -176,7 +179,7 @@ async function ensureTemplates(env) {
     if (have[name]) continue;
     const components = t.auth
       ? [{ type: 'BODY', add_security_recommendation: true }, { type: 'FOOTER', code_expiration_minutes: 5 }, { type: 'BUTTONS', buttons: [{ type: 'OTP', otp_type: 'COPY_CODE', text: 'نسخ الرمز' }] }]
-      : [{ type: 'BODY', text: t.body, example: { body_text: [t.ex] } }];
+      : [{ type: 'BODY', text: t.body, example: { body_text: [t.ex] } }, ...(t.btns ? [{ type: 'BUTTONS', buttons: t.btns.map(([text, pre]) => ({ type: 'URL', text, url: OFFICIAL_SITE + '/' + pre + '{{1}}', example: [OFFICIAL_SITE + '/' + pre + t.bex] })) }] : [])];
     const c = await fetch('https://graph.facebook.com/v23.0/' + WABA + '/message_templates', { method: 'POST', headers: H, body: JSON.stringify({ name, language: 'ar', category: t.auth ? 'AUTHENTICATION' : 'UTILITY', components }) });
     const cj = await c.json().catch(() => ({}));
     have[name] = c.ok ? (cj.status || 'PENDING') : 'ERROR — ' + ((cj.error && (cj.error.error_user_msg || cj.error.message)) || c.status);
@@ -190,7 +193,7 @@ async function sendTpl(env, to, name, params) {
   const clean1 = (x) => String(x).replace(/\s+/g, ' ').trim().slice(0, 900);
   const components = TPLS[name].auth
     ? [{ type: 'body', parameters: [{ type: 'text', text: String(params[0]) }] }, { type: 'button', sub_type: 'url', index: '0', parameters: [{ type: 'text', text: String(params[0]) }] }]
-    : [{ type: 'body', parameters: params.map((x) => ({ type: 'text', text: clean1(x) })) }];
+    : [{ type: 'body', parameters: params.map((x) => ({ type: 'text', text: clean1(x) })) }, ...(TPLS[name].btns && params.btn ? TPLS[name].btns.map((b, i) => ({ type: 'button', sub_type: 'url', index: String(i), parameters: [{ type: 'text', text: params.btn }] })) : [])];
   const r = await fetch('https://graph.facebook.com/v23.0/' + env.WA_PHONE_ID + '/messages', { method: 'POST', headers: { 'content-type': 'application/json', authorization: 'Bearer ' + env.WA_TOKEN }, body: JSON.stringify({ messaging_product: 'whatsapp', to, type: 'template', template: { name, language: { code: 'ar' }, components } }) });
   const d = await r.json().catch(() => ({}));
   if (r.ok && d.messages && d.messages[0] && env.RDB) await env.RDB.prepare("INSERT OR IGNORE INTO rasmi_msgs(wamid,dir,phone,name,type,text,template,status,ts,read) VALUES(?,?,?,?,?,?,?,?,?,1)").bind(d.messages[0].id, 'out', to, 'صدقة لعزيز عليك', 'template', TPLS[name].auth ? '(رمز دخول)' : params.join(' | '), name, 'sent', Date.now()).run().catch(() => {});
@@ -973,12 +976,66 @@ async function hourly(env) {
   if (h === 23) await backup(env).catch(() => {});
   if (h === 4) { await health(env, true).catch(() => {}); await ensureTemplates(env).catch(() => {}); }
   await sendInvites(env).catch(() => {});
-  if (!(await env.CAMPAIGNS.get('tpls'))) await ensureTemplates(env).catch(() => {});
+  { const tp = await env.CAMPAIGNS.get('tpls', 'json'); if (!tp || Object.keys(TPLS).some((n) => !(tp.have || {})[n])) await ensureTemplates(env).catch(() => {}); }
+  // رسالة الخميس للأسرة: الخميس ٤ عصرًا بتوقيت السعودية
+  if (new Date().getUTCDay() === 4 && h === 13) await famWeekly(env).catch((e) => console.log('famWeekly', e.message));
   const ks = new Date(Date.now() + 3 * 36e5);
   if (ks.getUTCDate() === 1 && h === 6) await groupSend(env, ['📑 *تقرير «صدقة لعزيز عليك» الشهري جاهز*', 'تقرير الشهر الماضي للطباعة أو الحفظ PDF:', OFFICIAL_SITE + '/admin/report'].join('\n'), 'التقرير الشهري').catch(() => {});
 }
 
 // ملخص أسبوعي كل خميس للقروب وتيليجرام
+// ضوابطها: لا تُرسل إلا إن تغيّر شيء أو ركد ٣ أيام، رسالة في الأسبوع، لا شيء آخر من الجمعية خلال ٤٨ ساعة،
+// تتوقف عند ٨٠٪ والإغلاق، زر «أوقف التحديثات»، ٤ رسائل تحديث و٣ رسائل ركود كحد أقصى طوال المشروع
+const STILL_AR = [
+  (c, rest) => 'جهّزنا لكم نصًّا جديدًا بصيغة دعاء، تنشرونه اليوم في مجموعات العائلة.',
+  (c, rest) => 'كل آية يحفظها طالب في ' + (c.project === 'halaqa' ? 'حلقة ' : 'صدقة ') + c.name + ' يجري أجرها له بإذن الله. جهّزنا لكم نصًّا عن هذا الأثر.',
+  (c, rest) => 'باقي ' + rest + ' ريال وتكتمل صدقة ' + c.name + '. لو شارك كل قريب ١٠٠ ريال لاكتملت في أيام.',
+];
+async function famWeekly(env) {
+  const now = Date.now(), H48 = 48 * 36e5, D3 = 3 * 864e5, snap = (await env.CAMPAIGNS.get('wk:snap', 'json')) || { t: {} }; let cursor;
+  do {
+    const l = await env.CAMPAIGNS.list({ prefix: 'c:', cursor });
+    for (const k of l.keys) {
+      const c = await env.CAMPAIGNS.get(k.name, 'json');
+      if (!c || c.test || c.status !== 'active' || !c.link || !c.phone || !c.goal || !c.familySentAt || c.famStop) continue;
+      const to = ksaPhone(c.phone); if (!to) continue;
+      if ([c.familySentAt, c.midNotified, c.nearNotified, c.wkAt].some((t) => t && t !== 'skip' && now - ms(t) < H48)) continue;
+      const t = liveTotal(c, await storeLive(c.link)), pct = Math.round(t / c.goal * 100);
+      if (pct >= 80) continue;
+      // أساس المقارنة: حصيلة آخر رسالة، وفي أول مرة لقطة التقرير الأسبوعي؛ وإن لم توجد تُحفظ الحصيلة أساسًا وتنتظر الأسبوع القادم
+      const base = c.wkAt ? (c.wkT || 0) : snap.t[c.id];
+      if (base === undefined) { c.wkT = t; c.wkAt = ''; await env.CAMPAIGNS.put(k.name, JSON.stringify(c)); continue; }
+      const d = t - base, who = c.name + (c.suffix ? ' ' + c.suffix : ''), btn = c.id + '/' + c.key;
+      let ok = false, what = '';
+      if (d > 0 && (c.wkN || 0) < 4) {
+        ok = await sendTpl(env, to, 'sq_weekly', Object.assign([who, String(t), String(c.goal), String(pct), String(d), String(Math.max(0, Math.ceil(c.goal * 0.8 - t)))], { btn }));
+        if (ok) { c.wkN = (c.wkN || 0) + 1; what = 'رسالة الخميس (زاد ' + d + ' ريال)'; }
+      } else if (d <= 0 && (c.stillN || 0) < 3 && ms(c.lastIncAt || c.started) < now - D3) {
+        const line = STILL_AR[c.stillN || 0](c, Math.max(0, Math.ceil(c.goal - t)));
+        ok = await sendTpl(env, to, 'sq_still', Object.assign([who, String(t), String(c.goal), String(pct), line], { btn }));
+        if (ok) { c.stillN = (c.stillN || 0) + 1; c.still = c.stillN; what = 'رسالة ركود بزاوية جديدة (' + c.stillN + ' من ٣)'; }
+      }
+      if (ok) { c.wkAt = new Date(now).toISOString(); c.wkT = t; logIt(c, 'النظام', 'أُرسلت للأسرة ' + what); await env.CAMPAIGNS.put(k.name, JSON.stringify(c)); }
+    }
+    cursor = l.list_complete ? null : l.cursor;
+  } while (cursor);
+}
+// صفحة «أوقف التحديثات» من زر الرسالة (وإعادة تشغيلها)
+async function stopPage(req, env, id, key) {
+  const c = id && (await env.CAMPAIGNS.get('c:' + id, 'json'));
+  const page = (msg, btn) => new Response('<!doctype html><html lang="ar" dir="rtl"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>تحديثات الصدقة</title><body style="font-family:system-ui,Tahoma;background:#F4F8FA;color:#163B55;display:grid;place-items:center;min-height:90vh;margin:0;padding:20px"><div style="background:#fff;border-radius:16px;padding:28px;max-width:420px;text-align:center;box-shadow:0 4px 20px #163b5512"><img src="/logo.png" alt="جمعية تحفيظ القرآن الكريم بينبع" style="height:56px"><p style="font-size:18px;line-height:1.9">' + msg + '</p>' + (btn || '') + '</div></body></html>', { headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store' } });
+  if (!c || !key || c.key !== key) return page('الرابط غير صحيح.');
+  const ahl = '<p><a href="/ahl/' + c.id + '/' + c.key + '" style="color:#163B55">صفحتكم الخاصة</a></p>';
+  if (req.method === 'POST') {
+    const on = new URL(req.url).searchParams.get('on') === '1';
+    c.famStop = on ? '' : new Date().toISOString(); logIt(c, c.requester || 'الأسرة', on ? 'أعادت الأسرة تشغيل تحديثات الخميس' : 'أوقفت الأسرة تحديثات الخميس');
+    await env.CAMPAIGNS.put('c:' + c.id, JSON.stringify(c));
+  }
+  const who = c.name + (c.suffix ? ' ' + c.suffix : '');
+  const form = (on, label, bg) => '<form method="post" action="/stop/' + c.id + '/' + c.key + (on ? '?on=1' : '') + '"><button style="font:inherit;font-size:16px;border:0;border-radius:999px;padding:12px 26px;background:' + bg + ';color:#fff;cursor:pointer">' + label + '</button></form>';
+  if (c.famStop) return page('أُوقفت تحديثات الخميس عن صدقة ' + who + '. تبقى صفحتكم ورابط التبرع كما هما.', form(true, 'أعد تشغيل التحديثات', '#163B55') + ahl);
+  return page('هل تريدون إيقاف رسائل التحديث الأسبوعية عن صدقة ' + who + '؟', form(false, 'نعم، أوقف التحديثات', '#9B1C1C') + ahl);
+}
 async function wkSnap(env) {
   const t = {}; let cursor;
   do { const l = await env.CAMPAIGNS.list({ prefix: 'c:', cursor }); for (const k of l.keys) { const c = await env.CAMPAIGNS.get(k.name, 'json'); if (c && !c.test && (c.status === 'active' || c.status === 'closed')) t[c.id] = liveTotal(c, c.link ? await storeLive(c.link) : null); } cursor = l.list_complete ? null : l.cursor; } while (cursor);
@@ -1027,6 +1084,7 @@ export default {
     const u = new URL(req.url), p = u.pathname.replace(/\/+$/, '') || '/';
     const ip = req.headers.get('cf-connecting-ip') || 'x';
     try {
+      if (p.startsWith('/stop/')) { const [id, key] = p.slice(6).split('/'); return await stopPage(req, env, id, key); }
       if (p.startsWith('/api/')) {
         if (p === '/api/request/otp' && req.method === 'POST') return await requestOtp(req, env, ip);
         if (p === '/api/request' && req.method === 'POST') return await createRequest(req, env, ip, ctx);
