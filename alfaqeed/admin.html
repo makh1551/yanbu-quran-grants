@@ -132,6 +132,61 @@
   .stk { display: grid; gap: 4px; margin-top: 8px; }
   .stk button { display: flex; justify-content: space-between; gap: 8px; border: 0; background: #fdecec; color: #9b1c1c; border-radius: 10px; padding: 7px 10px; font: inherit; font-size: 13px; cursor: pointer; text-align: start; min-width: 0; }
   .stk button span:first-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; } .stk button span:last-child { flex: none; }
+  .rq { position: relative; padding-right: 22px !important; border: 1px solid #E3E9ED !important; box-shadow: 0 2px 10px #163b550a; }
+  .rq::before { content: ''; position: absolute; right: 0; top: 0; bottom: 0; width: 6px; background: #163B55; border-radius: 0 14px 14px 0; }
+  .rq.rq-x::before { background: #9B1C1C; } .rq.rq-g::before { background: #C9A24A; }
+  .rq .r1 { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; }
+  .rq .who { min-width: 0; } .rq h3 { margin: 0; font-size: 19px; color: #163B55; } .rq h3 small { font-weight: 400; font-size: 13.5px; color: #5b6b75; display: inline; }
+  .rq .tst { background: #eef1f3; color: #66737a; border-radius: 6px; padding: 1px 8px; font-size: 12px; font-weight: 600; }
+  .rq .m2 { font-size: 13px; color: #5b6b75; margin-top: 2px; } .rq .m2 b { color: #163B55; font-weight: 600; } .rq .m2 .ok { color: #2f8a4b; font-weight: 600; }
+  .rq .st2 { display: flex; align-items: center; gap: 8px; white-space: nowrap; flex: none; }
+  .rq .age { font-size: 12.5px; color: #5b6b75; }
+  .rq .bdg { border-radius: 999px; padding: 3px 12px; font-size: 12.5px; font-weight: 700; border: 1.5px solid currentColor; }
+  .rq .b-n { color: #163B55; } .rq .b-x { color: #9B1C1C; } .rq .b-g { color: #8a6a22; } .rq .b-m { color: #7b8a90; }
+  .rq .dots { display: flex; align-items: center; margin: 14px 0 3px; }
+  .rq .dt { flex: 1; display: flex; align-items: center; } .rq .dt:last-child { flex: none; }
+  .rq .dt .o { width: 22px; height: 22px; border-radius: 50%; border: 2px solid #D5DEE4; background: #fff; display: grid; place-items: center; font-size: 11px; font-weight: 700; color: #9AA7AE; flex: none; }
+  .rq .dt .ln { flex: 1; height: 2px; background: #E3E9ED; }
+  .rq .dt.d .o { background: #163B55; border-color: #163B55; color: #fff; } .rq .dt.d .ln { background: #163B55; }
+  .rq .dt.c .o { border: 3px solid #C9A24A; color: #163B55; width: 26px; height: 26px; } .rq .dt.xx .o { border: 3px solid #9B1C1C; color: #9B1C1C; width: 26px; height: 26px; }
+  .rq .dt.sk .o { border-style: dashed; }
+  .rq .dl { display: flex; font-size: 11px; color: #7b8a90; margin-bottom: 8px; } .rq .dl span { flex: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } .rq .dl span:last-child { flex: none; }
+  .rq .dl .on { color: #163B55; font-weight: 700; } .rq .dl .bad { color: #9B1C1C; font-weight: 700; }
+  .rq .kp { display: grid; grid-template-columns: 2fr 1fr 1fr; gap: 6px; margin-top: 6px; }
+  .rq .k { background: #F5F7F9; border-radius: 10px; padding: 7px 10px; min-width: 0; font-size: 13px; color: #5b6b75; } .rq .k small { display: block; font-size: 11px; color: #7b8a90; } .rq .k b { font-size: 16px; color: #163B55; }
+  .rq .kb { display: block; height: 5px; background: #E3E9ED; border-radius: 5px; margin-top: 5px; overflow: hidden; } .rq .kb i { display: block; height: 100%; background: #C9A24A; }
+  .rq .al { margin-top: 8px; background: #F5F7F9; border-right: 3px solid #9B1C1C; border-radius: 8px; padding: 7px 12px; font-size: 13px; color: #7a1d1d; } .rq .al.ok { border-right-color: #C9A24A; color: #6b5214; }
+  .rq .nx { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-top: 10px; padding-top: 10px; border-top: 1px solid #EEF2F5; }
+  .rq .nx .t { font-size: 13.5px; color: #163B55; min-width: 0; } .rq .nx .t span { color: #5b6b75; } .rq .nx .q { display: flex; gap: 6px; flex: none; }
+  .rq .qi { width: 34px; height: 34px; border-radius: 9px; border: 1.5px solid #E3E9ED; background: #fff; display: grid; place-items: center; color: #163B55; text-decoration: none; }
+  .rq .qi:hover { border-color: #163B55; }
+  .rq .chip.hot { background: #163B55 !important; color: #fff !important; border-color: #163B55 !important; }
+  .rq.rq-x .chip.hot.verify { background: #9B1C1C !important; border-color: #9B1C1C !important; }
+  .rq.rq-g .chip.hot.closeNow { background: #C9A24A !important; color: #1b2a30 !important; border-color: #C9A24A !important; }
+  @media (max-width: 640px) { .rq .kp { grid-template-columns: 1fr 1fr; } .rq .kp .wide { grid-column: 1 / -1; } .rq .r1 { flex-direction: column; } .rq .st2 { align-self: flex-start; } .rq .dl { font-size: 9.5px; } }
+  .rq .agem { display: none; }
+  .rq .nx { display: block; border-top: 1px solid #EEF2F5; margin-top: 10px; padding-top: 10px; font-size: 13.5px; color: #163B55; line-height: 1.9; }
+  .rq .nx span { color: #5b6b75; }
+  .rq .tm { display: inline-block; color: #163B55 !important; background: #EEF3F7; border-radius: 999px; padding: 1px 10px; font-size: 12px; font-weight: 700; white-space: nowrap; }
+  .rq .tm.bad { color: #fff !important; background: #9B1C1C; }
+  .rq .lkr { display: flex; gap: 6px; margin-top: 8px; align-items: center; }
+  .rq .lkr input { flex: 1; min-width: 0; margin: 0; }
+  .rq .lkr .chip { flex: none; white-space: nowrap; }
+  .rq .ar { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-top: 8px; }
+  .rq .ar .pr { display: flex; flex-wrap: wrap; gap: 6px; min-width: 0; }
+  .rq .ar .q { display: flex; gap: 6px; flex: none; }
+  .rq .qi.mo { width: auto; padding: 0 10px; font: inherit; font-size: 12.5px; font-weight: 600; cursor: pointer; }
+  .rq details.more.all { border: 0; padding: 0; margin: 0; }
+  .rq details.more.all > summary { display: none; }
+  .rq details.more.all[open] { margin-top: 10px; padding-top: 8px; border-top: 1px dashed var(--line); }
+  @media (max-width: 640px) {
+    .rq .r1 { flex-direction: row !important; } .rq .st2 .age { display: none; } .rq .agem { display: inline; }
+    .rq h3 { font-size: 17px; }
+    .rq .dl span:not(.on):not(.bad) { visibility: hidden; } .rq .dl { font-size: 11px; } .rq .dl span { overflow: visible; }
+    .rq .ar { flex-direction: row !important; } .rq .ar .pr { flex: 1; } .rq .ar .pr .chip { flex: 1 1 auto; }
+    .rq .lkr { flex-wrap: wrap; } .rq .lkr input { flex: 1 1 100%; } .rq .lkr .chip { flex: 1; }
+    .rq .acts { display: flex !important; }
+  }
 </style>
 </head>
 <body>
@@ -211,6 +266,13 @@ const OFF = (c) => PH(c) === 'active' && !c.officialAt && (c.goal || 0) > 0 && S
 const IN = (c, t) => t === 'all' || (t === 'off' ? OFF(c) : t === 'ended' ? (PH(c) === 'ended' || FULL(c)) : t === 'active' ? (PH(c) === 'active' && !FULL(c)) : PH(c) === t);
 const TABS = [['new', 'للاعتماد'], ['link', 'للرابط'], ['off', 'للنشر الرسمي'], ['active', 'نشطة'], ['ended', 'للإغلاق'], ['done', 'مكتملة'], ['rej', 'مرفوضة'], ['all', 'الكل']];
 const SUM = (c) => Math.max(c.total || 0, c.live || 0);
+const SLA_H = { ok: 6, link: 6, go: 3, nodon: 72, close: 12 };
+const agoW = (h) => { h = Math.max(1, Math.round(h)); if (h >= 48) { const d = Math.round(h / 24); return d === 2 ? 'يومين' : d <= 10 ? ar(d) + ' أيام' : ar(d) + ' يومًا'; } return h === 1 ? 'ساعة' : h === 2 ? 'ساعتين' : h <= 10 ? ar(h) + ' ساعات' : ar(h) + ' ساعة'; };
+const ICO = {
+  wa: '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 21l1.65-3.8a9 9 0 1 1 3.4 2.9L3 21"/><path d="M9 10a.5.5 0 0 0 1 0V9a.5.5 0 0 0-1 0v1a5 5 0 0 0 5 5h1a.5.5 0 0 0 0-1h-1a.5.5 0 0 0 0 1"/></svg>',
+  home: '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12H3l9-9 9 9h-2"/><path d="M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7"/><path d="M10 21v-6h4v6"/></svg>',
+  track: '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="6" cy="19" r="2"/><circle cx="18" cy="5" r="2"/><path d="M12 19h4.5a3.5 3.5 0 0 0 0-7h-8a3.5 3.5 0 0 1 0-7H12"/></svg>',
+};
 const hAgo = (h) => { h = Math.max(1, Math.round(h)); return h >= 48 ? ar(Math.round(h / 24)) + 'ي' : ar(h) + 'س'; };
 const dur = (a, b) => hAgo((new Date(b) - new Date(a)) / 36e5);
 let ITEMS = [], TAB = '', Q = '', FIRST = true, ME = { role: 'admin', name: '' }, ROLES = {};
@@ -279,6 +341,8 @@ function draw() {
   }).join('');
   $('empty').hidden = shown.length > 0;
   $('empty').textContent = items.length ? 'لا توجد طلبات في هذا التبويب.' : 'لا توجد طلبات بعد.';
+  const RK = (c) => { const w = c.flow && c.flow.wait || (c.status === 'pending' && !c.verifiedAt ? { k: 'ok', h: (Date.now() - new Date(c.created)) / 36e5 } : null); if ((c.flow && c.flow.stuck) || (w && w.h > (SLA_H[w.k] || 1e9)) || PH(c) === 'ended') return 0; if (c.status === 'pending' || OFF(c) || FULL(c)) return 1; if (c.status === 'active') return 2; return 3; };
+  shown.sort((a, b) => RK(a) - RK(b));
   $('rows').innerHTML = shown.map((c) => {
     const url = SITE + '/c/' + c.id, ahl = SITE + '/ahl/' + c.id + '/' + c.key;
     const who = c.name + (c.suffix ? ' ' + c.suffix : '');
@@ -306,35 +370,51 @@ function draw() {
       !c.link ? ['روابط المتجر', 'المشروع جارٍ بلا رابط متجر — ضع الرابط الآن'] :
       FULL(c) ? ['لجنة التنمية', 'اكتمل المستهدف: وثّق التنفيذ وأغلق المشروع'] :
       !c.familySentAt ? ['لجنة التنمية', 'إرسال الرابط وصفحة الأسرة لمقدّم الطلب'] :
-      ph === 'ended' ? ['لجنة التنمية', 'تخصيص المبلغ وكتابة النتيجة ثم الإغلاق'] :
+      ph === 'ended' ? ['لجنة التنمية', 'وثّق ما نُفّذ بالمبلغ ثم أغلق المشروع'] :
       OFF(c) ? ['لجنة التنمية', 'النشر الرسمي في قنوات الجمعية'] : ['مقدّم الطلب', 'ينشر المشروع عبر قنواته حتى ٨٠٪'];
     const late = c.flow && c.flow.stuck ? 'متعثّر: ' + c.flow.stuck.l + ' منذ ' + hAgo(c.flow.stuck.h) + '.' : (c.status === 'active' && !c.link) ? 'مشروع جارٍ بلا رابط متجر: مدته تُحسب ولا يصل الأسرة رابط التبرع.' : '';
     const sug = (c.suggest || []).map((s) => '<button class="chip sg" type="button" data-u="https://store.yq.org.sa/p/' + esc(s.id) + '" title="' + esc(s.name) + '">اربط #' + esc(s.id) + '</button>').join('');
     const logH = (c.log || []).slice().reverse().map((l) => '<li><span dir="ltr">' + esc((l.t || '').slice(0, 16).replace('T', ' ')) + '</span> — <b>' + esc(l.by) + '</b>: ' + esc(l.a) + '</li>').join('');
     const fam = esc(waLink(msg, '966' + String(c.phone).slice(1)));
-    return '<div class="req' + (late ? ' late' : '') + '" data-id="' + esc(c.id) + '">' +
-      '<div class="hd"><div><h3>' + esc(c.name) + (c.suffix ? ' <small style="display:inline">' + esc(c.suffix) + '</small>' : '') + (c.test ? ' <span class="badge" style="background:#eee;color:#666">تجربة</span>' : '') + '</h3><small>' + esc((PROJECTS[c.project] || {}).name || '') + (c.qty ? ' · ' + esc(pkgLabel(c.project, c.qty, c.goal)) : '') + '</small></div>' +
-      '<div style="text-align:left"><span class="badge ' + (ph === 'ended' ? 'ended' : esc(c.status)) + '">' + (ph === 'ended' ? 'انتهت المدة' : ph === 'link' ? 'بانتظار رابط المتجر' : STATUS[c.status]) + '</span>' + (FULL(c) ? ' <span class="badge" style="background:#1f8a43;color:#fff">اكتمل المستهدف ✅</span>' : c.officialAt ? ' <span class="badge" style="background:#e3f3e6;color:#1f6b33">نُشر رسميًا</span>' : OFF(c) ? ' <span class="badge" style="background:#1f8a43;color:#fff">جاهز للنشر الرسمي</span>' : '') + (left !== null ? '<small>' + (left > 0 ? 'متبقٍ ' + ar(left) + ' يومًا' : 'انتهت المدة') + '</small>' : '') + '</div></div>' +
-      (c.flow && !c.flow.rej ? '<ol class="wz">' + c.flow.st.map((s, i) => { const prev = c.flow.st.slice(0, i).reverse().find((x) => x.at), cur = i === c.flow.cur && c.status !== 'closed'; const sub = s.done && s.at && prev ? dur(prev.at, s.at) : s.done ? '✓' : s.skip ? '—' : cur && prev ? hAgo((Date.now() - new Date(prev.at).getTime()) / 36e5) : ''; return '<li class="' + (s.done ? 'd' : s.skip ? 's' : cur ? (c.flow.stuck ? 'x' : 'c') : '') + '"><b>' + s.l + '</b>' + (sub ? '<small>' + sub + '</small>' : '') + '</li>'; }).join('') + '</ol>' : '') +
-      (NEXT[1] ? '<div class="next"><em>الخطوة التالية:</em> ' + NEXT[1] + (NEXT[0] ? ' <span>· ' + NEXT[0] + '</span>' : '') + '</div>' : '') +
-      (late ? '<div class="alert red">⏰ ' + late + '</div>' : '') +
-      (ph === 'ended' ? '<div class="alert red">انتهت مدة المشروع؛ وثّق ما نُفّذ بالمبلغ (' + ar(sum) + ' ريال)، ثم اجعل الحالة «مغلقة».</div>' : '') +
-      (FULL(c) ? '<div class="alert" style="background:#e9f7ec;color:#1f6b33">اكتمل المستهدف ✅ — وثّق التنفيذ وأغلق المشروع</div>' : '') +
-      (OFF(c) ? '<div class="alert" style="background:#e9f7ec;color:#1f6b33">بلغ ' + ar(pct) + '٪ — انشره رسميًا ثم «تم النشر الرسمي»</div>' : '') +
-      (ph === 'active' && half && goal && pct < 50 && !(left !== null && left <= 3) ? '<div class="alert">مضى نصف المدة والمجموع ' + ar(pct) + '٪ فقط؛ أرسل لمقدّم الطلب تذكير منتصف المدة.</div>' : '') +
-      (ph === 'active' && left !== null && left <= 3 ? '<div class="alert">بقيت ' + ar(left) + ' أيام على النهاية؛ أرسل للأسرة تذكير النشر الأخير.</div>' : '') +
-      (c.status !== 'pending' && c.live && !OFF(c) ? '<div class="alert" style="background:#f4faf5;color:#24532c">المتجر: <b>' + ar(c.live) + '</b>' + (goal ? ' من ' + ar(goal) + ' ريال (' + ar(pct) + '٪)' : ' ريال') + '</div>' : '') +
-      // الإجراء الأساسي للخطوة الحالية فقط
-      (c.status === 'pending' && !c.verifiedAt && isC ? '<div class="acts"><button class="chip hot verify" type="button">اعتمد الطلب</button><a class="chip" style="text-decoration:none" target="_blank" rel="noopener" href="' + esc(waLink('السلام عليكم ' + c.requester + '، معكم جمعية تحفيظ القرآن بينبع بخصوص طلب الصدقة الجارية عن ' + who + '.', '966' + String(c.phone).slice(1))) + '">تواصل مع مقدّم الطلب</a></div>' : '') +
-      ((c.status === 'pending' && c.verifiedAt) || (c.status === 'active' && !c.link) ? isS && c.status !== 'rejected' && c.status !== 'closed' ? '<div class="grid" style="margin-top:8px"><div class="full"><label>رابط المشروع في المتجر</label><input class="lk" dir="ltr" placeholder="https://store.yq.org.sa/p/…" value="' + esc(c.link) + '"></div></div>' + (sug ? '<div class="acts">' + sug + '</div>' : '') +
-        '<div class="acts">' + (c.status === 'pending' ? '<button class="chip hot launch" type="button"' + (!c.verifiedAt && !isA ? ' disabled title="بانتظار اعتماد اللجنة"' : '') + '>أطلق المشروع</button>' : '<button class="chip savelink" type="button">حفظ الرابط</button>') + (gen ? '<button class="chip genBtn" type="button" data-u="' + esc(gen) + '">صمّم صور المتجر</button>' : '') + '</div>' : '' : '') +
-      '<div class="acts">' +
-      (c.link && !c.familySentAt && (isC || isS) ? '<button class="chip hot osend" type="button" data-k="fam">أرسل للأسرة (رقم الجمعية)</button>' : '') +
+    // البطاقة (تصميم معتمد ٢ ديسمبر): شريط حالة، سطر قرار، مسار نقاط، أرقام، سطر عمل
+    const hs = (t) => t ? (Date.now() - new Date(t)) / 36e5 : 0;
+    const WT = (c.flow && c.flow.wait) || (c.status === 'pending' && !c.verifiedAt ? { k: 'ok', h: hs(c.created) } : (c.status === 'pending' || c.status === 'active') && !c.link ? { k: 'link', h: hs(c.verifiedAt || c.started || c.created) } : c.status === 'pending' && c.link ? { k: 'go', h: hs(c.linkAt || c.verifiedAt || c.created) } : c.status === 'active' && c.fullAt ? { k: 'close', h: hs(c.fullAt) } : null), over = !!(WT && WT.h > (SLA_H[WT.k] || 1e9)), stuck = !!(c.flow && c.flow.stuck) || over, rail = stuck || late ? 'x' : (FULL(c) || ph === 'ended') ? 'g' : '';
+    const BD = c.status === 'rejected' ? ['b-m', 'مرفوض'] : c.status === 'closed' ? ['b-m', 'مغلق'] : stuck ? ['b-x', 'متعثّر'] : FULL(c) ? ['b-g', 'اكتمل ✓'] : ph === 'ended' ? ['b-g', 'انتهت المدة'] : OFF(c) ? ['b-n', 'جاهز للنشر الرسمي'] : c.status === 'pending' && !c.verifiedAt ? ['b-n', 'ينتظر الاعتماد'] : c.status === 'pending' ? ['b-n', 'ينتظر الرابط'] : ['b-n', c.officialAt ? 'جارٍ · نُشر رسميًا' : 'جارٍ'];
+    const AGE = stuck && WT ? 'منذ ' + agoW(WT.h) : c.status === 'closed' ? (c.closedAt ? 'أُغلق ' + new Date(c.closedAt).toLocaleDateString('ar-SA-u-ca-islamic-umalqura', { day: 'numeric', month: 'long' }) : '') : FULL(c) && c.fullAt ? 'اكتمل منذ ' + agoW(hrs(c.fullAt)) : left !== null ? (left > 0 ? 'متبقٍ ' + ar(left) + ' يومًا' : 'انتهت المدة') : c.status === 'pending' ? 'منذ ' + agoW(hrs(c.verifiedAt || c.created)) : '';
+    const TMR = WT && SLA_H[WT.k] && c.status !== 'closed' && c.status !== 'rejected' ? (WT.h < SLA_H[WT.k] ? '<span class="tm">⏱ باقي ' + agoW(SLA_H[WT.k] - WT.h) + '</span>' : '<span class="tm bad">⏱ تأخّر ' + agoW(WT.h - SLA_H[WT.k]) + '</span>') : '';
+    const dayK = new Date(Date.now() + 3 * 36e5).toISOString().slice(0, 10), today = c.dayD === dayK ? Math.max(0, sum - (c.dayT || 0)) : null;
+    const days = c.started ? Math.max(1, Math.round(((c.closedAt ? new Date(c.closedAt) : new Date()) - new Date(c.started)) / 864e5)) : 0;
+    const K = c.status === 'pending' || c.status === 'rejected' || !goal ? '' : '<div class="kp"><div class="k wide"><small>' + (c.live ? 'المحصّل من المتجر' : 'المحصّل') + '</small><b>' + ar(sum) + '</b> / ' + ar(goal) + ' ريال (' + ar(pct) + '٪)<i class="kb"><i style="width:' + Math.min(100, pct) + '%"></i></i></div>' +
+      (FULL(c) || ph === 'ended' || c.status === 'closed' ? '<div class="k"><small>المتبرعون</small><b>' + ar(c.donors || 0) + '</b></div><div class="k"><small>المدة</small><b>' + ar(days) + '</b> يومًا</div>'
+        : '<div class="k"><small>زاد اليوم</small><b>' + (today === null ? '—' : ar(today)) + '</b>' + (today === null ? '' : ' ريال') + '</div><div class="k"><small>' + (sum < goal * 0.8 ? 'باقي على ٨٠٪' : 'باقي على الاكتمال') + '</small><b>' + ar(Math.max(0, Math.ceil((sum < goal * 0.8 ? goal * 0.8 : goal) - sum))) + '</b> ريال</div>') + '</div>';
+    const QUICK = (c.phone ? '<a class="qi" title="تواصل مع مقدّم الطلب" target="_blank" rel="noopener" href="' + esc(waLink('السلام عليكم ' + c.requester + '، معكم جمعية تحفيظ القرآن بينبع بخصوص الصدقة الجارية عن ' + who + '.', '966' + String(c.phone).slice(1))) + '">' + ICO.wa + '</a>' : '') +
+      (c.status !== 'pending' && c.status !== 'rejected' ? '<a class="qi" title="صفحة الأسرة" target="_blank" rel="noopener" href="' + esc(ahl) + '">' + ICO.home + '</a>' : '') +
+      '<a class="qi" title="صفحة تتبّع الطلب" target="_blank" rel="noopener" href="' + esc(SITE + '/t/' + c.id + '/' + c.key) + '">' + ICO.track + '</a>';
+    return '<div class="req rq' + (rail ? ' rq-' + rail : '') + (late ? ' late' : '') + '" data-id="' + esc(c.id) + '">' +
+      '<div class="r1"><div class="who"><h3>' + esc(c.name) + (c.suffix ? ' <small>' + esc(c.suffix) + '</small>' : '') + (c.test ? ' <span class="tst">تجربة</span>' : '') + '</h3>' +
+      '<div class="m2"><b>' + esc((PROJECTS[c.project] || {}).name || '') + '</b>' + (c.qty ? ' · ' + esc(pkgLabel(c.project, c.qty, c.goal)) : '') + ' · ' + esc(c.requester || '') + (c.phoneVerified ? ' <span class="ok">✔ مؤكد</span>' : '') + (AGE ? '<span class="agem"> · ' + AGE + '</span>' : '') + '</div></div>' +
+      '<div class="st2">' + (AGE ? '<span class="age">' + AGE + '</span>' : '') + '<span class="bdg ' + BD[0] + '">' + BD[1] + '</span></div></div>' +
+      (c.flow && !c.flow.rej ? '<div class="dots">' + c.flow.st.map((x, i) => { const cur = i === c.flow.cur && c.status !== 'closed'; return '<div class="dt' + (x.done ? ' d' : x.skip ? ' sk' : cur ? (stuck ? ' xx' : ' c') : '') + '"><span class="o">' + (x.done ? '✓' : ar(i + 1)) + '</span>' + (i < 6 ? '<span class="ln"></span>' : '') + '</div>'; }).join('') + '</div><div class="dl">' + c.flow.st.map((x, i) => '<span class="' + (i === c.flow.cur && c.status !== 'closed' ? (stuck ? 'bad' : 'on') : '') + '">' + x.l + '</span>').join('') + '</div>' : '') +
+      K +
+      (late && !stuck ? '<div class="al">⏰ ' + late + '</div>' : '') +
+      (OFF(c) ? '<div class="al ok">بلغ ' + ar(pct) + '٪ — انشره رسميًا ثم «تم النشر الرسمي»</div>' : '') +
+      (ph === 'active' && half && goal && pct < 50 && !(left !== null && left <= 3) ? '<div class="al">مضى نصف المدة والمجموع ' + ar(pct) + '٪ فقط؛ أرسل تذكير منتصف المدة.</div>' : '') +
+      (ph === 'active' && left !== null && left <= 3 ? '<div class="al">بقيت ' + ar(left) + ' أيام على النهاية؛ أرسل للأسرة تذكير النشر الأخير.</div>' : '') +
+      (NEXT[1] ? '<div class="nx"><b>' + NEXT[1] + '</b>' + (NEXT[0] ? ' <span>· ' + NEXT[0] + '</span>' : '') + ' ' + TMR + '</div>' : '') +
+      // سطر الرابط (عند مرحلته): الخانة واقتراح الربط والإطلاق في صف واحد
+      ((c.status === 'pending' && c.verifiedAt) || (c.status === 'active' && !c.link) ? isS && c.status !== 'rejected' && c.status !== 'closed' ? '<div class="lkr"><input class="lk" dir="ltr" aria-label="رابط المشروع في المتجر" placeholder="رابط المشروع في المتجر https://store.yq.org.sa/p/…" value="' + esc(c.link) + '">' + sug +
+        (c.status === 'pending' ? '<button class="chip hot launch" type="button"' + (!c.verifiedAt && !isA ? ' disabled title="بانتظار اعتماد اللجنة"' : '') + '>أطلق المشروع</button>' : '<button class="chip hot savelink" type="button">حفظ الرابط</button>') + '</div>' : '' : '') +
+      // سطر العمل: الإجراء الأساسي يمينًا، والأيقونات و«المزيد» يسارًا
+      '<div class="ar"><div class="pr">' +
+      (c.status === 'pending' && !c.verifiedAt && isC ? '<button class="chip hot verify" type="button">اعتمد الطلب</button>' : '') +
+      (((c.status === 'pending' && c.verifiedAt) || (c.status === 'active' && !c.link)) && isS && gen ? '<button class="chip genBtn" type="button" data-u="' + esc(gen) + '">صمّم صور المتجر</button>' : '') +
+      (c.link && !c.familySentAt && (isC || isS) ? '<button class="chip hot osend" type="button" data-k="fam">أرسل للأسرة</button>' : '') +
       (OFF(c) && isC ? '<button class="chip hot official" type="button">تم النشر الرسمي</button>' : '') +
       (c.link && c.status === 'active' ? '<button class="chip cpModel" type="button">انسخ نص النشر</button>' : '') +
       ((FULL(c) || ph === 'ended') && isC ? '<button class="chip hot closeNow" type="button">وثّق التنفيذ وأغلق</button>' : '') +
       (ph === 'active' && half && goal && pct < 50 && c.link && isC && !(left !== null && left <= 3) ? '<button class="chip osend" type="button" data-k="mid">تذكير منتصف المدة</button>' : '') +
       (ph === 'active' && left !== null && left <= 3 && c.link && isC ? '<button class="chip hot osend" type="button" data-k="near">تذكير الأسرة (بقي ' + ar(left) + ')</button>' : '') +
+      '</div><div class="q">' + QUICK + '<button class="qi mo" type="button" aria-expanded="false">المزيد ⌄</button></div>' +
       '</div>' +
       // كل ما سواه في «المزيد»
       '<details class="more all"><summary>المزيد</summary>' +
@@ -377,6 +457,7 @@ function qtyOpts(pj, sel) { return (PACKAGES[pj] || []).map(([q, a]) => '<option
 $('rows').addEventListener('change', (e) => { if (e.target.classList.contains('ePj')) e.target.closest('.req').querySelector('.eQty').innerHTML = qtyOpts(e.target.value); });
 $('rows').addEventListener('click', async (e) => {
   const tr = e.target.closest('.req'); if (!tr) return;
+  const mo = e.target.closest('.mo'); if (mo) { const d = tr.querySelector('details.more.all'); d.open = !d.open; mo.setAttribute('aria-expanded', d.open); mo.textContent = d.open ? 'إخفاء ⌃' : 'المزيد ⌄'; return; }
   const id = tr.dataset.id, q = (s) => tr.querySelector(s), num = (s) => parseInt(latinDigits(q(s).value).replace(/[^\d]/g, ''), 10) || 0;
   const t = e.target.classList;
   try {
