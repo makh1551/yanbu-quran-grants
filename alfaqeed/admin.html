@@ -154,7 +154,7 @@
   .rq .dl .on { color: #163B55; font-weight: 700; } .rq .dl .bad { color: #9B1C1C; font-weight: 700; }
   .rq .kp { display: grid; grid-template-columns: 2fr 1fr 1fr; gap: 6px; margin-top: 6px; }
   .rq .k { background: #F5F7F9; border-radius: 10px; padding: 7px 10px; min-width: 0; font-size: 13px; color: #5b6b75; } .rq .k small { display: block; font-size: 11px; color: #7b8a90; } .rq .k b { font-size: 16px; color: #163B55; }
-  .rq .kb { display: block; height: 5px; background: #E3E9ED; border-radius: 5px; margin-top: 5px; overflow: hidden; } .rq .kb i { display: block; height: 100%; background: #C9A24A; }
+  .rq .pbar { display: block; height: 6px; background: #E3E9ED; border-radius: 5px; margin-top: 5px; overflow: hidden; } .rq .pbar i { display: block; height: 100%; background: #C9A24A; }
   .rq .al { margin-top: 8px; background: #F5F7F9; border-right: 3px solid #9B1C1C; border-radius: 8px; padding: 7px 12px; font-size: 13px; color: #7a1d1d; } .rq .al.ok { border-right-color: #C9A24A; color: #6b5214; }
   .rq .nx { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-top: 10px; padding-top: 10px; border-top: 1px solid #EEF2F5; }
   .rq .nx .t { font-size: 13.5px; color: #163B55; min-width: 0; } .rq .nx .t span { color: #5b6b75; } .rq .nx .q { display: flex; gap: 6px; flex: none; }
@@ -384,7 +384,7 @@ function draw() {
     const TMR = WT && SLA_H[WT.k] && c.status !== 'closed' && c.status !== 'rejected' ? (WT.h < SLA_H[WT.k] ? '<span class="tm">⏱ باقي ' + agoW(SLA_H[WT.k] - WT.h) + '</span>' : '<span class="tm bad">⏱ تأخّر ' + agoW(WT.h - SLA_H[WT.k]) + '</span>') : '';
     const dayK = new Date(Date.now() + 3 * 36e5).toISOString().slice(0, 10), today = c.dayD === dayK ? Math.max(0, sum - (c.dayT || 0)) : null;
     const days = c.started ? Math.max(1, Math.round(((c.closedAt ? new Date(c.closedAt) : new Date()) - new Date(c.started)) / 864e5)) : 0;
-    const K = c.status === 'pending' || c.status === 'rejected' || !goal ? '' : '<div class="kp"><div class="k wide"><small>' + (c.live ? 'المحصّل من المتجر' : 'المحصّل') + '</small><b>' + ar(sum) + '</b> / ' + ar(goal) + ' ريال (' + ar(pct) + '٪)<i class="kb"><i style="width:' + Math.min(100, pct) + '%"></i></i></div>' +
+    const K = c.status === 'pending' || c.status === 'rejected' || !goal ? '' : '<div class="kp"><div class="k wide"><small>' + (c.live ? 'المحصّل من المتجر' : 'المحصّل') + '</small><b>' + ar(sum) + '</b> / ' + ar(goal) + ' ريال (' + ar(pct) + '٪)<i class="pbar"><i style="width:' + Math.min(100, pct) + '%"></i></i></div>' +
       (FULL(c) || ph === 'ended' || c.status === 'closed' ? '<div class="k"><small>المتبرعون</small><b>' + ar(c.donors || 0) + '</b></div><div class="k"><small>المدة</small><b>' + ar(days) + '</b> يومًا</div>'
         : '<div class="k"><small>زاد اليوم</small><b>' + (today === null ? '—' : ar(today)) + '</b>' + (today === null ? '' : ' ريال') + '</div><div class="k"><small>' + (sum < goal * 0.8 ? 'باقي على ٨٠٪' : 'باقي على الاكتمال') + '</small><b>' + ar(Math.max(0, Math.ceil((sum < goal * 0.8 ? goal * 0.8 : goal) - sum))) + '</b> ريال</div>') + '</div>';
     const QUICK = (c.phone ? '<a class="qi" title="تواصل مع مقدّم الطلب" target="_blank" rel="noopener" href="' + esc(waLink('السلام عليكم ' + c.requester + '، معكم جمعية تحفيظ القرآن بينبع بخصوص الصدقة الجارية عن ' + who + '.', '966' + String(c.phone).slice(1))) + '">' + ICO.wa + '</a>' : '') +
