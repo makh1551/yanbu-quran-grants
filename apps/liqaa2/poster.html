@@ -127,6 +127,7 @@ fetch("/api/lecture/" + date).then(async (r) => { const j = await r.json(); if (
   }
   const qrUrl = share; // رابط صفحة المحاضرة: يبقى صالحاً حتى لو تغيّر رابط الزووم
   try { const q = qrcode(0, "M"); q.addData(qrUrl); q.make(); $("#qr").innerHTML = q.createSvgTag({ margin: 0, scalable: true }); } catch (_) {}
+  if (QS.get("u") === "1") { const rb = document.createElement("div"); rb.textContent = "إعلان محدَّث"; rb.style.cssText = "position:absolute;top:58px;left:-92px;width:380px;transform:rotate(-45deg);background:#c0392b;color:#fff;text-align:center;font:800 38px Cairo,sans-serif;padding:12px 0;box-shadow:0 4px 14px rgba(0,0,0,.25);z-index:9"; p.appendChild(rb); }
   document.title = "إعلان المحاضرة — " + l.title;
   if (RAW) { (async () => { await document.fonts.ready; await Promise.all([...document.images].map((i) => (i.complete ? 0 : new Promise((r) => { i.onload = i.onerror = r; })))); window.READY = true; })(); } else setTimeout(prep, 900);
 }).catch((x) => { $("#msg").textContent = x.message; $("#msg").style.display = "block"; });
