@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="robots" content="noindex,nofollow">
+<title>og</title>
+<link href="https://fonts.googleapis.com/css2?family=Almarai:wght@400;700;800&display=block" rel="stylesheet">
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+html,body{width:1200px;height:630px;overflow:hidden;font-family:Almarai,sans-serif;background:#1E3A50}
+.top{height:128px;background:#fff;display:flex;align-items:center;justify-content:center;gap:64px;border-bottom:6px solid #C9A24A}
+.top img{height:92px;width:auto;object-fit:contain}
+.mid{height:496px;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;color:#fff;padding:0 70px}
+.k{font-size:28px;color:#E6CF95;font-weight:700}
+h1{font-size:80px;font-weight:800;line-height:1.25;margin-top:14px}
+.n{font-size:36px;margin-top:12px;color:#E3EBF1}
+.row{display:flex;gap:18px;margin-top:30px}
+.pill{background:rgba(255,255,255,.12);border-radius:999px;padding:12px 30px;font-size:30px;font-weight:700;white-space:nowrap}
+.pill.g{background:#C9A24A;color:#1E3A50}
+</style>
+</head>
+<body>
+<div class="top"><img src="/a/logo-moia.png" alt=""><img src="/a/logo-dawa.png" alt=""><img src="/a/logo-yq.png" alt=""></div>
+<div class="mid">
+  <p class="k">اللقاء الأسبوعي المتجدد · خاص للنساء</p>
+  <h1 id="t"></h1>
+  <p class="n" id="n"></p>
+  <div class="row"><span class="pill g" id="w"></span><span class="pill">7:30 مساءً · عن بُعد</span></div>
+</div>
+<script>
+(async () => {
+  const d = location.pathname.split("/").pop();
+  try {
+    const l = await (await fetch("/api/lecture/" + d)).json();
+    document.getElementById("t").textContent = "«" + l.title + "»";
+    document.getElementById("n").textContent = "تلقيها الداعية أ. " + l.name;
+    document.getElementById("w").textContent = l.when;
+  } catch (_) {}
+  try { await document.fonts.ready; } catch (_) {}
+  const t = document.getElementById("t"); let f = 80;
+  while (t.scrollHeight > 210 && f > 44) { f -= 4; t.style.fontSize = f + "px"; }
+  await Promise.all([...document.images].map((i) => i.complete ? 0 : new Promise((r) => { i.onload = i.onerror = r; })));
+  window.READY = true;
+})();
+</script>
+</body>
+</html>

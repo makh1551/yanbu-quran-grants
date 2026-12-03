@@ -46,7 +46,7 @@ const date = location.pathname.split("/").pop();
   window.fsBind = () => { $("#fsUp").onclick = () => { f = Math.min(150, f + 12.5); ap(); }; $("#fsDn").onclick = () => { f = Math.max(100, f - 12.5); ap(); }; }; })();
 function ics(l) {
   const d = l.date.replace(/-/g, "");
-  const t = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//yanbuquran//liqaa2//AR", "BEGIN:VEVENT", "UID:liqaa2-" + d + "@yanbuquran.app", "DTSTART;TZID=Asia/Riyadh:" + d + "T193000", "DTEND;TZID=Asia/Riyadh:" + d + "T203000", "SUMMARY:اللقاء الأسبوعي المتجدد — " + l.title, "DESCRIPTION:" + location.href, "BEGIN:VALARM", "TRIGGER:-PT1H", "ACTION:DISPLAY", "DESCRIPTION:تبدأ المحاضرة بعد ساعة", "END:VALARM", "BEGIN:VALARM", "TRIGGER:-PT15M", "ACTION:DISPLAY", "DESCRIPTION:فُتح الدخول إلى المحاضرة", "END:VALARM", "END:VEVENT", "END:VCALENDAR"].join("\r\n");
+  const t = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//yanbuquran//liqaa2//AR", "BEGIN:VEVENT", "UID:liqaa2-" + d + "@yanbuquran.app", "DTSTART;TZID=Asia/Riyadh:" + d + "T193000", "DTEND;TZID=Asia/Riyadh:" + d + "T203000", "SUMMARY:اللقاء الأسبوعي المتجدد — " + l.title, "DESCRIPTION:" + location.origin + "/" + l.date.slice(5).replace("-", ""), "BEGIN:VALARM", "TRIGGER:-PT1H", "ACTION:DISPLAY", "DESCRIPTION:تبدأ المحاضرة بعد ساعة", "END:VALARM", "BEGIN:VALARM", "TRIGGER:-PT15M", "ACTION:DISPLAY", "DESCRIPTION:فُتح الدخول إلى المحاضرة", "END:VALARM", "END:VEVENT", "END:VCALENDAR"].join("\r\n");
   return "data:text/calendar;charset=utf-8," + encodeURIComponent(t);
 }
 function tick(l) {
@@ -74,7 +74,8 @@ function attDone() { const b = $("#att"); if (!b) return; b.disabled = true; b.c
 (async () => {
   try {
     const l = await api("/api/lecture/" + date); document.title = "«" + l.title + "» — اللقاء الأسبوعي المتجدد";
-    const share = "دعوة لحضور محاضرة «" + l.title + "» للأستاذة " + l.name + " — " + l.when + " الساعة 7:30 مساءً عن بُعد (خاص للنساء)\n" + location.href;
+    const su = location.origin + "/" + l.date.slice(5).replace("-", "");
+    const share = "*دعوة لحضور محاضرة*\n*«" + l.title + "»*\nللأستاذة: " + l.name + "\n\n📅 " + l.when + " (" + l.gText + ")\n🕢 الساعة 7:30 مساءً · عن بُعد عبر زووم\n👩 خاص للنساء\n\nصفحة المحاضرة والتذكير:\n" + su;
     $("#main").innerHTML = `<div class="card bg-base-100 shadow-xl overflow-hidden">
       <div class="lq-top bg-primary text-primary-content text-center"><p class="text-xs opacity-80">اللقاء الأسبوعي المتجدد · خاص للنساء</p><h1 class="font-extrabold leading-snug">«${esc(l.title)}»</h1><p class="lq-nm">تلقيها الداعية أ. ${esc(l.name)}</p></div>
       <div class="card-body lq-body gap-3" style="padding:1rem">
