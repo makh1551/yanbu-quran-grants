@@ -87,7 +87,7 @@ function attDone() { const b = $("#att"); if (!b) return; b.disabled = true; b.c
         <button id="att" class="btn btn-primary hidden"><i class="ti ti-user-check"></i> حضرتُ — سجّلي حضوركِ</button>
         <a id="rate" href="/r/${esc(l.date)}" class="btn btn-accent btn-sm hidden"><i class="ti ti-star"></i> قيّمي المحاضرة</a>
         <div class="grid grid-cols-2 gap-2"><a class="btn btn-outline btn-sm lq-btn" href="/ics/${esc(l.date)}.ics"><i class="ti ti-bell-ringing"></i> ذكّريني بالموعد</a><a class="btn btn-outline btn-sm lq-btn" target="_blank" href="${waLink("", share)}"><i class="ti ti-share"></i> شاركي الدعوة</a></div>
-        <div class="text-center text-xs lq-sub"><a class="link" href="${esc(l.channel || "#")}" target="_blank" rel="noopener"><i class="ti ti-brand-whatsapp"></i> قناة الجمعية على الواتساب</a>${l.permit ? `<div class="mt-1">رقم الفسح من وزارة الشؤون الإسلامية: <bdi>${esc(l.permit)}</bdi></div>` : ""}</div>
+        <div class="text-center text-xs lq-sub"><a href="${esc(l.channel || "#")}" target="_blank" rel="noopener" class="btn btn-sm lq-btn" style="background:#25D366;border-color:#25D366;color:#fff;border-radius:999px;padding-inline:1.25rem"><i class="ti ti-brand-whatsapp"></i> قناة الجمعية على الواتساب</a>${l.permit ? `<div class="mt-1">رقم الفسح من وزارة الشؤون الإسلامية: <bdi>${esc(l.permit)}</bdi></div>` : ""}</div>
       </div></div>`;
     fsBind();
     tick(l); setInterval(() => tick(l), 1000);
