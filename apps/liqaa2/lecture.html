@@ -60,7 +60,7 @@ function tick(l) {
   if (st !== tick.st) { tick.st = st; const b = $("#bar"), in_ = b.firstElementChild;
     b.classList.toggle("hidden", st === "end");
     in_.innerHTML = (l.permit ? `<p class="text-xs text-center lq-sub mb-1">رقم الفسح من وزارة الشؤون الإسلامية: <bdi>${esc(l.permit)}</bdi></p>` : "") + (st === "join" ? `<a href="${esc(l.link)}" target="_blank" rel="noopener" id="join" class="btn btn-success btn-block lq-main" style="color:#fff"><i class="ti ti-video"></i> الدخول إلى المحاضرة</a><p class="text-xs text-center lq-sub mt-1">عبر تطبيق زووم</p>`
-      : `<a class="btn btn-primary btn-block lq-main" href="${ics(l)}" download="liqaa.ics"><i class="ti ti-bell-ringing"></i> ذكّريني بالموعد</a><p class="text-xs text-center lq-sub mt-1">يتحوّل إلى زر الدخول قبل الموعد بربع ساعة · حمّلي زووم مسبقاً</p>`);
+      : `<a class="btn btn-primary btn-block lq-main" href="/ics/${esc(l.date)}.ics"><i class="ti ti-bell-ringing"></i> ذكّريني بالموعد</a><p class="text-xs text-center lq-sub mt-1">يتحوّل إلى زر الدخول قبل الموعد بربع ساعة · حمّلي زووم مسبقاً</p>`);
     const j = $("#join"); if (j) j.addEventListener("click", () => attend(l, true)); }
   $("#rate").classList.toggle("hidden", n < start);
   $("#att").classList.toggle("hidden", !(n >= open && n < end + 30 * 60e3));
