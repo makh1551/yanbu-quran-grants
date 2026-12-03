@@ -8,7 +8,7 @@
 <meta property="og:title" content="تقييم المحاضرة — اللقاء الأسبوعي المتجدد"><meta property="og:description" content="شاركينا رأيكِ في المحاضرة بدقيقة واحدة."><meta property="og:image" content="https://liqaa.yanbuquran.app/a/og.jpg?v=1"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta property="og:image:type" content="image/jpeg"><meta property="og:site_name" content="اللقاء الأسبوعي المتجدد"><meta property="og:type" content="website"><meta name="twitter:card" content="summary_large_image"><link rel="icon" href="/a/icon-192.png?v=2">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Almarai:wght@400;700;800&display=swap" rel="stylesheet">
-<link href="/a/app.css?v=2611336" rel="stylesheet">
+<link href="/a/app.css?v=2611337" rel="stylesheet">
 </head>
 <body class="bg-base-200 min-h-screen grid place-items-center p-4">
 <form id="f" class="card bg-base-100 shadow-xl w-full max-w-sm"><div class="card-body gap-4 text-center">
@@ -21,7 +21,7 @@
   <button class="btn btn-primary">إرسال التقييم</button>
   <p id="m" class="text-sm" role="status"></p>
 </div></form>
-<script src="/a/core.js?v=2611336"></script>
+<script src="/a/core.js?v=2611337"></script>
 <script>
 const date = location.pathname.split("/").pop();
 api("/api/lecture/" + date).then((l) => ($("#t").textContent = "«" + l.title + "» — أ. " + l.name)).catch(() => {});
