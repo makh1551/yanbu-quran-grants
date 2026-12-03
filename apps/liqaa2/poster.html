@@ -116,15 +116,15 @@ const date = location.pathname.split("/").pop();
 const QS = new URLSearchParams(location.search), RAW = QS.get("raw") === "1";
 const kind = SIZES[QS.get("f")] ? QS.get("f") : "post";
 const des = DES[QS.get("d")] ? QS.get("d") : "a";
-const thQ = THEMES[QS.get("t")] ? QS.get("t") : "auto";
+const thQ = THEMES[QS.get("t")] ? QS.get("t") : des === "b" ? "auto" : "none";
 const [W, H] = SIZES[kind];
 const share = location.origin + "/l/" + date, qrUrl = location.origin + "/" + date.slice(5).replace("-", "");
 let D = null, PRE = null;
 const url = (o) => { const q = new URLSearchParams(location.search); for (const k in o) q.set(k, o[k]); q.delete("raw"); return "?" + q.toString(); };
 $("#rs").innerHTML = '<span class="k">المقاس:</span>' + Object.entries(SIZES).map(([k, v]) => `<a href="${url({ f: k })}" class="${k === kind ? "on" : ""}">${v[2]}</a>`).join("");
 $("#rd").innerHTML = '<span class="k">التصميم:</span>' + Object.entries(DES).map(([k, v]) => `<a href="${url({ d: k })}" class="${k === des ? "on" : ""}">${v}${k === "a" ? " ✓" : ""}</a>`).join("");
-if (des === "b") $("#rt").innerHTML = '<span class="k">الخلفية:</span>' + Object.entries(THEMES).map(([k, v]) => `<a href="${url({ t: k })}" class="${k === thQ ? "on" : ""}">${v}</a>`).join("");
-if (des !== "a") $("#off").style.display = "block";
+$("#rt").innerHTML = '<span class="k">الخلفية:</span>' + Object.entries(THEMES).map(([k, v]) => `<a href="${url({ t: k })}" class="${k === thQ ? "on" : ""}">${v}</a>`).join("");
+if (des !== "a" || thQ !== "none") $("#off").style.display = "block";
 const wrap = $("#wrap"), cv = $("#cv"), p = $("#p");
 wrap.style.width = RAW ? W + "px" : "min(" + (kind === "post" || kind === "square" ? 560 : 420) + "px,96vw)";
 if (RAW) { document.body.style.background = "#fff"; $(".ui").style.display = "none"; wrap.style.margin = "0"; wrap.style.boxShadow = "none"; }
@@ -133,7 +133,7 @@ function fit() { cv.style.transform = "scale(" + wrap.clientWidth / W + ")"; }
 fit(); addEventListener("resize", fit);
 
 // خلفيات التصميم B حسب كلمات العنوان
-const svgU = (s) => 'url("data:image/svg+xml,' + encodeURIComponent(s) + '")';
+const svgU = (s) => "url('data:image/svg+xml," + encodeURIComponent(s).replace(/'/g, "%27") + "')";
 const WAV = (() => { let s = ""; for (let i = 0, y = 40; y < 700; y += 44, i++) s += `<path d="M-20 ${y} Q 60 ${y - 26} 140 ${y} T 300 ${y} T 460 ${y} T 620 ${y} T 780 ${y} T 940 ${y} T 1100 ${y}" fill="none" stroke="#8b3a5a" stroke-width="3" opacity="${i % 3 === 1 ? 0.15 : 0.1}"/>`; return '<svg xmlns="http://www.w3.org/2000/svg" width="1080" height="700">' + s + "</svg>"; })();
 const HOU = '<svg xmlns="http://www.w3.org/2000/svg" width="120" height="120"><g fill="none" stroke="#2E7D4F" stroke-width="3" opacity=".16"><path d="M30 62 L60 36 L90 62 V92 H30 Z"/><path d="M52 92 V74 a8 8 0 0 1 16 0 V92"/></g></svg>';
 const DAW = (() => { let s = ""; const xs = []; for (let x = -300, i = 0; x < 1400; x += 110, i++) s += `<path d="M540 760 L${x} -40" stroke="#d4a82a" stroke-width="${i % 2 ? 10 : 18}" opacity=".10"/>`; return '<svg xmlns="http://www.w3.org/2000/svg" width="1080" height="760">' + s + '<defs><radialGradient id="g" cx="50%" cy="100%" r="70%"><stop offset="0" stop-color="#f6c453" stop-opacity=".55"/><stop offset=".6" stop-color="#f6c453" stop-opacity=".12"/><stop offset="1" stop-color="#f6c453" stop-opacity="0"/></radialGradient></defs><rect width="1080" height="760" fill="url(#g)"/></svg>'; })();
@@ -188,6 +188,7 @@ function build(l) {
 <div class="box"><div class="d"><div class="a">${hFull}</div><div class="g">${gFull}</div></div><div class="t">بعد المغرب<br>7:30 م</div></div>
 <div class="bot">${QRB("امسحي للدخول")}<div class="side"><div class="chip">${ZM} بث مباشر عن بُعد عبر Zoom</div><div class="chip r">خاص للنساء</div></div></div>`;
   }
+  if (des !== "b") { const tk = thQ === "auto" ? autoTheme(l.title) : thQ; if (tk !== "none") pat += `<div class="pat" style="background:${TH[tk].pat};${des === "d" ? "filter:invert(1) brightness(1.6);opacity:.55" : ""}"></div>`; }
   p.innerHTML = pat + HEAD + `<div class="z">${mid}</div>` + (pm ? `<div class="pm">رقم الفسح <bdi dir="ltr">${pm}</bdi></div>` : "") + FOOT + (QS.get("u") === "1" ? '<div class="upd">إعلان محدَّث</div>' : "");
   // تصغير العنوان إن زاد على سطرين تقريباً
   const tt = $("#tt"); if (tt) { const em = parseFloat(getComputedStyle(p).fontSize), mx = +tt.dataset.max * em; let f = parseFloat(getComputedStyle(tt).fontSize); while (tt.scrollHeight > mx && f > 4 * em) { f -= 4; tt.style.fontSize = f + "px"; } }
