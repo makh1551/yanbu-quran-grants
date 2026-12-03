@@ -116,7 +116,7 @@ fetch("/api/lecture/" + date).then(async (r) => { const j = await r.json(); if (
   const n = (l.title || "").length;
   $("#pt").textContent = l.title;
   $("#pt").style.fontSize = (n <= 14 ? 120 : n <= 22 ? 96 : n <= 32 ? 78 : 62) + "px";
-  $("#pn").textContent = "أ . " + l.name;
+  $("#pn").textContent = "أ. " + l.name;
   $("#pday").textContent = "يوم " + dayName;
   $("#phd").textContent = hDate;
   if (l.permit) { $("#ppt").innerHTML = "رقم الفسح <bdi>" + String(l.permit).replace(/[٠-٩]/g, (d) => "٠١٢٣٤٥٦٧٨٩".indexOf(d)).replace(/[<>&]/g, "") + "</bdi>"; $("#pp").style.display = "flex"; }
