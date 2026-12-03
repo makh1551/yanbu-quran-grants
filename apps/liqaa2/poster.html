@@ -43,7 +43,7 @@
 .zoom{font-family:Arial,Helvetica,sans-serif;font-weight:800;color:#2d8cff;font-size:54px;margin-top:6px}
 .rib{display:inline-block;margin-top:-6px;background:#e65e62;color:#fff;font-size:38px;font-weight:800;padding:8px 70px;border-radius:0 0 26px 26px}
 .permit{position:absolute;left:0;top:760px;width:62px;height:330px;background:#fe0000;color:#fff;display:flex;align-items:center;justify-content:center}
-.permit span{writing-mode:vertical-rl;transform:rotate(180deg);font-size:30px;font-weight:800;white-space:nowrap}
+.permit span{display:block;transform:rotate(-90deg);font-size:30px;font-weight:800;white-space:nowrap}.permit bdi{direction:ltr;unicode-bidi:isolate}
 .foot{position:absolute;left:0;right:0;bottom:62px;height:74px;background:#cf87a2;color:#fff;display:flex;align-items:center;justify-content:center;gap:34px;font-size:27px;font-weight:700;direction:ltr}
 .bot{position:absolute;left:0;right:0;bottom:0;height:62px;background:linear-gradient(90deg,#0077a2 0 12%,#d8ac00 12%);color:#fff;font-size:32px;font-weight:800;letter-spacing:3px;display:flex;align-items:center;justify-content:center}
 </style>
@@ -61,10 +61,10 @@
  <div class="orgs">يسر فرع وزارة الشؤون الإسلامية والدعوة والإرشاد بمنطقة المدينة المنورة<br>ممثلاً بإدارة المساجد والدعوة والإرشاد بمحافظة ينبع<br>وبالتعاون مع جمعية الدعوة والإرشاد وتوعية الجاليات بمحافظة ينبع<br>وبالتعاون مع الجمعية الخيرية لتحفيظ القرآن الكريم بمحافظة ينبع</div>
  <div class="gold">دعوتكن لحضور محاضرة بعنوان</div>
  <div class="pink"><div class="t" id="pt">…</div></div>
- <div class="lbl">تلقيها الداعية :</div>
+ <div class="lbl">تلقيها الداعية:</div>
  <div class="nm" id="pn"></div>
  <div class="box">
-  <div class="cell"><svg class="ico" viewBox="0 0 64 64" fill="none" stroke="#e5a3b8" stroke-width="4"><rect x="8" y="12" width="48" height="44" rx="6"/><path d="M8 24h48M20 6v12M44 6v12"/><g fill="#e5a3b8" stroke="none"><rect x="16" y="30" width="7" height="6"/><rect x="28" y="30" width="7" height="6"/><rect x="40" y="30" width="7" height="6"/><rect x="16" y="42" width="7" height="6"/><rect x="28" y="42" width="7" height="6"/><rect x="40" y="42" width="7" height="6"/></g></svg><span id="pday">يوم الأربعاء</span><br><bdi dir="ltr" id="phd"></bdi> هـ</div>
+  <div class="cell"><svg class="ico" viewBox="0 0 64 64" fill="none" stroke="#e5a3b8" stroke-width="4"><rect x="8" y="12" width="48" height="44" rx="6"/><path d="M8 24h48M20 6v12M44 6v12"/><g fill="#e5a3b8" stroke="none"><rect x="16" y="30" width="7" height="6"/><rect x="28" y="30" width="7" height="6"/><rect x="40" y="30" width="7" height="6"/><rect x="16" y="42" width="7" height="6"/><rect x="28" y="42" width="7" height="6"/><rect x="40" y="42" width="7" height="6"/></g></svg><span id="pday">يوم الأربعاء</span><br><bdi dir="ltr" id="phd" style="white-space:nowrap"></bdi> هـ</div>
   <div class="cell"><svg class="ico" viewBox="0 0 64 64" fill="none" stroke="#e5a3b8" stroke-width="4"><circle cx="32" cy="32" r="26"/><path d="M32 16v17l11 7"/></svg><span style="white-space:nowrap">الساعة <bdi dir="ltr">7:30</bdi> م</span><br>بعد المغرب</div>
   <div class="cell" style="font-size:30px">بث مباشر عبر<svg class="ico" style="margin-top:8px" viewBox="0 0 64 64"><circle cx="32" cy="32" r="30" fill="#2d8cff"/><rect x="14" y="22" width="24" height="20" rx="5" fill="#fff"/><path d="M40 28l10-6v20l-10-6z" fill="#fff"/></svg><div class="zoom">zoom</div></div>
   <div class="cell"><div class="qr" id="qr"></div></div>
@@ -118,8 +118,8 @@ fetch("/api/lecture/" + date).then(async (r) => { const j = await r.json(); if (
   $("#pt").style.fontSize = (n <= 14 ? 120 : n <= 22 ? 96 : n <= 32 ? 78 : 62) + "px";
   $("#pn").textContent = "أ . " + l.name;
   $("#pday").textContent = "يوم " + dayName;
-  $("#phd").textContent = hDate.split("/").join(" / ");
-  if (l.permit) { $("#ppt").textContent = "رقم الفسح " + l.permit; $("#pp").style.display = "flex"; }
+  $("#phd").textContent = hDate;
+  if (l.permit) { $("#ppt").innerHTML = "رقم الفسح <bdi>" + String(l.permit).replace(/[٠-٩]/g, (d) => "٠١٢٣٤٥٦٧٨٩".indexOf(d)).replace(/[<>&]/g, "") + "</bdi>"; $("#pp").style.display = "flex"; }
   if (kind === "story" || kind === "tonight") {
     const top = kind === "tonight" ? '<b style="font-size:120px">الليلة</b><span>بعد صلاة المغرب 7:30 م · عبر الزووم</span>' : "<b>دعوتكن لحضور محاضرة</b><span>اللقاء الأسبوعي المتجدد</span>";
     const bot = kind === "tonight" ? "امسحي الرمز للدخول إلى المحاضرة" : esc(dayName + " " + hDate) + " هـ · بعد المغرب 7:30 م";
