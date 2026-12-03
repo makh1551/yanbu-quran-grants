@@ -12,12 +12,23 @@
 <link href="/a/app.css?v=2611333" rel="stylesheet">
 <style>
 .lq-hd{position:relative}
+body{display:flex;flex-direction:column;min-height:100vh;min-height:100dvh}
+#main{flex:1;display:flex;flex-direction:column;width:100%}
+#main>.card{flex:1}
+.lq-body{flex:1;justify-content:space-evenly}
+.lq-top{padding:clamp(1rem,3vh,2rem) 1.25rem}
+.lq-top h1{font-size:clamp(1.5rem,4.6vh,2.5rem);margin-top:clamp(.25rem,1vh,.75rem)}
+.lq-top .lq-nm{font-size:clamp(.875rem,2.2vh,1.05rem);margin-top:clamp(.25rem,1vh,.75rem)}
+.lq-dt{font-size:clamp(.875rem,2.1vh,1rem);padding:clamp(.5rem,1.6vh,1rem) .75rem}
+.lq-dt>div+div{margin-top:clamp(.25rem,1vh,.6rem)}
+.lq-btn{min-height:clamp(2.25rem,6vh,3.25rem)!important;height:auto!important;font-size:clamp(.875rem,2.1vh,1.1rem)!important}
+.lq-main{min-height:clamp(3rem,7.5vh,4rem)!important;height:auto!important;font-size:clamp(1rem,2.6vh,1.3rem)!important}
 .lq-fs{position:absolute;top:50%;left:.75rem;transform:translateY(-50%);display:flex;gap:2px}
 .lq-fs button{background:transparent;border:1px solid oklch(var(--bc)/.2);color:oklch(var(--bc)/.7);border-radius:.5rem;font-size:.75rem;padding:.15rem .5rem;cursor:pointer}
 .lq-cd{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:.4rem;direction:rtl}
-.lq-cd>div{background:oklch(var(--b2));border-radius:.75rem;padding:.3rem .25rem;text-align:center}
-.lq-cd b{display:block;font-size:1.3rem;font-weight:800;color:oklch(var(--p));line-height:1.2;font-variant-numeric:tabular-nums}
-.lq-cd span{font-size:.75rem;color:oklch(var(--bc)/.7)}
+.lq-cd>div{background:oklch(var(--b2));border-radius:.75rem;padding:clamp(.3rem,1.4vh,.9rem) .25rem;text-align:center}
+.lq-cd b{display:block;font-size:clamp(1.3rem,5.2vh,2.8rem);font-weight:800;color:oklch(var(--p));line-height:1.2;font-variant-numeric:tabular-nums}
+.lq-cd span{font-size:clamp(.75rem,1.8vh,.95rem);color:oklch(var(--bc)/.7)}
 .lq-bar{position:sticky;bottom:0;z-index:20;padding:.6rem .75rem calc(.6rem + env(safe-area-inset-bottom));background:oklch(var(--b2)/.92);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
 .lq-sub{color:oklch(var(--bc)/.7)}
 .lq-tip{background:oklch(var(--wa,85% .12 85)/.18);border-radius:.75rem;padding:.6rem .75rem;font-size:.8rem}
@@ -48,8 +59,8 @@ function tick(l) {
   const st = n >= end ? "end" : (l.link && n >= open) ? "join" : "wait";
   if (st !== tick.st) { tick.st = st; const b = $("#bar"), in_ = b.firstElementChild;
     b.classList.toggle("hidden", st === "end");
-    in_.innerHTML = (l.permit ? `<p class="text-xs text-center lq-sub mb-1">رقم الفسح من وزارة الشؤون الإسلامية: <bdi>${esc(l.permit)}</bdi></p>` : "") + (st === "join" ? `<a href="${esc(l.link)}" target="_blank" rel="noopener" id="join" class="btn btn-success btn-block" style="color:#fff"><i class="ti ti-video"></i> الدخول إلى المحاضرة</a><p class="text-xs text-center lq-sub mt-1">عبر تطبيق زووم</p>`
-      : `<a class="btn btn-primary btn-block" href="${ics(l)}" download="liqaa.ics"><i class="ti ti-bell-ringing"></i> ذكّريني بالموعد</a><p class="text-xs text-center lq-sub mt-1">يتحوّل إلى زر الدخول قبل الموعد بربع ساعة · حمّلي زووم مسبقاً</p>`);
+    in_.innerHTML = (l.permit ? `<p class="text-xs text-center lq-sub mb-1">رقم الفسح من وزارة الشؤون الإسلامية: <bdi>${esc(l.permit)}</bdi></p>` : "") + (st === "join" ? `<a href="${esc(l.link)}" target="_blank" rel="noopener" id="join" class="btn btn-success btn-block lq-main" style="color:#fff"><i class="ti ti-video"></i> الدخول إلى المحاضرة</a><p class="text-xs text-center lq-sub mt-1">عبر تطبيق زووم</p>`
+      : `<a class="btn btn-primary btn-block lq-main" href="${ics(l)}" download="liqaa.ics"><i class="ti ti-bell-ringing"></i> ذكّريني بالموعد</a><p class="text-xs text-center lq-sub mt-1">يتحوّل إلى زر الدخول قبل الموعد بربع ساعة · حمّلي زووم مسبقاً</p>`);
     const j = $("#join"); if (j) j.addEventListener("click", () => attend(l, true)); }
   $("#rate").classList.toggle("hidden", n < start);
   $("#att").classList.toggle("hidden", !(n >= open && n < end + 30 * 60e3));
@@ -65,13 +76,13 @@ function attDone() { const b = $("#att"); if (!b) return; b.disabled = true; b.c
     const l = await api("/api/lecture/" + date); document.title = "«" + l.title + "» — اللقاء الأسبوعي المتجدد";
     const share = "دعوة لحضور محاضرة «" + l.title + "» للأستاذة " + l.name + " — " + l.when + " الساعة 7:30 مساءً عن بُعد (خاص للنساء)\n" + location.href;
     $("#main").innerHTML = `<div class="card bg-base-100 shadow-xl overflow-hidden">
-      <div class="bg-primary text-primary-content px-5 py-4 text-center"><p class="text-xs opacity-80">اللقاء الأسبوعي المتجدد · خاص للنساء</p><h1 class="text-2xl font-extrabold mt-1 leading-snug">«${esc(l.title)}»</h1><p class="mt-1 text-sm">تلقيها الداعية أ. ${esc(l.name)}</p></div>
-      <div class="card-body gap-3" style="padding:1rem">
-        <div class="bg-base-200 rounded-xl px-3 py-2 text-sm text-center"><div class="font-bold"><i class="ti ti-calendar text-primary"></i> ${esc(l.when)} · <span class="lq-sub font-normal">${esc(l.gText)}</span></div><div class="font-bold mt-1"><i class="ti ti-clock text-primary"></i> الساعة 7:30 مساءً · <span class="lq-sub font-normal">عن بُعد عبر زووم</span></div></div>
+      <div class="lq-top bg-primary text-primary-content text-center"><p class="text-xs opacity-80">اللقاء الأسبوعي المتجدد · خاص للنساء</p><h1 class="font-extrabold leading-snug">«${esc(l.title)}»</h1><p class="lq-nm">تلقيها الداعية أ. ${esc(l.name)}</p></div>
+      <div class="card-body lq-body gap-3" style="padding:1rem">
+        <div class="lq-dt bg-base-200 rounded-xl text-center"><div class="font-bold"><i class="ti ti-calendar text-primary"></i> ${esc(l.when)} · <span class="lq-sub font-normal">${esc(l.gText)}</span></div><div class="font-bold"><i class="ti ti-clock text-primary"></i> الساعة 7:30 مساءً · <span class="lq-sub font-normal">عن بُعد عبر زووم</span></div></div>
         <div><div id="cdl" class="text-xs text-center lq-sub mb-1"></div><div id="cd" aria-live="off"></div></div>
         <button id="att" class="btn btn-primary hidden"><i class="ti ti-user-check"></i> حضرتُ — سجّلي حضوركِ</button>
         <a id="rate" href="/r/${esc(l.date)}" class="btn btn-accent btn-sm hidden"><i class="ti ti-star"></i> قيّمي المحاضرة</a>
-        <div class="grid grid-cols-2 gap-2"><a class="btn btn-outline btn-sm" target="_blank" href="${waLink("", share)}"><i class="ti ti-share"></i> شاركي الدعوة</a><a href="${esc(l.channel || "#")}" target="_blank" rel="noopener" class="btn btn-outline btn-sm"><i class="ti ti-brand-whatsapp"></i> قناة الجمعية</a></div>
+        <div class="grid grid-cols-2 gap-2"><a class="btn btn-outline btn-sm lq-btn" target="_blank" href="${waLink("", share)}"><i class="ti ti-share"></i> شاركي الدعوة</a><a href="${esc(l.channel || "#")}" target="_blank" rel="noopener" class="btn btn-outline btn-sm lq-btn"><i class="ti ti-brand-whatsapp"></i> قناة الجمعية</a></div>
       </div></div>`;
     fsBind();
     tick(l); setInterval(() => tick(l), 1000);
