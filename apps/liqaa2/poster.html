@@ -110,7 +110,7 @@ const $ = (s) => document.querySelector(s);
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const tri = (n) => { const w = String(n || "").replace(/^أ\.\s*/, "").trim().split(/\s+/); return w.length > 3 ? w[0] + " " + w[1] + " " + w[w.length - 1] : w.join(" "); };
 const SIZES = { post: [1080, 1350, "منشور"], story: [1080, 1920, "حالة / ستوري"], square: [1080, 1080, "مربع"], tonight: [1080, 1920, "الليلة"] };
-const DES = { a: "الرسمي", b: "التقويم", c: "الأبيض", d: "الداكن" };
+const DES = { a: "الرسمي", b: "B التقويم الجانبي", c: "C الرسمي الأبيض", d: "D الداكن البارز" };
 const THEMES = { auto: "حسب الموضوع", waves: "أمواج", house: "بيوت", dawn: "فجر", none: "بلا زخرفة" };
 const date = location.pathname.split("/").pop();
 const QS = new URLSearchParams(location.search), RAW = QS.get("raw") === "1";
