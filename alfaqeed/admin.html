@@ -64,7 +64,7 @@
   .urow .ucp { padding: 4px 12px !important; font-size: 13px !important; }
   .urow .ua { grid-column: 1 / -1; display: grid; grid-template-columns: 1fr auto; gap: 8px; }
   .urow .ua .chip { margin: 0; text-align: center; justify-content: center; }
-  .urow .udel { color: #9B1C1C !important; }
+
   .users input, .users select { width: 100%; font: inherit; font-size: 15px; padding: 9px 11px; border: 1.5px solid #d5e1e6; border-radius: 10px; }
   .users .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; } .users .full { grid-column: 1 / -1; } .users label { display:block; font-size:13px; color:#5b6b75; margin-bottom:4px; }
   #panel .tabs .chip, #panel .tabs a { flex: none; white-space: nowrap; }
@@ -223,6 +223,14 @@
     .acts > :only-child { grid-column: 1 / -1; }
     .urow > span:last-child:not(:first-child) { display: flex; gap: 6px; flex-wrap: wrap; }
   }
+  /* كل زر حذف: خلفية حمراء، ويُطلب التأكيد قبل التنفيذ */
+  .btn-del { background: #B42318 !important; border-color: #B42318 !important; color: #fff !important; font-weight: 700; }
+  .btn-del:hover { background: #912018 !important; }
+  .dlg { position: fixed; inset: 0; background: #0b1a2499; display: grid; place-items: center; z-index: 9999; padding: 18px; }
+  .dlg-b { background: #fff; border-radius: 18px; padding: 24px 22px 18px; max-width: 380px; width: 100%; text-align: center; box-shadow: 0 10px 40px #0004; }
+  .dlg-i { width: 48px; height: 48px; border-radius: 50%; background: #FEE4E2; color: #B42318; font-weight: 800; font-size: 26px; display: grid; place-items: center; margin: 0 auto 10px; }
+  .dlg-b h4 { margin: 0 0 6px; font-size: 18px; color: #163B55; } .dlg-b p { margin: 0 0 16px; color: #5b6b75; font-size: 14.5px; line-height: 1.7; }
+  .dlg-a { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; } .dlg-a .chip { margin: 0; justify-content: center; text-align: center; padding: 10px !important; }
 </style>
 </head>
 <body>
@@ -303,6 +311,18 @@ const OFF = (c) => PH(c) === 'active' && !c.officialAt && (c.goal || 0) > 0 && S
 const IN = (c, t) => t === 'all' || (t === 'off' ? OFF(c) : t === 'ended' ? (PH(c) === 'ended' || FULL(c)) : t === 'active' ? (PH(c) === 'active' && !FULL(c)) : PH(c) === t);
 const TABS = [['new', 'للاعتماد'], ['link', 'للرابط'], ['off', 'للنشر الرسمي'], ['active', 'نشطة'], ['ended', 'للإغلاق'], ['done', 'مكتملة'], ['rej', 'مرفوضة'], ['all', 'الكل']];
 const SUM = (c) => Math.max(c.total || 0, c.live || 0);
+// تأكيد الحذف: نافذة واضحة بزر أحمر، بدل الضغطتين
+function askDel(title, note) {
+  return new Promise((res) => {
+    const w = document.createElement('div'); w.className = 'dlg';
+    w.innerHTML = '<div class="dlg-b" role="alertdialog" aria-modal="true"><div class="dlg-i">!</div><h4></h4><p></p><div class="dlg-a"><button type="button" class="chip dlg-x">إلغاء</button><button type="button" class="chip btn-del dlg-ok">نعم، احذف</button></div></div>';
+    w.querySelector('h4').textContent = title; w.querySelector('p').textContent = note || 'لا يمكن التراجع عن الحذف.';
+    const done = (v) => { w.remove(); document.removeEventListener('keydown', k); res(v); };
+    const k = (e) => { if (e.key === 'Escape') done(false); };
+    w.addEventListener('click', (e) => { if (e.target === w || e.target.closest('.dlg-x')) done(false); else if (e.target.closest('.dlg-ok')) done(true); });
+    document.addEventListener('keydown', k); document.body.appendChild(w); w.querySelector('.dlg-x').focus();
+  });
+}
 let FOLD = {}; try { FOLD = JSON.parse(localStorage.getItem('sq_fold') || '{}'); } catch (e) {}
 const saveFold = () => { try { localStorage.setItem('sq_fold', JSON.stringify(FOLD)); } catch (e) {} };
 document.addEventListener('click', (e) => { if (e.target.id !== 'foldAll') return; const cards = [...document.querySelectorAll('#rows .req')], close = cards.some((x) => !x.classList.contains('fold')); cards.forEach((x) => { x.classList.toggle('fold', close); FOLD[x.dataset.id] = close; }); saveFold(); e.target.textContent = close ? 'افتح الكل' : 'اطوِ الكل'; });
@@ -492,7 +512,7 @@ function draw() {
       (c.officialAt && isC ? '<button class="chip unofficial" type="button">إلغاء «نُشر رسميًا»</button>' : '') +
       '<a class="chip" style="text-decoration:none" target="_blank" rel="noopener" href="' + esc(ahl) + '">صفحة الأسرة</a>' +
       (c.status !== 'pending' ? '<a class="chip" style="text-decoration:none" target="_blank" rel="noopener" href="' + esc(url) + '">صفحة المتبرعين</a>' : '') +
-      (ME.role === 'admin' ? '<button class="chip del" type="button">حذف</button>' : '') + '</div>' +
+      (ME.role === 'admin' ? '<button class="chip del btn-del" type="button">حذف</button>' : '') + '</div>' +
       (logH ? '<details class="log"><summary>سجل الطلب (' + ar((c.log || []).length) + ')</summary><ul>' + logH + '</ul></details>' : '') +
       '</details></div>';
   }).join('');
@@ -525,7 +545,8 @@ $('rows').addEventListener('click', async (e) => {
     else if (t.contains('save')) { await api('update', { id, status: q('.st').value, photo: q('.ph').value.trim(), result: q('.rs').value.trim(), total: num('.tt'), donors: num('.dn'), showPublic: q('.pub').checked, test: q('.tst').checked }); flash('حُفظ المشروع ' + id); }
     else if (t.contains('official') || t.contains('unofficial')) { const on = t.contains('official'); await api('update', { id, official: on }); flash(on ? 'سُجّل النشر الرسمي.' : 'أُلغي تسجيل النشر الرسمي.'); }
     else if (t.contains('del')) {
-      if (!e.target.dataset.sure) { e.target.dataset.sure = '1'; e.target.textContent = 'تأكيد الحذف'; return; }
+      const nm = q('h3') ? q('h3').textContent.trim() : id;
+      if (!(await askDel('حذف طلب «' + nm + '» نهائيًا؟', 'يُحذف الطلب وسجلّه من اللوحة، ولا يمكن التراجع.'))) return;
       await api('delete', { id }); flash('حُذف الطلب ' + id);
     } else return;
     await load();
@@ -568,10 +589,10 @@ let USERS_LOADED = false;
 async function loadUsers(j) {
   USERS_LOADED = true;
   j = j || await api('users');
-  $('uRows').innerHTML = (j.users || []).map((u) => '<div class="urow uu" data-u="' + esc(u.id) + '"><div class="uh"><b>' + esc(u.name) + '</b><span class="ur">' + esc((j.roles || {})[u.role] || u.role) + '</span></div>' + (u.phone ? '<div class="up" dir="ltr">' + esc(u.phone) + '</div>' : '') + '<div class="uc"><span>الرمز</span><code dir="ltr">' + esc(u.code) + '</code><button class="chip ucp" type="button" data-c="' + esc(u.code) + '">نسخ</button></div><div class="ua"><button class="chip uInv" type="button">أرسل رابط الدخول</button><button class="chip udel" type="button">حذف</button></div></div>').join('') || '<p class="hint">لا يوجد مستخدمون بعد.</p>';
+  $('uRows').innerHTML = (j.users || []).map((u) => '<div class="urow uu" data-u="' + esc(u.id) + '"><div class="uh"><b>' + esc(u.name) + '</b><span class="ur">' + esc((j.roles || {})[u.role] || u.role) + '</span></div>' + (u.phone ? '<div class="up" dir="ltr">' + esc(u.phone) + '</div>' : '') + '<div class="uc"><span>الرمز</span><code dir="ltr">' + esc(u.code) + '</code><button class="chip ucp" type="button" data-c="' + esc(u.code) + '">نسخ</button></div><div class="ua"><button class="chip uInv" type="button">أرسل رابط الدخول</button><button class="chip udel btn-del" type="button">حذف</button></div></div>').join('') || '<p class="hint">لا يوجد مستخدمون بعد.</p>';
 }
 $('uAdd').addEventListener('click', async () => { try { await loadUsers(await api('user_save', { name: $('uName').value.trim(), role: $('uRole').value, phone: $('uPhone').value.trim() })); $('uName').value = ''; $('uPhone').value = ''; flash('أُضيف المستخدم وأُنشئ رمزه.'); } catch (x) { flash(x.message); } });
-$('uRows').addEventListener('click', async (e) => { if (e.target.classList.contains('ucp')) { const b = e.target; try { await navigator.clipboard.writeText(b.dataset.c); } catch (x) { const t = document.createElement('textarea'); t.value = b.dataset.c; document.body.appendChild(t); t.select(); document.execCommand('copy'); t.remove(); } b.textContent = 'نُسخ ✓'; setTimeout(() => { b.textContent = 'نسخ'; }, 1500); return; } if (e.target.classList.contains('uInv')) { try { await api('invite', { id: e.target.closest('.urow').dataset.u }); flash('أُرسلت الدعوة من رقم الجمعية.'); } catch (x) { flash(x.message); } return; } if (!e.target.classList.contains('udel')) return; if (!e.target.dataset.sure) { e.target.dataset.sure = 1; e.target.textContent = 'تأكيد'; return; } try { await loadUsers(await api('user_del', { id: e.target.closest('.urow').dataset.u })); } catch (x) { flash(x.message); } });
+$('uRows').addEventListener('click', async (e) => { if (e.target.classList.contains('ucp')) { const b = e.target; try { await navigator.clipboard.writeText(b.dataset.c); } catch (x) { const t = document.createElement('textarea'); t.value = b.dataset.c; document.body.appendChild(t); t.select(); document.execCommand('copy'); t.remove(); } b.textContent = 'نُسخ ✓'; setTimeout(() => { b.textContent = 'نسخ'; }, 1500); return; } if (e.target.classList.contains('uInv')) { try { await api('invite', { id: e.target.closest('.urow').dataset.u }); flash('أُرسلت الدعوة من رقم الجمعية.'); } catch (x) { flash(x.message); } return; } if (!e.target.classList.contains('udel')) return; { const r = e.target.closest('.urow'), nm = r.querySelector('b') ? r.querySelector('b').textContent : ''; if (!(await askDel('حذف المستخدم «' + nm + '»؟', 'لن يستطيع الدخول إلى اللوحة بعد الحذف.'))) return; } try { await loadUsers(await api('user_del', { id: e.target.closest('.urow').dataset.u })); } catch (x) { flash(x.message); } });
 $('logout').addEventListener('click', (e) => { e.preventDefault(); try { localStorage.removeItem('admTok'); } catch (x) {} sessionStorage.removeItem('adm'); location.reload(); });
 $('dueRows').addEventListener('click', async (e) => {
   const row = e.target.closest('.row'); if (!row) return;
