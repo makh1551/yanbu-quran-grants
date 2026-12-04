@@ -273,7 +273,10 @@
   <details class="box users" id="opsBox" style="margin-top:24px"><summary><b>الاستقرار</b> <span id="opsBadge"></span></summary>
     <h4 style="margin:12px 0 6px">كاشف الفشل المسبق <small id="eAt" class="hint"></small></h4>
     <div id="wRows"></div>
-    <div class="acts" style="margin-top:8px"><button class="chip" id="wNow" type="button">افحص الآن</button></div>
+    <h4 style="margin:14px 0 6px">مواقع الجمعية</h4>
+    <div id="sRows"></div>
+    <div class="acts" style="margin-top:8px"><button class="chip" id="wNow" type="button">افحص الآن</button><a class="chip" style="text-decoration:none" href="/status" target="_blank" rel="noopener">صفحة الحالة للفريق</a></div>
+    <details class="more" id="wLogBox" style="margin-top:10px"><summary>سجل التحذيرات (٣٠ يومًا)</summary><div id="wLog"><p class="hint">…</p></div></details>
     <h4 style="margin:16px 0 6px">فحص الصحة <small id="hAt" class="hint"></small></h4>
     <div id="hRows"></div>
     <div class="acts" style="margin-top:8px"><button class="chip" id="hNow" type="button">افحص الآن</button></div>
@@ -563,6 +566,7 @@ async function loadOps() {
     const ew = (o.early && o.early.warns) || [];
     const bad = (h && h.items || []).filter((x) => !x.ok).length + errs.length;
     $('opsBadge').innerHTML = bad ? '<span class="badge ended">' + ar(bad) + '</span>' : ew.length ? '<span class="badge ewb">تحذير ' + ar(ew.length) + '</span>' : '<span class="badge active">سليم</span>';
+    $('sRows').innerHTML = o.early && o.early.sites ? o.early.sites.map((x) => '<div class="urow' + (x.up && !x.slow ? '' : ' ew') + '"><span>' + (x.up ? (x.slow ? '🟡' : '✅') : '🔴') + ' <b>' + esc(x.name) + '</b></span><span class="hint" dir="ltr">' + (x.up ? (x.ms / 1000).toFixed(1) + ' s' : (x.code || '—')) + '</span></div>').join('') : '<p class="hint">يظهر بعد أول فحص.</p>';
     $('eAt').textContent = o.early ? '— ' + new Date(o.early.at).toLocaleString('ar-SA-u-nu-arab', { dateStyle: 'short', timeStyle: 'short' }) : '';
     $('wRows').innerHTML = o.early ? ew.map((x) => '<div class="urow ew"><span>🟡 <b>' + esc(x.name) + '</b></span><span class="hint">' + esc(x.note) + '</span></div>').join('') + (o.early.oks || []).map((x) => '<div class="urow"><span>✅ <b>' + esc(x.name) + '</b></span><span class="hint">' + esc(x.note) + '</span></div>').join('') : '<p class="hint">يعمل كل ساعة؛ اضغط «افحص الآن» لأول فحص.</p>';
     $('hAt').textContent = h ? '— ' + new Date(h.at).toLocaleString('ar-SA-u-nu-arab', { dateStyle: 'short', timeStyle: 'short' }) : '';
@@ -579,6 +583,7 @@ async function loadOps() {
   } catch (x) {}
 }
 $('tNow').addEventListener('click', async () => { try { await api('tpls', {}); await loadOps(); flash('أُرسلت القوالب الناقصة لاعتماد Meta.'); } catch (x) { flash(x.message); } });
+$('wLogBox').addEventListener('toggle', async (e) => { if (!e.target.open) return; try { const j = await api('early_log'); const by = {}; for (const x of j.log) (by[x.name] = by[x.name] || []).push(x); $('wLog').innerHTML = j.log.length ? Object.entries(by).sort((a, b) => b[1].length - a[1].length).map(([n, l]) => '<div class="urow"><span><b>' + esc(n) + '</b> · ' + ar(l.length) + ' مرة</span><span class="hint">آخرها ' + new Date(l[0].at).toLocaleString('ar-SA-u-nu-arab', { dateStyle: 'short', timeStyle: 'short' }) + '</span></div>').join('') : '<p class="hint">لا تحذيرات خلال ٣٠ يومًا.</p>'; } catch (x) { $('wLog').innerHTML = '<p class="hint">' + esc(x.message) + '</p>'; } });
 $('wNow').addEventListener('click', async (e) => { const b = e.target; b.disabled = true; b.textContent = 'جارٍ الفحص…'; try { await api('early_now', {}); await loadOps(); flash('اكتمل الفحص المسبق.'); } catch (x) { flash(x.message); } b.disabled = false; b.textContent = 'افحص الآن'; });
 $('hNow').addEventListener('click', async () => { try { await api('health_now', {}); await loadOps(); flash('اكتمل الفحص.'); } catch (x) { flash(x.message); } });
 $('bNow').addEventListener('click', async () => { try { const r = await api('backup_now', {}); await loadOps(); flash('حُفظت نسخة: ' + ar(r.n) + ' طلب.'); } catch (x) { flash(x.message); } });

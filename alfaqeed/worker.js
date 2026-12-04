@@ -542,6 +542,7 @@ async function admin(req, env, action, ip, ctx) {
   // الاستقرار: الصحة والأعطال للجميع، والنسخ الاحتياطية للمشرف
   if (action === 'ops' && req.method === 'GET') return json({ health: await env.CAMPAIGNS.get('health', 'json'), errs: (await env.CAMPAIGNS.get('errs', 'json')) || [], early: await env.CAMPAIGNS.get('early', 'json') });
   if (action === 'early_now' && req.method === 'POST') return json(await early(env));
+  if (action === 'early_log' && req.method === 'GET') return json({ log: (await env.CAMPAIGNS.get('early:log', 'json')) || [] });
   // جلسة ٦٠ يومًا لمن دخل برمز المشرف، حتى لا يُطلب الرمز كل مرة
   if (action === 'mksess') { const a = 'abcdefghijklmnopqrstuvwxyz0123456789', tok = [...crypto.getRandomValues(new Uint8Array(32))].map((x) => a[x % 36]).join(''); await env.CAMPAIGNS.put('sess:' + tok, JSON.stringify({ uid: me.id, at: new Date().toISOString() }), { expirationTtl: 60 * 86400 }); return json({ token: tok }); }
   if (action === 'invite') { const b = await readBody(req) || {}; await env.CAMPAIGNS.put('invite_q', JSON.stringify([String(b.id || '')])); await sendInvites(env); return json({ ok: true }); }
@@ -918,6 +919,12 @@ async function health(env, notify) {
 }
 const ar0 = (n) => String(n);
 // ===== كاشف الفشل المسبق: يرصد ما يوشك أن يتعطل قبل أن يتعطل (كل ساعة)، وينبّه مرة كل ٦ ساعات لكل تحذير
+const SITES = [
+  ['صدقة لعزيز عليك', 'https://sadaqa.yanbuquran.app/'], ['صفحة الطلب', 'https://sadaqa.yanbuquran.app/talab'],
+  ['اللقاء الأسبوعي', 'https://liqaa.yanbuquran.app/'], ['حصاد', 'https://hasad.yanbuquran.app/'], ['المراجعة الداخلية', 'https://muraja.yanbuquran.app/'],
+  ['شركاء النجاح', 'https://shuraka.yanbuquran.app/'], ['منصة التدريب', 'https://tadreeb.yanbuquran.app/'], ['حلقة الفاتحة', 'https://fatiha.yanbuquran.app/'],
+  ['مطبوعات الفاتحة', 'https://print.yanbuquran.app/'], ['المشجرات', 'https://s.yanbuquran.app/'],
+];
 const PAGES = ['index.html', 'talab.html', 'admin.html', 'ahl.html', 't.html', 'app.js'];
 async function early(env) {
   const W = []; const warn = (k, name, note, team) => W.push({ k, name, note, team: !!team }); const okL = [];
@@ -972,11 +979,40 @@ async function early(env) {
     const tp = (await env.CAMPAIGNS.get('tpls', 'json')) || {}; const bad = Object.entries(tp.have || {}).filter(([n, v]) => !/^APPROVED/.test(v) && !/^PENDING/.test(v));
     if (bad.length) warn('tpl', 'قوالب واتساب', bad.map(([n, v]) => n + ': ' + v).join('، ')); else ok('قوالب واتساب', 'كلها معتمدة أو قيد المراجعة');
   } catch (e) {}
-  const out = { at: new Date().toISOString(), warns: W, oks: okL };
+  // ٩) مواقع الجمعية من الخارج: تفتح كما يفتحها الزائر، وتُنبّه إن تعطلت أو بطؤت
+  const sites = [];
+  await Promise.all(SITES.map(async ([name, url]) => {
+    const t0 = Date.now(); let code = 0;
+    try { const r = await fetch(url, { redirect: 'manual', cf: { cacheTtl: 0 }, signal: AbortSignal.timeout(12000) }); code = r.status; } catch (e) { code = 0; }
+    const ms2 = Date.now() - t0, up = code >= 200 && code < 400;
+    sites.push({ name, url, code, ms: ms2, up, slow: up && ms2 > 6000 });
+  }));
+  sites.sort((a, b) => SITES.findIndex((x) => x[0] === a.name) - SITES.findIndex((x) => x[0] === b.name));
+  const down = sites.filter((x) => !x.up), slow = sites.filter((x) => x.slow);
+  if (down.length) warn('down', 'مواقع لا تفتح', down.map((x) => x.name + ' (' + (x.code || 'لا استجابة') + ')').join('، '));
+  if (slow.length) warn('slow', 'مواقع بطيئة', slow.map((x) => x.name + ' ' + (x.ms / 1000).toFixed(1) + ' ث').join('، '));
+  if (!down.length && !slow.length) ok('مواقع الجمعية', sites.length + ' مواقع تفتح بسرعة');
+  // ١٠) الإصلاح الذاتي: يعاد ما فشل إرساله تلقائيًا متى زال السبب (٣ محاولات كحد أقصى لكل رسالة)
+  let healed = 0;
+  try {
+    const blocked = W.some((w) => w.k === 'meta_pay' || w.k === 'evo');
+    let l = (await env.CAMPAIGNS.get('errs', 'json')) || [];
+    for (const e of l.slice()) {
+      if (blocked || (e.tries || 0) >= 3 || Date.now() - ms(e.t) < 10 * 6e4 || (e.kind !== 'group' && e.kind !== 'sms')) continue;
+      l = ((await env.CAMPAIGNS.get('errs', 'json')) || []).filter((x) => x.id !== e.id); await env.CAMPAIGNS.put('errs', JSON.stringify(l));
+      const good = e.kind === 'group' ? await groupSend(env, e.text, (e.label || '').replace(/^القروب: /, '').replace(/ — [^—]*$/, '') + ' (إعادة تلقائية)').catch(() => false) : await smsTo(env, e.to, e.body, true).catch(() => false);
+      if (good) { healed++; continue; }
+      l = ((await env.CAMPAIGNS.get('errs', 'json')) || []).filter((x) => !(x.kind === e.kind && (x.text || x.body) === (e.text || e.body) && x.id !== e.id));
+      l.unshift(Object.assign({}, e, { tries: (e.tries || 0) + 1, t: new Date().toISOString() })); await env.CAMPAIGNS.put('errs', JSON.stringify(l.slice(0, 60)));
+    }
+  } catch (e) {}
+  if (healed) ok('الإصلاح الذاتي', 'أُعيد إرسال ' + healed + ' رسالة فشلت سابقًا');
+  const out = { at: new Date().toISOString(), warns: W, oks: okL, sites, healed };
   await env.CAMPAIGNS.put('early', JSON.stringify(out));
   // التنبيه: الجديد فقط، ومرة كل ٦ ساعات لكل تحذير
   const fresh = [];
   for (const w of W) { const key = 'early:sent:' + w.k; if (await env.CAMPAIGNS.get(key)) continue; await env.CAMPAIGNS.put(key, '1', { expirationTtl: 6 * 3600 }); fresh.push(w); }
+  if (fresh.length) { const lg = ((await env.CAMPAIGNS.get('early:log', 'json')) || []).filter((x) => Date.now() - ms(x.at) < 30 * 864e5); for (const w of fresh) lg.unshift({ at: out.at, k: w.k, name: w.name, note: w.note.slice(0, 160) }); await env.CAMPAIGNS.put('early:log', JSON.stringify(lg.slice(0, 300))); }
   if (fresh.length) {
     const txt = ['🟡 تحذير مبكر — «صدقة لعزيز عليك»', ...fresh.map((w) => '• ' + w.name + ': ' + w.note), '', 'التفاصيل في اللوحة ← الاستقرار:', OFFICIAL_SITE + '/admin'].join('\n');
     if (env.WA) { const prev = await env.WA.get('tg_out'); await env.WA.put('tg_out', (prev ? prev + '\n\n— — —\n\n' : '') + txt); }
@@ -1106,6 +1142,17 @@ async function stopPage(req, env, id, key) {
   if (c.famStop) return page('أُوقفت تحديثات الخميس عن صدقة ' + who + '. تبقى صفحتكم ورابط التبرع كما هما.', form(true, 'أعد تشغيل التحديثات', '#163B55') + ahl);
   return page('هل تريدون إيقاف رسائل التحديث الأسبوعية عن صدقة ' + who + '؟', form(false, 'نعم، أوقف التحديثات', '#9B1C1C') + ahl);
 }
+// صفحة الحالة العامة: لون واحد بنظرة، بلا تفاصيل حساسة (لا أرقام ولا رسائل)
+async function statusPage(env) {
+  const e = (await env.CAMPAIGNS.get('early', 'json')) || {}, h = (await env.CAMPAIGNS.get('health', 'json')) || {};
+  const red = (h.items || []).filter((x) => !x.ok).length + (e.sites || []).filter((x) => !x.up).length, yel = (e.warns || []).length;
+  const [col, bg, word] = red ? ['#B42318', '#FEE4E2', 'يوجد عطل'] : yel ? ['#9A6B00', '#FFF4D6', 'تحذير — يعمل مع ملاحظة'] : ['#2F7D3B', '#E6F4EA', 'كل شيء يعمل'];
+  const when = e.at ? new Date(e.at).toLocaleString('ar-SA-u-nu-arab', { timeZone: 'Asia/Riyadh', dateStyle: 'medium', timeStyle: 'short' }) : '—';
+  const row = (n, okk, w) => '<li><span>' + n + '</span><b style="color:' + (okk ? '#2F7D3B' : w ? '#9A6B00' : '#B42318') + '">' + (okk ? 'يعمل' : w ? 'تحذير' : 'متعطل') + '</b></li>';
+  const items = [...(e.sites || []).map((x) => row(x.name, x.up && !x.slow, x.up)), ...(e.warns || []).filter((w) => w.k !== 'down' && w.k !== 'slow').map((w) => row(w.name, false, true))].join('');
+  const html = '<!doctype html><html lang="ar" dir="rtl"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><meta http-equiv="refresh" content="300"><title>حالة مواقع الجمعية</title><body style="margin:0;font-family:system-ui,Tahoma;background:#F4F8FA;color:#163B55"><main style="max-width:520px;margin:0 auto;padding:28px 16px"><img src="/logo.png" alt="جمعية تحفيظ القرآن الكريم بينبع" style="height:56px;display:block;margin:0 auto 18px"><div style="background:' + bg + ';border:2px solid ' + col + ';border-radius:18px;padding:22px;text-align:center"><div style="width:22px;height:22px;border-radius:50%;background:' + col + ';margin:0 auto 10px"></div><h1 style="margin:0;font-size:24px;color:' + col + '">' + word + '</h1><p style="margin:8px 0 0;color:#5b6b75;font-size:14px">آخر فحص: ' + when + '</p></div><ul style="list-style:none;padding:0;margin:18px 0;background:#fff;border-radius:16px;border:1px solid #E3E9ED">' + items.replace(/<li>/g, '<li style="display:flex;justify-content:space-between;padding:12px 16px;border-bottom:1px solid #EEF2F5">') + '</ul><p style="text-align:center;color:#7b8a90;font-size:13px">تُحدَّث كل ساعة تلقائيًا</p></main></body></html>';
+  return new Response(html, { headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store', ...NOINDEX } });
+}
 async function wkSnap(env) {
   const t = {}; let cursor;
   do { const l = await env.CAMPAIGNS.list({ prefix: 'c:', cursor }); for (const k of l.keys) { const c = await env.CAMPAIGNS.get(k.name, 'json'); if (c && !c.test && (c.status === 'active' || c.status === 'closed')) t[c.id] = liveTotal(c, c.link ? await storeLive(c.link) : null); } cursor = l.list_complete ? null : l.cursor; } while (cursor);
@@ -1154,6 +1201,7 @@ export default {
     const u = new URL(req.url), p = u.pathname.replace(/\/+$/, '') || '/';
     const ip = req.headers.get('cf-connecting-ip') || 'x';
     try {
+      if (p === '/status') return await statusPage(env);
       if (p.startsWith('/stop/')) { const [id, key] = p.slice(6).split('/'); return await stopPage(req, env, id, key); }
       if (p.startsWith('/api/')) {
         if (p === '/api/request/otp' && req.method === 'POST') return await requestOtp(req, env, ip);
