@@ -923,7 +923,7 @@ const SITES = [
   ['صدقة لعزيز عليك', 'https://sadaqa.yanbuquran.app/'], ['صفحة الطلب', 'https://sadaqa.yanbuquran.app/talab'],
   ['اللقاء الأسبوعي', 'https://liqaa.yanbuquran.app/'], ['حصاد', 'https://hasad.yanbuquran.app/'], ['المراجعة الداخلية', 'https://muraja.yanbuquran.app/'],
   ['شركاء النجاح', 'https://shuraka.yanbuquran.app/'], ['منصة التدريب', 'https://tadreeb.yanbuquran.app/'], ['حلقة الفاتحة', 'https://fatiha.yanbuquran.app/'],
-  ['مطبوعات الفاتحة', 'https://print.yanbuquran.app/'], ['المشجرات', 'https://s.yanbuquran.app/'],
+  ['مطبوعات الفاتحة', 'https://print.yanbuquran.app/'], ['المشجرات', 'https://s.yanbuquran.app/a'],
 ];
 const PAGES = ['index.html', 'talab.html', 'admin.html', 'ahl.html', 't.html', 'app.js'];
 async function early(env) {
