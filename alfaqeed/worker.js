@@ -278,11 +278,14 @@ async function groupNotify(env, c) {
 }
 
 // رسالة عامة إلى قروب لجنة التنمية عبر طابور خادم الواتساب
+const BOT_HEAD = '🤖 *نظام صدقة لعزيز عليك*', BOT_FOOT = '_رسالة آلية — لا تردّ عليها_';
 async function groupSend(env, text, label) {
   if (!env.WA_API_KEY) return false;
   const gid = (await env.CAMPAIGNS.get('wa_group_id')) || '120363403219823007@g.us';
   let r = { ok: false, status: 'شبكة' };
-  try { r = await fetch(WA_API + '/send', { method: 'POST', headers: { 'content-type': 'application/json', 'x-api-key': env.WA_API_KEY }, body: JSON.stringify({ to: gid, from: 'ja430', text, sms: false, queue: true, min_delay: 1, max_delay: 3, name_campaign: label }) }); } catch (e) {}
+  // ترويسة ثابتة تميّز رسائل النظام عن رسائل عبدالمجيد (تُرسل من رقمه نفسه عبر خادم الواتساب)
+  const body = String(text).startsWith(BOT_HEAD) ? text : BOT_HEAD + '\n━━━━━━━━━━\n' + String(text).trim() + '\n━━━━━━━━━━\n' + BOT_FOOT;
+  try { r = await fetch(WA_API + '/send', { method: 'POST', headers: { 'content-type': 'application/json', 'x-api-key': env.WA_API_KEY }, body: JSON.stringify({ to: gid, from: 'ja430', text: body, sms: false, queue: true, min_delay: 1, max_delay: 3, name_campaign: label }) }); } catch (e) {}
   if (!r.ok) {
     const prev = await env.WA.get('tg_out'); await env.WA.put('tg_out', (prev ? prev + '\n\n— — —\n\n' : '') + 'تنبيه: تعذّر إرسال «' + label + '» لقروب لجنة التنمية (رمز ' + r.status + '). أعد الإرسال من قسم الأعطال في اللوحة.');
     await logErr(env, { kind: 'group', text, label: 'القروب: ' + label + ' — ' + r.status });
