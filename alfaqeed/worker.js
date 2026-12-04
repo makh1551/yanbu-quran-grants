@@ -278,7 +278,7 @@ async function groupNotify(env, c) {
 }
 
 // رسالة عامة إلى قروب لجنة التنمية عبر طابور خادم الواتساب
-const BOT_HEAD = '🤖 *نظام صدقة لعزيز عليك*', BOT_FOOT = '_رسالة آلية — لا تردّ عليها_';
+const BOT_HEAD = '🤖 *نظام صدقة لعزيز عليك*', BOT_FOOT = '_رسالة آلية_';
 async function groupSend(env, text, label) {
   if (!env.WA_API_KEY) return false;
   const gid = (await env.CAMPAIGNS.get('wa_group_id')) || '120363403219823007@g.us';
