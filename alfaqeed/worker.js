@@ -88,7 +88,8 @@ const liveTotal = (c, st) => Math.max(c.total || 0, st && st.ok ? Math.round(st.
 // الصفحات تُحفظ في KV (pg:<ملف>) وتُقدَّم منه؛ وتُحدَّث من المستودع في الخلفية كل دقيقتين، فلا يتوقف الموقع إن تعطل GitHub
 async function pullFile(env, file) {
   const ext = file.split('.').pop(), bin = ext === 'png' || ext === 'jpg';
-  const r = await fetch(BASE + '/' + file, { cf: { cacheTtl: 60 } });
+  // معامل الدقيقة يتجاوز ذاكرة GitHub المؤقتة (حتى ٥ دقائق)، فيظهر التعديل خلال دقيقتين
+  const r = await fetch(BASE + '/' + file + '?v=' + Math.floor(Date.now() / 6e4), { cf: { cacheTtl: 0 } });
   if (!r.ok) return null;
   const body = bin ? await r.arrayBuffer() : await r.text();
   const buf = bin ? body : new TextEncoder().encode(body);
