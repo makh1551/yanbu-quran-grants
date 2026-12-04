@@ -231,6 +231,8 @@
   .dlg-i { width: 48px; height: 48px; border-radius: 50%; background: #FEE4E2; color: #B42318; font-weight: 800; font-size: 26px; display: grid; place-items: center; margin: 0 auto 10px; }
   .dlg-b h4 { margin: 0 0 6px; font-size: 18px; color: #163B55; } .dlg-b p { margin: 0 0 16px; color: #5b6b75; font-size: 14.5px; line-height: 1.7; }
   .dlg-a { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; } .dlg-a .chip { margin: 0; justify-content: center; text-align: center; padding: 10px !important; }
+  .urow.ew { background: #FFF8E6; border-radius: 10px; padding: 10px 12px; border-bottom: 0; margin-bottom: 6px; } .urow.ew .hint { color: #7a5a12; }
+  .badge.ewb { background: #FFF1C9; color: #7a5a12; }
 </style>
 </head>
 <body>
@@ -269,7 +271,10 @@
   <div class="foldbar"><button class="chip" type="button" id="foldAll" hidden>اطوِ الكل</button></div>
   <div class="reqs" id="rows"></div>
   <details class="box users" id="opsBox" style="margin-top:24px"><summary><b>الاستقرار</b> <span id="opsBadge"></span></summary>
-    <h4 style="margin:12px 0 6px">فحص الصحة <small id="hAt" class="hint"></small></h4>
+    <h4 style="margin:12px 0 6px">كاشف الفشل المسبق <small id="eAt" class="hint"></small></h4>
+    <div id="wRows"></div>
+    <div class="acts" style="margin-top:8px"><button class="chip" id="wNow" type="button">افحص الآن</button></div>
+    <h4 style="margin:16px 0 6px">فحص الصحة <small id="hAt" class="hint"></small></h4>
     <div id="hRows"></div>
     <div class="acts" style="margin-top:8px"><button class="chip" id="hNow" type="button">افحص الآن</button></div>
     <h4 style="margin:16px 0 6px">أعطال الإرسال</h4>
@@ -555,8 +560,11 @@ $('rows').addEventListener('click', async (e) => {
 async function loadOps() {
   try {
     const o = await api('ops'), h = o.health, errs = o.errs || [];
+    const ew = (o.early && o.early.warns) || [];
     const bad = (h && h.items || []).filter((x) => !x.ok).length + errs.length;
-    $('opsBadge').innerHTML = bad ? '<span class="badge ended">' + ar(bad) + '</span>' : '<span class="badge active">سليم</span>';
+    $('opsBadge').innerHTML = bad ? '<span class="badge ended">' + ar(bad) + '</span>' : ew.length ? '<span class="badge ewb">تحذير ' + ar(ew.length) + '</span>' : '<span class="badge active">سليم</span>';
+    $('eAt').textContent = o.early ? '— ' + new Date(o.early.at).toLocaleString('ar-SA-u-nu-arab', { dateStyle: 'short', timeStyle: 'short' }) : '';
+    $('wRows').innerHTML = o.early ? ew.map((x) => '<div class="urow ew"><span>🟡 <b>' + esc(x.name) + '</b></span><span class="hint">' + esc(x.note) + '</span></div>').join('') + (o.early.oks || []).map((x) => '<div class="urow"><span>✅ <b>' + esc(x.name) + '</b></span><span class="hint">' + esc(x.note) + '</span></div>').join('') : '<p class="hint">يعمل كل ساعة؛ اضغط «افحص الآن» لأول فحص.</p>';
     $('hAt').textContent = h ? '— ' + new Date(h.at).toLocaleString('ar-SA-u-nu-arab', { dateStyle: 'short', timeStyle: 'short' }) : '';
     $('hRows').innerHTML = h ? h.items.map((x) => '<div class="urow"><span>' + (x.ok ? '✅' : '⚠️') + ' <b>' + esc(x.name) + '</b></span><span class="hint">' + esc(x.note) + '</span></div>').join('') : '<p class="hint">لم يُفحص بعد؛ اضغط «افحص الآن».</p>';
     $('eRows').innerHTML = errs.length ? errs.map((e) => '<div class="urow" data-e="' + esc(e.id) + '"><span><b>' + esc(e.label || e.kind) + '</b><br><span class="hint" dir="ltr">' + esc((e.t || '').slice(0, 16).replace('T', ' ')) + '</span></span><span><button class="chip hot eRetry" type="button">أعد الإرسال</button> <button class="chip eDel" type="button">تجاهل</button></span></div>').join('') : '<p class="hint">لا أعطال.</p>';
@@ -571,6 +579,7 @@ async function loadOps() {
   } catch (x) {}
 }
 $('tNow').addEventListener('click', async () => { try { await api('tpls', {}); await loadOps(); flash('أُرسلت القوالب الناقصة لاعتماد Meta.'); } catch (x) { flash(x.message); } });
+$('wNow').addEventListener('click', async (e) => { const b = e.target; b.disabled = true; b.textContent = 'جارٍ الفحص…'; try { await api('early_now', {}); await loadOps(); flash('اكتمل الفحص المسبق.'); } catch (x) { flash(x.message); } b.disabled = false; b.textContent = 'افحص الآن'; });
 $('hNow').addEventListener('click', async () => { try { await api('health_now', {}); await loadOps(); flash('اكتمل الفحص.'); } catch (x) { flash(x.message); } });
 $('bNow').addEventListener('click', async () => { try { const r = await api('backup_now', {}); await loadOps(); flash('حُفظت نسخة: ' + ar(r.n) + ' طلب.'); } catch (x) { flash(x.message); } });
 $('eRows').addEventListener('click', async (e) => {

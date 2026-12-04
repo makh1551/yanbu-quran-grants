@@ -540,7 +540,8 @@ async function admin(req, env, action, ip, ctx) {
     return json({ error: 'رمز الدخول غير صحيح.' }, 401);
   }
   // الاستقرار: الصحة والأعطال للجميع، والنسخ الاحتياطية للمشرف
-  if (action === 'ops' && req.method === 'GET') return json({ health: await env.CAMPAIGNS.get('health', 'json'), errs: (await env.CAMPAIGNS.get('errs', 'json')) || [] });
+  if (action === 'ops' && req.method === 'GET') return json({ health: await env.CAMPAIGNS.get('health', 'json'), errs: (await env.CAMPAIGNS.get('errs', 'json')) || [], early: await env.CAMPAIGNS.get('early', 'json') });
+  if (action === 'early_now' && req.method === 'POST') return json(await early(env));
   // جلسة ٦٠ يومًا لمن دخل برمز المشرف، حتى لا يُطلب الرمز كل مرة
   if (action === 'mksess') { const a = 'abcdefghijklmnopqrstuvwxyz0123456789', tok = [...crypto.getRandomValues(new Uint8Array(32))].map((x) => a[x % 36]).join(''); await env.CAMPAIGNS.put('sess:' + tok, JSON.stringify({ uid: me.id, at: new Date().toISOString() }), { expirationTtl: 60 * 86400 }); return json({ token: tok }); }
   if (action === 'invite') { const b = await readBody(req) || {}; await env.CAMPAIGNS.put('invite_q', JSON.stringify([String(b.id || '')])); await sendInvites(env); return json({ ok: true }); }
@@ -916,6 +917,73 @@ async function health(env, notify) {
   return out;
 }
 const ar0 = (n) => String(n);
+// ===== كاشف الفشل المسبق: يرصد ما يوشك أن يتعطل قبل أن يتعطل (كل ساعة)، وينبّه مرة كل ٦ ساعات لكل تحذير
+const PAGES = ['index.html', 'talab.html', 'admin.html', 'ahl.html', 't.html', 'app.js'];
+async function early(env) {
+  const W = []; const warn = (k, name, note, team) => W.push({ k, name, note, team: !!team }); const okL = [];
+  const ok = (name, note) => okL.push({ name, note });
+  // ١) رصيد الرسائل النصية
+  try {
+    if (env.OURSMS_TOKEN) { const r = await fetch('https://api.oursms.com/billing/credits', { headers: { authorization: 'Bearer ' + env.OURSMS_TOKEN } }); const d = await r.json().catch(() => ({})); const n = Number(d.credits);
+      if (!r.ok || isNaN(n)) warn('sms', 'رصيد الرسائل النصية', 'تعذّر قراءة الرصيد (' + r.status + ')'); else if (n < 50) warn('sms', 'رصيد الرسائل النصية', 'باقي ' + n + ' رسالة فقط؛ اشحن الرصيد قبل أن تتوقف رموز الدخول والبديل النصي'); else ok('رصيد الرسائل النصية', n + ' رسالة'); }
+  } catch (e) { warn('sms', 'رصيد الرسائل النصية', 'تعذّر الاتصال بـOurSMS'); }
+  // ٢) رفض Meta لرسائل الموقع (الدفع أو ارتفاع نسبة الرفض)
+  try {
+    if (env.RDB) { const rows = (await env.RDB.prepare("SELECT status, err FROM rasmi_msgs WHERE dir='out' AND template LIKE 'sq_%' AND ts > ? AND status IN ('failed','delivered','read','sent')").bind(Date.now() - 864e5).all()).results || [];
+      const f = rows.filter((x) => x.status === 'failed'), pay = f.some((x) => /payment|billing/i.test(x.err || ''));
+      if (pay) warn('meta_pay', 'فوترة Meta', 'رفضت Meta رسائل بسبب الدفع؛ سدّد من مركز الفوترة في Meta قبل أن تتوقف رسائل الأسر');
+      else if (rows.length >= 5 && f.length / rows.length > 0.1) warn('meta_fail', 'رفض رسائل الأسر', f.length + ' من ' + rows.length + ' رسالة رُفضت خلال ٢٤ ساعة: ' + String((f[0] || {}).err || '').slice(0, 80));
+      else ok('رسائل الأسر عند Meta', rows.length ? f.length + ' مرفوضة من ' + rows.length : 'لا رسائل في ٢٤ ساعة'); }
+  } catch (e) {}
+  // ٣) جودة رقم الجمعية
+  try {
+    if (env.WA_TOKEN && env.WA_PHONE_ID) { const d = await (await fetch('https://graph.facebook.com/v23.0/' + env.WA_PHONE_ID + '?fields=quality_rating,messaging_limit_tier', { headers: { authorization: 'Bearer ' + env.WA_TOKEN } })).json().catch(() => ({}));
+      if (d.quality_rating && d.quality_rating !== 'GREEN') warn('quality', 'جودة رقم الجمعية', 'تقييم الرقم عند Meta: ' + d.quality_rating + '؛ خفّفوا الإرسال حتى لا تُخفَّض الحدود'); else if (d.quality_rating) ok('جودة رقم الجمعية', 'GREEN'); }
+  } catch (e) {}
+  // ٤) روابط المتجر وقراءة المبالغ
+  try {
+    const act = []; let cursor;
+    do { const l = await env.CAMPAIGNS.list({ prefix: 'c:', cursor }); for (const k of l.keys) { const c = await env.CAMPAIGNS.get(k.name, 'json'); if (c && !c.test && c.status === 'active' && c.link) act.push(c); } cursor = l.list_complete ? null : l.cursor; } while (cursor);
+    const bad = [];
+    for (const c of act) { const id = (c.link.match(/\/p\/(\d+)/) || [])[1]; if (id) await caches.default.delete(new Request('https://cache.alfaqeed/store/' + id)); const st = await storeLive(c.link); if (!st || !st.ok || !st.target) bad.push(c.name); }
+    if (act.length && bad.length === act.length) warn('store_parse', 'قراءة المبالغ من المتجر', 'تعذّرت قراءة كل الروابط (' + act.length + ')؛ ربما تغيّر شكل صفحة المتجر', true);
+    else if (bad.length) warn('store_link', 'روابط المتجر', 'لا تُقرأ صفحة: ' + bad.join('، ') + '؛ تأكدوا أن المنتج ما زال منشورًا', true);
+    else ok('روابط المتجر', act.length + ' رابطًا تعمل');
+  } catch (e) {}
+  // ٥) خادم الواتساب (القروب)
+  try {
+    if (env.RDB) { const row = await env.RDB.prepare("SELECT COUNT(*) n, MIN(c.created) m FROM queue q JOIN campaigns c ON c.id = q.campaign_id WHERE q.status = 'pending'").first(); const m = row && row.m ? (row.m < 1e12 ? row.m * 1000 : row.m) : 0, age = m ? (Date.now() - m) / 6e4 : 0;
+      if (row && row.n && age > 30) warn('evo', 'خادم الواتساب (القروب)', row.n + ' رسالة معلّقة منذ ' + Math.round(age) + ' دقيقة؛ الجهاز مغلق أو غير متصل'); else ok('خادم الواتساب (القروب)', 'لا رسائل معلّقة'); }
+  } catch (e) {}
+  // ٦) تحديث الصفحات من المستودع
+  try {
+    const stale = [];
+    for (const f of PAGES) { const m = await env.CAMPAIGNS.getWithMetadata('pg:' + f, 'stream'); const before = m.metadata && m.metadata.h; await pullFile(env, f); const a = await env.CAMPAIGNS.getWithMetadata('pg:' + f, 'stream'); if (!a.metadata || !a.metadata.h) stale.push(f); void before; }
+    if (stale.length) warn('pages', 'تحديث الصفحات', 'تعذّر سحب: ' + stale.join('، ') + ' من GitHub'); else ok('تحديث الصفحات', 'محدّثة من المستودع');
+  } catch (e) { warn('pages', 'تحديث الصفحات', 'تعذّر الاتصال بـGitHub'); }
+  // ٧) النسخة الاحتياطية
+  try {
+    const d0 = new Date(Date.now() + 3 * 36e5), k = (d) => 'bak:' + d.toISOString().slice(0, 10);
+    const has = (await env.CAMPAIGNS.get(k(d0))) || (await env.CAMPAIGNS.get(k(new Date(d0 - 864e5))));
+    if (!has) warn('backup', 'النسخ الاحتياطي', 'لا نسخة اليوم ولا أمس؛ احفظ نسخة من «الاستقرار»'); else ok('النسخ الاحتياطي', 'آخر نسخة حديثة');
+  } catch (e) {}
+  // ٨) القوالب
+  try {
+    const tp = (await env.CAMPAIGNS.get('tpls', 'json')) || {}; const bad = Object.entries(tp.have || {}).filter(([n, v]) => !/^APPROVED/.test(v) && !/^PENDING/.test(v));
+    if (bad.length) warn('tpl', 'قوالب واتساب', bad.map(([n, v]) => n + ': ' + v).join('، ')); else ok('قوالب واتساب', 'كلها معتمدة أو قيد المراجعة');
+  } catch (e) {}
+  const out = { at: new Date().toISOString(), warns: W, oks: okL };
+  await env.CAMPAIGNS.put('early', JSON.stringify(out));
+  // التنبيه: الجديد فقط، ومرة كل ٦ ساعات لكل تحذير
+  const fresh = [];
+  for (const w of W) { const key = 'early:sent:' + w.k; if (await env.CAMPAIGNS.get(key)) continue; await env.CAMPAIGNS.put(key, '1', { expirationTtl: 6 * 3600 }); fresh.push(w); }
+  if (fresh.length) {
+    const txt = ['🟡 تحذير مبكر — «صدقة لعزيز عليك»', ...fresh.map((w) => '• ' + w.name + ': ' + w.note), '', 'التفاصيل في اللوحة ← الاستقرار:', OFFICIAL_SITE + '/admin'].join('\n');
+    if (env.WA) { const prev = await env.WA.get('tg_out'); await env.WA.put('tg_out', (prev ? prev + '\n\n— — —\n\n' : '') + txt); }
+    const team = fresh.filter((w) => w.team); if (team.length) await groupSend(env, ['🟡 *تحذير مبكر*', ...team.map((w) => '• *' + w.name + ':* ' + w.note), '', OFFICIAL_SITE + '/admin'].join('\n'), 'تحذير مبكر').catch(() => {});
+  }
+  return out;
+}
 // المواعيد اليومية: ١٠ ص للقروب (ما ينتظر الاعتماد)، ١٢ ظ لفريق روابط المتجر (ما ينتظر الرابط) من رقم الجمعية
 async function dailyQueue(env, h) {
   const all = []; let cursor;
@@ -977,6 +1045,7 @@ async function hourly(env) {
   if (h === 23) await backup(env).catch(() => {});
   if (h === 4) { await health(env, true).catch(() => {}); await ensureTemplates(env).catch(() => {}); }
   await sendInvites(env).catch(() => {});
+  await early(env).catch((e) => console.log('early', e.message));
   { const tp = await env.CAMPAIGNS.get('tpls', 'json'); if (!tp || Object.keys(TPLS).some((n) => !(tp.have || {})[n])) await ensureTemplates(env).catch(() => {}); }
   // رسالة الخميس للأسرة: الخميس ٤ عصرًا بتوقيت السعودية
   if (new Date().getUTCDay() === 4 && h === 13) await famWeekly(env).catch((e) => console.log('famWeekly', e.message));
