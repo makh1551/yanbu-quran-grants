@@ -1016,7 +1016,7 @@ async function early(env) {
   if (fresh.length) {
     const txt = ['🟡 تحذير مبكر — «صدقة لعزيز عليك»', ...fresh.map((w) => '• ' + w.name + ': ' + w.note), '', 'التفاصيل في اللوحة ← الاستقرار:', OFFICIAL_SITE + '/admin'].join('\n');
     if (env.WA) { const prev = await env.WA.get('tg_out'); await env.WA.put('tg_out', (prev ? prev + '\n\n— — —\n\n' : '') + txt); }
-    const team = fresh.filter((w) => w.team); if (team.length) await groupSend(env, ['🟡 *تحذير مبكر*', ...team.map((w) => '• *' + w.name + ':* ' + w.note), '', OFFICIAL_SITE + '/admin'].join('\n'), 'تحذير مبكر').catch(() => {});
+    // الأعطال والتحذيرات لعبدالمجيد وحده (تيليجرام)، ولا تُرسل إلى القروب
   }
   return out;
 }
