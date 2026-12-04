@@ -194,6 +194,15 @@
   }
   /* آيفون يكبّر الصفحة عند لمس خانة خطّها أصغر من ١٦ ويبقيها مكبّرة؛ فالخانات ١٦ على الجوال */
   @media (max-width: 820px) { input, select, textarea { font-size: 16px !important; } }
+  .foldbar { display: flex; justify-content: flex-end; margin: 4px 0 8px; }
+  .rq .r1 { cursor: pointer; } .rq .fx { color: #7b8a90; font-size: 14px; transition: transform .2s; display: inline-block; }
+  .rq.fold .fx { transform: rotate(90deg); }
+  .rq .mini { display: none; font-size: 13px; color: #5b6b75; margin-top: 4px; cursor: pointer; align-items: center; gap: 6px; flex-wrap: wrap; } .rq .mini b { color: #163B55; font-weight: 600; }
+  .rq .mb { display: inline-block; width: 70px; height: 5px; background: #E3E9ED; border-radius: 5px; overflow: hidden; vertical-align: middle; } .rq .mb i { display: block; height: 100%; background: #C9A24A; }
+  .rq.fold { padding-top: 12px !important; padding-bottom: 12px !important; }
+  .rq.fold .mini { display: flex; }
+  .rq.fold > :not(.r1):not(.mini) { display: none !important; }
+  .rq.fold .m2 { display: none; }
 </style>
 </head>
 <body>
@@ -229,6 +238,7 @@
   </div>
   <div class="tabs" id="tabs" role="tablist"></div>
   <input id="q" type="search" placeholder="ابحث بالاسم أو الجوال أو رقم الطلب">
+  <div class="foldbar"><button class="chip" type="button" id="foldAll" hidden>اطوِ الكل</button></div>
   <div class="reqs" id="rows"></div>
   <details class="box users" id="opsBox" style="margin-top:24px"><summary><b>الاستقرار</b> <span id="opsBadge"></span></summary>
     <h4 style="margin:12px 0 6px">فحص الصحة <small id="hAt" class="hint"></small></h4>
@@ -273,6 +283,9 @@ const OFF = (c) => PH(c) === 'active' && !c.officialAt && (c.goal || 0) > 0 && S
 const IN = (c, t) => t === 'all' || (t === 'off' ? OFF(c) : t === 'ended' ? (PH(c) === 'ended' || FULL(c)) : t === 'active' ? (PH(c) === 'active' && !FULL(c)) : PH(c) === t);
 const TABS = [['new', 'للاعتماد'], ['link', 'للرابط'], ['off', 'للنشر الرسمي'], ['active', 'نشطة'], ['ended', 'للإغلاق'], ['done', 'مكتملة'], ['rej', 'مرفوضة'], ['all', 'الكل']];
 const SUM = (c) => Math.max(c.total || 0, c.live || 0);
+let FOLD = {}; try { FOLD = JSON.parse(localStorage.getItem('sq_fold') || '{}'); } catch (e) {}
+const saveFold = () => { try { localStorage.setItem('sq_fold', JSON.stringify(FOLD)); } catch (e) {} };
+document.addEventListener('click', (e) => { if (e.target.id !== 'foldAll') return; const cards = [...document.querySelectorAll('#rows .req')], close = cards.some((x) => !x.classList.contains('fold')); cards.forEach((x) => { x.classList.toggle('fold', close); FOLD[x.dataset.id] = close; }); saveFold(); e.target.textContent = close ? 'افتح الكل' : 'اطوِ الكل'; });
 const SLA_H = { ok: 6, link: 6, go: 3, nodon: 72, close: 12 };
 const agoW = (h) => { h = Math.max(1, Math.round(h)); if (h >= 48) { const d = Math.round(h / 24); return d === 2 ? 'يومين' : d <= 10 ? ar(d) + ' أيام' : ar(d) + ' يومًا'; } return h === 1 ? 'ساعة' : h === 2 ? 'ساعتين' : h <= 10 ? ar(h) + ' ساعات' : ar(h) + ' ساعة'; };
 const ICO = {
@@ -350,6 +363,7 @@ function draw() {
   $('empty').textContent = items.length ? 'لا توجد طلبات في هذا التبويب.' : 'لا توجد طلبات بعد.';
   const RK = (c) => { const w = c.flow && c.flow.wait || (c.status === 'pending' && !c.verifiedAt ? { k: 'ok', h: (Date.now() - new Date(c.created)) / 36e5 } : null); if ((c.flow && c.flow.stuck) || (w && w.h > (SLA_H[w.k] || 1e9)) || PH(c) === 'ended') return 0; if (c.status === 'pending' || OFF(c) || FULL(c)) return 1; if (c.status === 'active') return 2; return 3; };
   shown.sort((a, b) => RK(a) - RK(b));
+  $('foldAll').hidden = !shown.length;
   $('rows').innerHTML = shown.map((c) => {
     const url = SITE + '/c/' + c.id, ahl = SITE + '/ahl/' + c.id + '/' + c.key;
     const who = c.name + (c.suffix ? ' ' + c.suffix : '');
@@ -397,10 +411,13 @@ function draw() {
     const QUICK = (c.phone ? '<a class="qi" title="تواصل مع مقدّم الطلب" target="_blank" rel="noopener" href="' + esc(waLink('السلام عليكم ' + c.requester + '، معكم جمعية تحفيظ القرآن بينبع بخصوص الصدقة الجارية عن ' + who + '.', '966' + String(c.phone).slice(1))) + '">' + ICO.wa + '</a>' : '') +
       (c.status !== 'pending' && c.status !== 'rejected' ? '<a class="qi" title="صفحة الأسرة" target="_blank" rel="noopener" href="' + esc(ahl) + '">' + ICO.home + '</a>' : '') +
       '<a class="qi" title="صفحة تتبّع الطلب" target="_blank" rel="noopener" href="' + esc(SITE + '/t/' + c.id + '/' + c.key) + '">' + ICO.track + '</a>';
-    return '<div class="req rq' + (rail ? ' rq-' + rail : '') + (late ? ' late' : '') + '" data-id="' + esc(c.id) + '">' +
+    // الطيّ: المتأخر وما ينتظر إجراءً مفتوح، والباقي مطوي؛ واختيار المستخدم اليدوي محفوظ في المتصفح
+    const FO = FOLD[c.id], folded = FO !== undefined ? FO : !(stuck || late) && RK(c) >= 2;
+    const MINI = '<div class="mini"><b>' + esc((PROJECTS[c.project] || {}).name || '') + '</b>' + (goal && c.status !== 'pending' && c.status !== 'rejected' ? ' · ' + ar(sum) + ' / ' + ar(goal) + ' (' + ar(pct) + '٪)<i class="mb"><i style="width:' + Math.min(100, pct) + '%"></i></i>' : '') + (TMR ? ' ' + TMR : '') + '</div>';
+    return '<div class="req rq' + (rail ? ' rq-' + rail : '') + (late ? ' late' : '') + (folded ? ' fold' : '') + '" data-id="' + esc(c.id) + '">' +
       '<div class="r1"><div class="who"><h3>' + esc(c.name) + (c.suffix ? ' <small>' + esc(c.suffix) + '</small>' : '') + (c.test ? ' <span class="tst">تجربة</span>' : '') + '</h3>' +
       '<div class="m2"><b>' + esc((PROJECTS[c.project] || {}).name || '') + '</b>' + (c.qty ? ' · ' + esc(pkgLabel(c.project, c.qty, c.goal)) : '') + ' · ' + esc(c.requester || '') + (c.phoneVerified ? ' <span class="ok">✔ مؤكد</span>' : '') + (AGE ? '<span class="agem"> · ' + AGE + '</span>' : '') + '</div></div>' +
-      '<div class="st2">' + (AGE ? '<span class="age">' + AGE + '</span>' : '') + '<span class="bdg ' + BD[0] + '">' + BD[1] + '</span></div></div>' +
+      '<div class="st2">' + (AGE ? '<span class="age">' + AGE + '</span>' : '') + '<span class="bdg ' + BD[0] + '">' + BD[1] + '</span><span class="fx" aria-hidden="true">⌄</span></div></div>' + MINI +
       (c.flow && !c.flow.rej ? '<div class="dots">' + c.flow.st.map((x, i) => { const cur = i === c.flow.cur && c.status !== 'closed'; return '<div class="dt' + (x.done ? ' d' : x.skip ? ' sk' : cur ? (stuck ? ' xx' : ' c') : '') + '"><span class="o">' + (x.done ? '✓' : ar(i + 1)) + '</span>' + (i < 6 ? '<span class="ln"></span>' : '') + '</div>'; }).join('') + '</div><div class="dl">' + c.flow.st.map((x, i) => '<span class="' + (i === c.flow.cur && c.status !== 'closed' ? (stuck ? 'bad' : 'on') : '') + '">' + x.l + '</span>').join('') + '</div>' : '') +
       K +
       (late && !stuck ? '<div class="al">⏰ ' + late + '</div>' : '') +
@@ -464,6 +481,7 @@ function qtyOpts(pj, sel) { return (PACKAGES[pj] || []).map(([q, a]) => '<option
 $('rows').addEventListener('change', (e) => { if (e.target.classList.contains('ePj')) e.target.closest('.req').querySelector('.eQty').innerHTML = qtyOpts(e.target.value); });
 $('rows').addEventListener('click', async (e) => {
   const tr = e.target.closest('.req'); if (!tr) return;
+  if (e.target.closest('.r1, .mini') && !e.target.closest('a, button, input, select, textarea')) { const f = !tr.classList.contains('fold'); tr.classList.toggle('fold', f); FOLD[tr.dataset.id] = f; saveFold(); return; }
   const mo = e.target.closest('.mo'); if (mo) { const d = tr.querySelector('details.more.all'); d.open = !d.open; mo.setAttribute('aria-expanded', d.open); mo.textContent = d.open ? 'إخفاء ⌃' : 'المزيد ⌄'; return; }
   const id = tr.dataset.id, q = (s) => tr.querySelector(s), num = (s) => parseInt(latinDigits(q(s).value).replace(/[^\d]/g, ''), 10) || 0;
   const t = e.target.classList;
