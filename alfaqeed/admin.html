@@ -217,6 +217,9 @@
   @media (max-width: 640px) {
     .acts { display: grid !important; grid-template-columns: 1fr 1fr; gap: 6px; overflow: visible !important; }
     .acts .chip, .acts a.chip { width: 100%; min-width: 0; margin: 0; white-space: normal !important; text-align: center; justify-content: center; line-height: 1.4; }
+    .acts .chip, .acts a.chip { display: flex; align-items: center; }
+    #bRows .urow { flex-wrap: nowrap; } #bRows .urow > span:first-child { flex: 1 1 auto; }
+    #bRows .chip, #eRows .chip { padding: 6px 14px !important; font-size: 14px !important; }
     .acts > :only-child { grid-column: 1 / -1; }
     .urow > span:last-child:not(:first-child) { display: flex; gap: 6px; flex-wrap: wrap; }
   }
@@ -264,7 +267,7 @@
     <h4 style="margin:16px 0 6px">أعطال الإرسال</h4>
     <div id="eRows"></div>
     <div id="tplBox" hidden><h4 style="margin:16px 0 6px">قوالب واتساب الجمعية</h4><div id="tRows"></div>
-    <div class="acts" style="margin-top:8px"><button class="chip" id="tNow" type="button">أنشئ القوالب الناقصة وحدّث حالتها</button><a class="chip" style="text-decoration:none" href="/admin/report" target="_blank" rel="noopener">التقرير الشهري</a></div></div>
+    <div class="acts" style="margin-top:8px"><button class="chip" id="tNow" type="button">حدّث القوالب</button><a class="chip" style="text-decoration:none" href="/admin/report" target="_blank" rel="noopener">التقرير الشهري</a></div></div>
     <div id="bakBox" hidden><h4 style="margin:16px 0 6px">النسخ الاحتياطية (يومية، ٣٠ يومًا)</h4><div id="bRows"></div>
     <div class="acts" style="margin-top:8px"><button class="chip" id="bNow" type="button">نسخة الآن</button></div></div>
   </details>
