@@ -165,6 +165,7 @@
   .rq.rq-g .chip.hot.closeNow { background: #C9A24A !important; color: #1b2a30 !important; border-color: #C9A24A !important; }
   @media (max-width: 640px) { .rq .kp { grid-template-columns: 1fr 1fr; } .rq .kp .wide { grid-column: 1 / -1; } .rq .r1 { flex-direction: column; } .rq .st2 { align-self: flex-start; } .rq .dl { font-size: 9.5px; } }
   .rq .agem { display: none; }
+  .rq .wide2 { grid-column: 1 / -1; }
   .rq .nx { display: block; border-top: 1px solid #EEF2F5; margin-top: 10px; padding-top: 10px; font-size: 13.5px; color: #163B55; line-height: 1.9; }
   .rq .nx span { color: #5b6b75; }
   .rq .tm { display: inline-block; color: #163B55 !important; background: #EEF3F7; border-radius: 999px; padding: 1px 10px; font-size: 12px; font-weight: 700; white-space: nowrap; }
@@ -185,7 +186,11 @@
     .rq .dl span:not(.on):not(.bad) { visibility: hidden; } .rq .dl { font-size: 11px; } .rq .dl span { overflow: visible; }
     .rq .ar { flex-direction: row !important; } .rq .ar .pr { flex: 1; } .rq .ar .pr .chip { flex: 1 1 auto; }
     .rq .lkr { flex-wrap: wrap; } .rq .lkr input { flex: 1 1 100%; } .rq .lkr .chip { flex: 1; }
-    .rq .acts { display: flex !important; }
+    .rq .acts { display: grid !important; grid-template-columns: 1fr 1fr; gap: 6px; overflow: visible !important; }
+    .rq .acts .chip, .rq .acts a.chip { width: 100%; min-width: 0; white-space: normal; text-align: center; justify-content: center; line-height: 1.4; }
+    .rq .acts > :only-child { grid-column: 1 / -1; }
+    .rq { overflow: hidden; }
+    .rq .wide2 { grid-column: 1 / -1; white-space: normal !important; overflow: visible !important; }
   }
 </style>
 </head>
@@ -419,7 +424,7 @@ function draw() {
       // كل ما سواه في «المزيد»
       '<details class="more all"><summary>المزيد</summary>' +
       '<div class="meta"><span><em>الطلب:</em> <b dir="ltr">' + esc(c.id) + '</b></span><span><em>التاريخ:</em> ' + esc((c.created || '').slice(0, 10)) + '</span>' +
-      '<span><em>مقدّم الطلب:</em> ' + esc(c.requester) + '</span><span><em>الجوال:</em> <a dir="ltr" href="tel:' + esc(c.phone) + '">' + esc(c.phone) + '</a> ' + (c.phoneVerified ? '<b style="color:#2f8a4b">✔ مؤكد</b>' : '<b style="color:#b45309">غير مؤكد</b> <button class="chip osend" type="button" data-k="verify">أرسل رابط تأكيد</button>') + '</span>' +
+      '<span><em>مقدّم الطلب:</em> ' + esc(c.requester) + '</span><span class="wide2"><em>الجوال:</em> <a dir="ltr" href="tel:' + esc(c.phone) + '">' + esc(c.phone) + '</a> ' + (c.phoneVerified ? '<b style="color:#2f8a4b">✔ مؤكد</b>' : '<b style="color:#b45309">غير مؤكد</b> <button class="chip osend" type="button" data-k="verify">أرسل رابط تأكيد</button>') + '</span>' +
       '<span><em>المصدر:</em> ' + esc(c.src || '—') + '</span>' + '<span><em>التتبّع:</em> <a target="_blank" rel="noopener" href="' + esc(SITE + '/t/' + c.id + '/' + c.key) + '">صفحة مقدّم الطلب</a></span>' + '<span><em>التذكير:</em> ' + (c.remind ? 'نعم' : 'لا') + ((c.year || 1) > 1 ? ' · العام ' + ar(c.year) : '') + '</span><span><em>المتبرعون:</em> ' + ar(c.donors || 0) + '</span></div>' +
       (!((c.status === 'pending' && c.verifiedAt) || (c.status === 'active' && !c.link)) ? isS && c.status !== 'rejected' && c.status !== 'closed' ? '<div class="grid" style="margin-top:8px"><div class="full"><label>رابط المشروع في المتجر</label><input class="lk" dir="ltr" placeholder="https://store.yq.org.sa/p/…" value="' + esc(c.link) + '"></div></div>' + (sug ? '<div class="acts">' + sug + '</div>' : '') +
         '<div class="acts">' + (c.status === 'pending' ? '<button class="chip hot launch" type="button"' + (!c.verifiedAt && !isA ? ' disabled title="بانتظار اعتماد اللجنة"' : '') + '>أطلق المشروع</button>' : '<button class="chip savelink" type="button">حفظ الرابط</button>') + (gen ? '<button class="chip genBtn" type="button" data-u="' + esc(gen) + '">صمّم صور المتجر</button>' : '') + '</div>' : '' : '') +
