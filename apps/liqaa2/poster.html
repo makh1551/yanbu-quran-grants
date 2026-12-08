@@ -90,6 +90,7 @@ body{background:#e9e4e7;font-family:Almarai,system-ui,sans-serif}
 .dd .box .d{flex:1}.dd .box .a{font-size:4.6em;font-weight:800}.dd .box .g{font-size:2.5em;color:#f6d9e4;margin-top:.2em}.dd .box .t{font-size:3em;font-weight:800;text-align:center;line-height:1.4;color:#f2c94c}
 .dd .bot{margin:2em 7em 0;display:flex;gap:2em;align-items:center}.dd .qr{color:#5e2740}.dd .qr .q{width:12em;height:12em}
 .dd .side{flex:1;display:grid;gap:1.2em}.dd .chip{border-radius:1.6em;padding:1.4em 2em;font-size:2.9em;font-weight:800;display:flex;align-items:center;gap:.4em;background:#fff;color:#5e2740}.dd .chip .zm{width:1.5em;height:1.5em}.dd .chip.r{background:#f2c94c;justify-content:center}
+.zl{font-size:2.3em;font-weight:700;text-align:center;opacity:.85}.zl b{font-weight:800;white-space:nowrap}.dd .zl{color:#fff}
 </style>
 </head>
 <body>
@@ -169,24 +170,24 @@ function build(l) {
   if (des === "a") {
     mid = `${inv}<div class="inv">دعوتكن لحضور محاضرة بعنوان</div><div class="tt" id="tt" data-max="22">${t}</div><div class="by">تلقيها الداعية</div><div class="sp">${n}</div>
 <div class="when"><div class="d"><div class="a">${hFull}</div><div class="g">${gFull}</div></div><div class="t">بعد المغرب<br>الساعة 7:30 م</div></div>
-<div class="bot">${QRB("امسحي للدخول")}<div class="side"><div class="chip">${ZM} بث مباشر عن بُعد عبر Zoom</div><div class="chip r">خاص للنساء</div></div></div>`;
+<div class="bot">${QRB("امسحي للدخول")}<div class="side"><div class="chip">${ZM} بث مباشر عن بُعد عبر Zoom</div><div class="chip r">خاص للنساء</div><div class="zl">القاعة: <b dir="ltr">liqaa.yanbuquran.app/zoom</b></div></div></div>`;
   } else if (des === "b") {
     const th = TH[thQ === "auto" ? autoTheme(l.title) : thQ];
     p.style.background = th.bg; p.style.setProperty("--m", th.main);
     pat = `<div class="pat" style="background:${th.pat}"></div>`;
     mid = `${inv}<div class="inv" style="color:${th.acc}">دعوتكن لحضور محاضرة بعنوان</div><div class="tt" id="tt" data-max="25" style="color:${th.main}">${t}</div><div class="ln" style="background:${th.acc}"></div><div class="by">تلقيها الداعية</div><div class="sp">${n}</div>
 <div class="rw"><div class="cal"><div class="h" style="background:${th.main}">${x.day}</div><div class="n" style="color:${th.main}">${x.hd}</div><div class="m">${x.hm} ${x.hy}هـ</div><div class="g">${x.gd} ${x.gm} ${x.gy}م</div></div>
-<div class="inf"><div class="c">🕢<div>بعد المغرب الساعة 7:30 م<small>عن بُعد</small></div></div><div class="c q"><div class="q">${q}</div><div>${ZM}<br>بث مباشر عبر Zoom<small>امسحي الرمز للدخول</small></div></div><div class="c w" style="background:${th.main}">خاص للنساء</div></div></div>`;
+<div class="inf"><div class="c">🕢<div>بعد المغرب الساعة 7:30 م<small>عن بُعد</small></div></div><div class="c q"><div class="q">${q}</div><div>${ZM}<br>بث مباشر عبر Zoom<small>امسحي الرمز، أو افتحي<br><b dir="ltr">liqaa.yanbuquran.app/zoom</b></small></div></div><div class="c w" style="background:${th.main}">خاص للنساء</div></div></div>`;
     setTimeout(() => { p.querySelector(".org").style.color = th.main; const e = p.querySelector(".pm"); if (e) e.style.color = th.main; }, 0);
   } else if (des === "c") {
     pat = '<div class="fr"></div>';
     mid = `${inv}<div class="inv">دعوتكن لحضور محاضرة بعنوان</div><div class="tt" id="tt" data-max="25">${t}</div><div class="by">تلقيها الداعية</div><div class="sp">${n}</div>
-<div class="grid"><div><small>اليوم</small>${x.day} ${x.hd} ${x.hm}<i>${x.hy}هـ — ${x.gd} ${x.gm} ${x.gy}م</i></div><div><small>الوقت</small>بعد المغرب<i>الساعة 7:30 م</i></div><div><small>المكان</small>عن بُعد<i>بث مباشر عبر Zoom</i></div></div>
+<div class="grid"><div><small>اليوم</small>${x.day} ${x.hd} ${x.hm}<i>${x.hy}هـ — ${x.gd} ${x.gm} ${x.gy}م</i></div><div><small>الوقت</small>بعد المغرب<i>الساعة 7:30 م</i></div><div><small>المكان</small>عن بُعد عبر Zoom<i dir="ltr">liqaa.yanbuquran.app/zoom</i></div></div>
 <div class="bot">${QRB("")}<div class="t2">امسحي الرمز للدخول<br><span>خاص للنساء</span></div></div>`;
   } else {
     mid = `${inv}<div class="inv">دعوتكن لحضور محاضرة بعنوان</div><div class="tt" id="tt" data-max="26">${t}</div><div class="by">تلقيها الداعية</div><div class="sp">${n}</div>
 <div class="box"><div class="d"><div class="a">${hFull}</div><div class="g">${gFull}</div></div><div class="t">بعد المغرب<br>7:30 م</div></div>
-<div class="bot">${QRB("امسحي للدخول")}<div class="side"><div class="chip">${ZM} بث مباشر عن بُعد عبر Zoom</div><div class="chip r">خاص للنساء</div></div></div>`;
+<div class="bot">${QRB("امسحي للدخول")}<div class="side"><div class="chip">${ZM} بث مباشر عن بُعد عبر Zoom</div><div class="chip r">خاص للنساء</div><div class="zl">القاعة: <b dir="ltr">liqaa.yanbuquran.app/zoom</b></div></div></div>`;
   }
   if (des !== "b") { const tk = thQ === "auto" ? autoTheme(l.title) : thQ; if (tk !== "none") pat += `<div class="pat" style="background:${TH[tk].pat};${des === "d" ? "filter:invert(1) brightness(1.6);opacity:.55" : ""}"></div>`; }
   p.innerHTML = pat + HEAD + `<div class="z">${mid}</div>` + (pm ? `<div class="pm">رقم الفسح <bdi dir="ltr">${pm}</bdi></div>` : "") + FOOT + (QS.get("u") === "1" ? '<div class="upd">إعلان محدَّث</div>' : "");
@@ -198,7 +199,7 @@ function build(l) {
 }
 
 function annText() {
-  return ["✨ خاص للنساء ✨", "دعوتكن لحضور محاضرة بعنوان:", "", "*«" + D.title + "»*", "🎙 تلقيها الداعية: *أ. " + tri(D.name) + "*", "", "📅 " + D.hFull, "🕢 بعد صلاة المغرب 7:30 م — عن بُعد عبر الزووم", D.pm ? "🔖 رقم الفسح: " + D.pm : "", "", "🔗 رابط المحاضرة:", share].filter((x, i, a) => x !== "" || a[i - 1] !== "").join("\n");
+  return ["✨ خاص للنساء ✨", "دعوتكن لحضور محاضرة بعنوان:", "", "*«" + D.title + "»*", "🎙 تلقيها الداعية: *أ. " + tri(D.name) + "*", "", "📅 " + D.hFull, "🕢 بعد صلاة المغرب 7:30 م — عن بُعد عبر الزووم", "🎥 رابط القاعة وقت المحاضرة: https://liqaa.yanbuquran.app/zoom", D.pm ? "🔖 رقم الفسح: " + D.pm : "", "", "🔗 رابط المحاضرة:", share].filter((x, i, a) => x !== "" || a[i - 1] !== "").join("\n");
 }
 
 fetch("/api/lecture/" + date).then(async (r) => { const j = await r.json(); if (!r.ok) throw new Error(j.error || "تعذّر تحميل المحاضرة"); return j; }).then(async (l) => {
