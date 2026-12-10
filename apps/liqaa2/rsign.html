@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>لوحة التقييم — اللقاء الأسبوعي المتجدد</title>
+<link rel="icon" href="/a/icon-192.png?v=2">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Almarai:wght@400;700;800&display=swap" rel="stylesheet">
+<style>
+@page{size:A4;margin:0}
+*{box-sizing:border-box}
+body{margin:0;font-family:Almarai,system-ui,sans-serif;background:#e9e4dc;color:#1d3a50;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+.bar{display:flex;gap:8px;justify-content:center;padding:12px}
+.bar button{font:700 15px Almarai,sans-serif;padding:10px 18px;border-radius:12px;border:0;background:#1d3a50;color:#fff;cursor:pointer}
+.pg{width:210mm;height:297mm;margin:0 auto 24px;background:#fff;position:relative;overflow:hidden;display:flex;flex-direction:column;align-items:center;padding:16mm 18mm 14mm;text-align:center}
+.pg:before{content:"";position:absolute;inset:0 0 auto 0;height:9mm;background:#7d2f52}
+.pg:after{content:"";position:absolute;inset:auto 0 0 0;height:9mm;background:#b8892b}
+.logos{display:flex;gap:10mm;align-items:center;justify-content:center;margin-top:4mm}
+.logos img{height:20mm;object-fit:contain}
+.org{font-size:11pt;color:#5a6670;margin-top:4mm;line-height:1.7}
+.k{margin-top:8mm;font-weight:800;color:#b8892b;font-size:16pt}
+h1{font-size:34pt;margin:2mm 0 0;color:#7d2f52;line-height:1.3}
+.sub{font-size:16pt;font-weight:700;margin-top:3mm}
+.qr{margin-top:9mm;padding:6mm;border:2.5mm solid #7d2f52;border-radius:8mm;background:#fff}
+.qr svg{width:92mm;height:92mm;display:block}
+.cam{margin-top:6mm;font-size:17pt;font-weight:800}
+.url{margin-top:3mm;font-size:14pt;direction:ltr;color:#1d3a50;font-weight:700}
+.steps{margin-top:7mm;display:flex;gap:6mm;justify-content:center}
+.steps div{background:#f4f1ec;border-radius:5mm;padding:4mm 5mm;font-size:12.5pt;font-weight:700;width:52mm;line-height:1.6}
+.steps b{display:block;color:#7d2f52;font-size:18pt}
+.ft{margin-top:auto;font-size:11pt;color:#5a6670;padding-bottom:6mm}
+@media print{body{background:#fff}.bar{display:none}.pg{margin:0}}
+</style>
+</head>
+<body>
+<div class="bar"><button onclick="print()">طباعة اللوحة</button></div>
+<div class="pg">
+  <div class="logos"><img src="/a/logo-moia.png" alt=""><img src="/a/logo-dawa.png" alt=""><img src="/a/logo-yq.png" alt=""></div>
+  <div class="org">جمعية الدعوة والإرشاد وتوعية الجاليات بينبع<br>بالتعاون مع الجمعية الخيرية لتحفيظ القرآن الكريم بمحافظة ينبع</div>
+  <div class="k">اللقاء الأسبوعي المتجدد · خاص للنساء</div>
+  <h1>قيّمي المحاضرة</h1>
+  <div class="sub">شاركينا رأيكِ في المحاضرة بدقيقة واحدة</div>
+  <div class="qr" id="q"></div>
+  <div class="cam">امسحي الرمز بكاميرا الجوال</div>
+  <div class="url">liqaa.yanbuquran.app/r</div>
+  <div class="steps"><div><b>١</b>امسحي الرمز</div><div><b>٢</b>اختاري النجوم</div><div><b>٣</b>اكتبي ملاحظتكِ إن شئتِ</div></div>
+  <div class="ft">رأيكِ يساعدنا على تحسين اللقاءات القادمة، جزاكِ الله خيرًا</div>
+</div>
+<script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js"></script>
+<script>
+try { const c = qrcode(0, "H"); c.addData("https://liqaa.yanbuquran.app/r"); c.make(); document.getElementById("q").innerHTML = c.createSvgTag({ margin: 0, scalable: true }); } catch (_) {}
+</script>
+</body>
+</html>
