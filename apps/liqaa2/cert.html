@@ -36,7 +36,7 @@
   <div class="sub">اللقاء الأسبوعي المتجدد</div>
   <div class="p">تتقدم جمعية الدعوة والإرشاد وتوعية الجاليات بمحافظة ينبع، بالتعاون مع الجمعية الخيرية لتحفيظ القرآن الكريم بمحافظة ينبع، بخالص الشكر والتقدير إلى الأستاذة</div>
   <div class="nm" id="nm">…</div>
-  <div class="p" style="margin-top:6px">على مشاركتها المباركة بمحاضرة <span class="t" id="tt"></span><br>يوم <span id="dd"></span> عن بُعد، ضمن برنامج «اللقاء الأسبوعي المتجدد» للنساء.</div>
+  <div class="p" style="margin-top:6px">على مشاركتها المباركة بمحاضرة <span class="t" id="tt"></span><br>يوم <span id="dd"></span> <span id="md">عن بُعد</span>، ضمن برنامج «اللقاء الأسبوعي المتجدد» للنساء.</div>
   <div class="dua">سائلين الله أن يجعل ذلك في موازين حسناتها، وأن ينفع بعلمها.</div>
   <div class="sig"><div>جمعية الدعوة والإرشاد وتوعية الجاليات بمحافظة ينبع</div><div>الجمعية الخيرية لتحفيظ القرآن الكريم بمحافظة ينبع</div></div>
 </div></div></div>
@@ -49,7 +49,7 @@ fetch("/api/cert/" + id + "?k=" + encodeURIComponent(QS.get("k") || "")).then((r
   if (d.error) { document.getElementById("nm").textContent = d.error; return; }
   document.getElementById("nm").textContent = d.name;
   document.getElementById("tt").textContent = "«" + d.title + "»";
-  document.getElementById("dd").textContent = d.when;
+  document.getElementById("dd").textContent = d.when; if (d.mode === "onsite") document.getElementById("md").textContent = "حضوريًّا" + (d.venue ? " في " + d.venue : "");
   if (d.name.length > 22) document.getElementById("nm").style.fontSize = "58px";
   await document.fonts.ready; await Promise.all([...document.images].map((i) => (i.complete ? 0 : new Promise((r) => { i.onload = i.onerror = r; }))));
   window.READY = true;
