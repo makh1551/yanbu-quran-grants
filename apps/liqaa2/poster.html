@@ -23,6 +23,7 @@ body{background:#e9e4e7;font-family:Almarai,system-ui,sans-serif}
 #tip{display:none;background:#e8f7ee;color:#14663a}#msg{display:none;background:#fdecec;color:#9b1c1c}
 #off{background:#fff6e0;color:#7a5a1d}
 #wrap{margin:0 auto 30px;overflow:hidden;box-shadow:0 10px 30px rgba(0,0,0,.18)}
+#imgov{position:fixed;inset:0;z-index:99;background:rgba(20,10,16,.92);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:16px}#imgov img{max-width:100%;max-height:72vh;border-radius:8px;-webkit-touch-callout:default}#imgov .h{color:#fff;font-weight:800;text-align:center;font-size:15px}#imgov button{background:#fff;color:#8b3a5a;border:0;border-radius:12px;padding:10px 26px;font:800 15px Almarai,sans-serif}
 #cv{transform-origin:top right;position:relative;overflow:hidden}
 
 /* ===== الإعلان: كل المقاسات بوحدة em (1em = 10px في المنشور) */
@@ -99,7 +100,7 @@ body{background:#e9e4e7;font-family:Almarai,system-ui,sans-serif}
  <div class="row" id="rd"></div>
  <div class="row" id="rt"></div>
  <div class="note" id="off" style="display:none">هذا تصميم بديل. التصميم الرسمي الذي يُرسل تلقائياً هو «الرسمي».</div>
- <div class="bar"><button class="w" id="wa">📲 مشاركة في الواتساب</button><button id="dl">تنزيل الصورة</button><button class="g" id="cp">نسخ نص الإعلان</button><button class="g" id="sh">نسخ رابط المشاركة</button></div>
+ <div class="bar"><button class="w" id="wa">📲 مشاركة في الواتساب</button><button id="dl">💾 حفظ الصورة</button><button class="g" id="cp">نسخ نص الإعلان</button><button class="g" id="sh">نسخ رابط المشاركة</button></div>
  <div class="note" id="tip">نُسخ نص الإعلان ورابط المحاضرة — اختاري «واتساب» ثم الصقي النص مع الصورة إن لم يظهر.</div>
  <div class="note" id="msg"></div>
 </div>
@@ -128,7 +129,7 @@ $("#rd").innerHTML = '<span class="k">التصميم:</span>' + Object.entries(D
 $("#rt").innerHTML = '<span class="k">الخلفية:</span>' + Object.entries(THEMES).map(([k, v]) => `<a href="${url({ t: k })}" class="${k === thQ ? "on" : ""}">${v}</a>`).join("");
 if (des !== "a" || thQ !== "none") $("#off").style.display = "block";
 const wrap = $("#wrap"), cv = $("#cv"), p = $("#p");
-wrap.style.width = RAW ? W + "px" : "min(" + (kind === "post" || kind === "square" ? 560 : 420) + "px,96vw)";
+wrap.style.width = RAW ? W + "px" : "min(" + (kind === "post" || kind === "square" ? 520 : 380) + "px, 92vw, calc(66vh * " + W + " / " + H + "))";
 if (RAW) { document.body.style.background = "#fff"; $(".ui").style.display = "none"; wrap.style.margin = "0"; wrap.style.boxShadow = "none"; }
 wrap.style.aspectRatio = W + "/" + H; cv.style.width = W + "px"; cv.style.height = H + "px";
 function fit() { cv.style.transform = "scale(" + wrap.clientWidth / W + ")"; }
@@ -234,11 +235,24 @@ $("#wa").onclick = async (e) => {
   location.href = "https://wa.me/?text=" + encodeURIComponent(waTxt());
 };
 $("#dl").onclick = async (e) => {
-  const b = e.target; b.disabled = true; b.textContent = "جارٍ التجهيز…";
-  try { const u = await shot(); const a = document.createElement("a"); a.href = u; a.download = "اعلان-" + date + "-" + kind + "-" + des + ".jpg"; a.click(); }
-  catch (err) { alert("تعذّر إنشاء الصورة، يمكنك أخذ لقطة شاشة للتصميم."); fit(); }
-  b.disabled = false; b.textContent = "تنزيل الصورة";
+  const b = e.currentTarget; if (b.disabled) return; b.disabled = true; b.textContent = "جارٍ تجهيز الصورة…";
+  try {
+    if (!PRE) await prep(); if (!PRE) throw new Error("x");
+    const name = "اعلان-" + date + "-" + kind + "-" + des + ".jpg";
+    const blob = await (await fetch(PRE)).blob(), f = new File([blob], name, { type: "image/jpeg" });
+    const touch = /iPhone|iPad|iPod|Android/i.test(navigator.userAgent) || navigator.maxTouchPoints > 1;
+    if (touch && navigator.canShare && navigator.canShare({ files: [f] })) {
+      try { await navigator.share({ files: [f] }); } catch (err) { if (!err || err.name !== "AbortError") showImg(); }
+    } else { const u = URL.createObjectURL(blob), a = document.createElement("a"); a.href = u; a.download = name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 4000); }
+  } catch (err) { showImg(); }
+  finally { b.disabled = false; b.textContent = "💾 حفظ الصورة"; }
 };
+function showImg() {
+  if (!PRE) { alert("تعذّر إنشاء الصورة، خذي لقطة شاشة للتصميم."); return; }
+  const o = document.createElement("div"); o.id = "imgov";
+  o.innerHTML = '<div class="h">اضغطي مطوّلًا على الصورة ثم اختاري «حفظ في الصور»</div><img alt="الإعلان"><button>إغلاق</button>';
+  o.querySelector("img").src = PRE; o.querySelector("button").onclick = () => o.remove(); document.body.appendChild(o);
+}
 </script>
 </body>
 </html>
