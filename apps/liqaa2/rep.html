@@ -106,7 +106,7 @@ function body(D) {
   const dawa = D.brand === "dawa";
   document.body.classList.toggle("dawa", dawa);
   const frame = dawa
-    ? `<div class="dh"><div class="bar"></div><div class="in"><img src="/a/logo-moia.png" alt=""><div class="nm"><b>جمعية الدعوة والإرشاد وتوعية الجاليات بينبع</b><span>بالتعاون مع الجمعية الخيرية لتحفيظ القرآن الكريم بمحافظة ينبع</span></div><img src="/a/logo-dawa.png" alt=""></div><div class="ln"></div></div><div class="df"><div class="ln"></div><div class="t">برنامج «اللقاء الأسبوعي المتجدد» — محاضرات نسائية عن بُعد كل أربعاء بعد صلاة المغرب</div></div>`
+    ? `<div class="dh"><div class="bar"></div><div class="in"><img src="/a/logo-moia.png" alt=""><div class="nm"><b>جمعية الدعوة والإرشاد وتوعية الجاليات بينبع</b><span>بالتعاون مع الجمعية الخيرية لتحفيظ القرآن الكريم بمحافظة ينبع</span></div><img src="/a/logo-dawa.png" alt=""></div><div class="ln"></div></div><div class="df"><div class="ln"></div><div class="t">برنامج «اللقاء الأسبوعي المتجدد» — محاضرات نسائية بعد صلاة المغرب، عن بُعد كل أربعاء وحضوريًّا</div></div>`
     : `<div class="bg"><img src="/a/lh-yq.jpg" alt=""></div><div class="date">${esc(D.issuedH)}</div>`;
   document.getElementById("out").innerHTML = frame + `<table class="page"><thead><tr><td></td></tr></thead><tfoot><tr><td></td></tr></tfoot><tbody><tr><td><div class="wrap">
     <div class="head"><div><h1>${esc(D.title)}</h1><div class="sub">${esc(D.sub)}</div></div><div class="meta">الفترة: ${esc(D.period)}<br>تاريخ الإصدار: ${esc(D.issued)}</div></div>
