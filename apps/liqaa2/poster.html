@@ -56,8 +56,8 @@ body{background:#e9e4e7;font-family:Almarai,system-ui,sans-serif}
 .da .by{margin-top:calc(var(--u)*1.4);font-size:3.4em;color:#c58a1d}.da .sp{font-size:5.8em;color:#8b3a5a;margin-top:.1em}
 .da .when{margin:2em 7em 0;background:#8b3a5a;color:#fff;border-radius:2.6em;padding:2.4em 3.4em;display:flex;align-items:center;gap:2.4em}
 .da .when .d{flex:1}.da .when .a{font-size:5.2em;font-weight:800}.da .when .g{font-size:2.8em;opacity:.85;margin-top:.2em}.da .when .t{font-size:3.6em;font-weight:800;border-right:2px solid #ffffff66;padding-right:.66em;text-align:center;line-height:1.35}
-.da .bot{margin:1.8em 7em 0;display:flex;align-items:center;gap:2.6em}.da .qr .t{color:#8b3a5a}
-.da .side{flex:1;display:grid;gap:1.4em}.da .chip{background:#fff;border:3px solid #e59ab5;border-radius:1.8em;padding:1.6em 2em;font-size:3.1em;display:flex;align-items:center;gap:.4em;font-weight:800;color:#8b3a5a}.da .chip .zm{width:1.45em;height:1.45em}.da .chip.r{background:#8b3a5a;border-color:#8b3a5a;color:#fff;justify-content:center}
+.da .bot{margin:2.2em 7em 0;display:flex;align-items:center;gap:2.4em}.da .qr .q{width:17em;height:17em}.s-story.da .when{padding:2.2em 2.8em}.s-story.da .when .a{font-size:4.7em;white-space:nowrap}.da .when .t{white-space:nowrap}.da .qr .t{color:#8b3a5a}
+.da .side{flex:1;display:grid;gap:1.2em;align-content:center}.da .chip{background:#fff;border:3px solid #e59ab5;border-radius:.6em;padding:.7em .9em;font-size:3.5em;justify-content:center;text-align:center;line-height:1.45;display:flex;align-items:center;gap:.4em;font-weight:800;color:#8b3a5a}.da .chip .zm{width:1.45em;height:1.45em}.da .chip.r{background:#8b3a5a;border-color:#8b3a5a;color:#fff;justify-content:center}
 
 /* B — التقويم الجانبي */
 .db .inv{font-size:3.4em;margin:calc(var(--u)*2.2) calc(var(--u)*8) 0}
@@ -171,7 +171,7 @@ function build(l) {
   if (des === "a") {
     mid = `${inv}<div class="inv">دعوتكن لحضور محاضرة بعنوان</div><div class="tt" id="tt" data-max="22">${t}</div><div class="by">تلقيها الداعية</div><div class="sp">${n}</div>
 <div class="when"><div class="d"><div class="a">${hFull}</div><div class="g">${gFull}</div></div><div class="t">بعد المغرب<br>الساعة ${ST()}</div></div>
-<div class="bot">${QRB("امسحي للدخول")}<div class="side">${ONS() ? `<div class="chip">📍 حضوري: ${esc(LV.venue)}</div>` : `<div class="chip">${ZM} بث مباشر عن بُعد عبر Zoom</div>`}<div class="chip r">خاص للنساء</div>${ONS() ? "" : '<div class="zl">القاعة: <b dir="ltr">liqaa.yanbuquran.app/zoom</b></div>'}</div></div>`;
+<div class="bot">${QRB("امسحي للدخول")}<div class="side">${ONS() ? `<div class="chip">📍 حضوريًّا في ${esc(LV.venue)}</div>` : `<div class="chip">${ZM} بث مباشر عن بُعد عبر Zoom</div>`}<div class="chip r">خاص للنساء</div>${ONS() ? "" : '<div class="zl">القاعة: <b dir="ltr">liqaa.yanbuquran.app/zoom</b></div>'}</div></div>`;
   } else if (des === "b") {
     const th = TH[thQ === "auto" ? autoTheme(l.title) : thQ];
     p.style.background = th.bg; p.style.setProperty("--m", th.main);
@@ -188,7 +188,7 @@ function build(l) {
   } else {
     mid = `${inv}<div class="inv">دعوتكن لحضور محاضرة بعنوان</div><div class="tt" id="tt" data-max="26">${t}</div><div class="by">تلقيها الداعية</div><div class="sp">${n}</div>
 <div class="box"><div class="d"><div class="a">${hFull}</div><div class="g">${gFull}</div></div><div class="t">بعد المغرب<br>${ST()}</div></div>
-<div class="bot">${QRB("امسحي للدخول")}<div class="side">${ONS() ? `<div class="chip">📍 حضوري: ${esc(LV.venue)}</div>` : `<div class="chip">${ZM} بث مباشر عن بُعد عبر Zoom</div>`}<div class="chip r">خاص للنساء</div>${ONS() ? "" : '<div class="zl">القاعة: <b dir="ltr">liqaa.yanbuquran.app/zoom</b></div>'}</div></div>`;
+<div class="bot">${QRB("امسحي للدخول")}<div class="side">${ONS() ? `<div class="chip">📍 حضوريًّا في ${esc(LV.venue)}</div>` : `<div class="chip">${ZM} بث مباشر عن بُعد عبر Zoom</div>`}<div class="chip r">خاص للنساء</div>${ONS() ? "" : '<div class="zl">القاعة: <b dir="ltr">liqaa.yanbuquran.app/zoom</b></div>'}</div></div>`;
   }
   if (des !== "b") { const tk = thQ === "auto" ? autoTheme(l.title) : thQ; if (tk !== "none") pat += `<div class="pat" style="background:${TH[tk].pat};${des === "d" ? "filter:invert(1) brightness(1.6);opacity:.55" : ""}"></div>`; }
   p.innerHTML = pat + HEAD + `<div class="z">${mid}</div>` + (pm ? `<div class="pm">رقم الفسح <bdi dir="ltr">${pm}</bdi></div>` : "") + FOOT + (QS.get("u") === "1" ? '<div class="upd">إعلان محدَّث</div>' : "");
