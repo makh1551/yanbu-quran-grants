@@ -25,7 +25,7 @@ h1{font-size:80px;font-weight:800;line-height:1.25;margin-top:14px}
   <p class="k">اللقاء الأسبوعي المتجدد · خاص للنساء</p>
   <h1 id="t"></h1>
   <p class="n" id="n"></p>
-  <div class="row"><span class="pill g" id="w"></span><span class="pill">7:30 مساءً · عن بُعد</span></div>
+  <div class="row"><span class="pill g" id="w"></span><span class="pill" id="tm">بعد المغرب</span></div>
 </div>
 <script>
 (async () => {
@@ -34,7 +34,7 @@ h1{font-size:80px;font-weight:800;line-height:1.25;margin-top:14px}
     const l = await (await fetch("/api/lecture/" + d)).json();
     document.getElementById("t").textContent = "«" + l.title + "»";
     document.getElementById("n").textContent = "تلقيها الداعية أ. " + l.name;
-    document.getElementById("w").textContent = l.when;
+    document.getElementById("w").textContent = l.when; document.getElementById("tm").textContent = (l.startText || "بعد المغرب") + " · " + (l.mode === "onsite" ? "حضوري" : "عن بُعد");
   } catch (_) {}
   try { await document.fonts.ready; } catch (_) {}
   const t = document.getElementById("t"); let f = 80;
