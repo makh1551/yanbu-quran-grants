@@ -294,6 +294,11 @@ async function groupSend(env, text, label) {
 }
 
 // فريق روابط المتجر: مستخدمو اللوحة بدور store (واتسابي)
+// Meta تحجب الرسائل المتكررة لمستلم لا يتفاعل (healthy ecosystem / 131049) بعد قبولها، فلا يصل شيء ولا يعمل البديل.
+// إن حُجبت رسالة لهذا الرقم خلال ٧٢ ساعة نرسل له نصيًا مباشرة حتى يزول الحجب.
+async function metaThrottled(env, to) {
+  try { if (!env.RDB) return false; const r = await env.RDB.prepare("SELECT COUNT(*) n FROM rasmi_msgs WHERE phone=? AND status='failed' AND err LIKE '%ecosystem%' AND ts > ?").bind(String(to).replace(/^\+/, ''), Date.now() - 72 * 36e5).first(); return !!(r && r.n); } catch (e) { return false; }
+}
 async function usersOf(env, role) { return ((await env.CAMPAIGNS.get('admin_users', 'json')) || []).filter((u) => u.role === role && u.phone); }
 async function toStore(env, c, msg, tag) {
   if (!env.WA) return;
@@ -303,7 +308,7 @@ async function toStore(env, c, msg, tag) {
   const link = 'https://sadaqa.yanbuquran.app/admin#c-' + c.id;
   await Promise.all(us.slice(0, 5).map(async (u) => {
     const to = ksaPhone(u.phone); if (!to) return;
-    if (await waOfficial(env, to, lines[0], lines.slice(1).join(' — '), link, ['sq_team', lines[0], lines.slice(1).join(' — '), link]).catch(() => false)) return;
+    if (!(await metaThrottled(env, to)) && await waOfficial(env, to, lines[0], lines.slice(1).join(' — '), link, ['sq_team', lines[0], lines.slice(1).join(' — '), link]).catch(() => false)) return;
     await smsTo(env, to, 'جمعية تحفيظ ينبع: ' + lines[0] + ' — ' + c.name + ' ' + link).catch(() => {});
   }));
   const prev = await env.WA.get('tg_out');
@@ -940,10 +945,11 @@ async function early(env) {
   // ٢) رفض Meta لرسائل الموقع (الدفع أو ارتفاع نسبة الرفض)
   try {
     if (env.RDB) { const rows = (await env.RDB.prepare("SELECT status, err FROM rasmi_msgs WHERE dir='out' AND template LIKE 'sq_%' AND ts > ? AND status IN ('failed','delivered','read','sent')").bind(Date.now() - 864e5).all()).results || [];
-      const f = rows.filter((x) => x.status === 'failed'), pay = f.some((x) => /payment|billing/i.test(x.err || ''));
+      const eco = rows.filter((x) => x.status === 'failed' && /ecosystem/i.test(x.err || '')).length;
+      const f = rows.filter((x) => x.status === 'failed' && !/ecosystem/i.test(x.err || '')), pay = f.some((x) => /payment|billing/i.test(x.err || ''));
       if (pay) warn('meta_pay', 'فوترة Meta', 'رفضت Meta رسائل بسبب الدفع؛ سدّد من مركز الفوترة في Meta قبل أن تتوقف رسائل الأسر');
-      else if (rows.length >= 5 && f.length / rows.length > 0.1) warn('meta_fail', 'رفض رسائل الأسر', f.length + ' من ' + rows.length + ' رسالة رُفضت خلال ٢٤ ساعة: ' + String((f[0] || {}).err || '').slice(0, 80));
-      else ok('رسائل الأسر عند Meta', rows.length ? f.length + ' مرفوضة من ' + rows.length : 'لا رسائل في ٢٤ ساعة'); }
+      else if (f.length >= 2 && f.length / rows.length > 0.1) warn('meta_fail', 'رفض رسائل الأسر', f.length + ' من ' + rows.length + ' رسالة رُفضت خلال ٢٤ ساعة: ' + String((f[0] || {}).err || '').slice(0, 80));
+      else ok('رسائل الأسر عند Meta', (rows.length ? f.length + ' مرفوضة من ' + rows.length : 'لا رسائل في ٢٤ ساعة') + (eco ? '، و' + eco + ' حجبتها Meta لمستلم بعينه وتُرسل له نصيًا' : '')); }
   } catch (e) {}
   // ٣) جودة رقم الجمعية
   try {
@@ -1046,7 +1052,7 @@ async function dailyQueue(env, h) {
     for (const u of us.slice(0, 5)) {
       const to = ksaPhone(u.phone); if (!to) continue;
       const txt = w.length + ' ' + (w.length === 1 ? 'طلب' : 'طلبات') + ' بانتظار رابط المتجر: ' + w.map(who).join('، ') + '. افتحها في المتجر وضع روابطها من اللوحة.';
-      if (!(await waOfficial(env, to, 'صدقة لعزيز عليك — روابط المتجر', txt, OFFICIAL_SITE + '/admin', ['sq_team', 'روابط المتجر', txt, OFFICIAL_SITE + '/admin']).catch(() => false))) await smsTo(env, to, 'جمعية تحفيظ ينبع: ' + txt.slice(0, 120) + ' ' + OFFICIAL_SITE + '/admin');
+      if ((await metaThrottled(env, to)) || !(await waOfficial(env, to, 'صدقة لعزيز عليك — روابط المتجر', txt, OFFICIAL_SITE + '/admin', ['sq_team', 'روابط المتجر', txt, OFFICIAL_SITE + '/admin']).catch(() => false))) await smsTo(env, to, 'جمعية تحفيظ ينبع: ' + txt.slice(0, 120) + ' ' + OFFICIAL_SITE + '/admin');
     }
   }
 }
