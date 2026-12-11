@@ -299,6 +299,12 @@ async function groupSend(env, text, label) {
 async function metaThrottled(env, to) {
   try { if (!env.RDB) return false; const r = await env.RDB.prepare("SELECT COUNT(*) n FROM rasmi_msgs WHERE phone=? AND status='failed' AND err LIKE '%ecosystem%' AND ts > ?").bind(String(to).replace(/^\+/, ''), Date.now() - 72 * 36e5).first(); return !!(r && r.n); } catch (e) { return false; }
 }
+// إرسال فردي لعضو في الفريق من خادم الواتساب (رقم وصل) بترويسة النظام؛ بديل الرقم الرسمي عند حجب Meta أو تعذّره
+async function evoTo(env, to, text) {
+  if (!env.WA_API_KEY) return false;
+  const body = BOT_HEAD + '\n━━━━━━━━━━\n' + String(text).trim() + '\n━━━━━━━━━━\n' + BOT_FOOT;
+  try { const r = await fetch(WA_API + '/send', { method: 'POST', headers: { 'content-type': 'application/json', 'x-api-key': env.WA_API_KEY }, body: JSON.stringify({ to: String(to).replace(/^\+/, ''), from: 'ja430', text: body, sms: false, queue: true, min_delay: 1, max_delay: 3, name_campaign: 'صدقة — تنبيه الفريق' }) }); return r.ok; } catch (e) { return false; }
+}
 async function usersOf(env, role) { return ((await env.CAMPAIGNS.get('admin_users', 'json')) || []).filter((u) => u.role === role && u.phone); }
 async function toStore(env, c, msg, tag) {
   if (!env.WA) return;
@@ -309,6 +315,7 @@ async function toStore(env, c, msg, tag) {
   await Promise.all(us.slice(0, 5).map(async (u) => {
     const to = ksaPhone(u.phone); if (!to) return;
     if (!(await metaThrottled(env, to)) && await waOfficial(env, to, lines[0], lines.slice(1).join(' — '), link, ['sq_team', lines[0], lines.slice(1).join(' — '), link]).catch(() => false)) return;
+    if (await evoTo(env, to, lines.join('\n') + '\n\n' + link)) return;
     await smsTo(env, to, 'جمعية تحفيظ ينبع: ' + lines[0] + ' — ' + c.name + ' ' + link).catch(() => {});
   }));
   const prev = await env.WA.get('tg_out');
@@ -949,7 +956,7 @@ async function early(env) {
       const f = rows.filter((x) => x.status === 'failed' && !/ecosystem/i.test(x.err || '')), pay = f.some((x) => /payment|billing/i.test(x.err || ''));
       if (pay) warn('meta_pay', 'فوترة Meta', 'رفضت Meta رسائل بسبب الدفع؛ سدّد من مركز الفوترة في Meta قبل أن تتوقف رسائل الأسر');
       else if (f.length >= 2 && f.length / rows.length > 0.1) warn('meta_fail', 'رفض رسائل الأسر', f.length + ' من ' + rows.length + ' رسالة رُفضت خلال ٢٤ ساعة: ' + String((f[0] || {}).err || '').slice(0, 80));
-      else ok('رسائل الأسر عند Meta', (rows.length ? f.length + ' مرفوضة من ' + rows.length : 'لا رسائل في ٢٤ ساعة') + (eco ? '، و' + eco + ' حجبتها Meta لمستلم بعينه وتُرسل له نصيًا' : '')); }
+      else ok('رسائل الأسر عند Meta', (rows.length ? f.length + ' مرفوضة من ' + rows.length : 'لا رسائل في ٢٤ ساعة') + (eco ? '، و' + eco + ' حجبتها Meta لمستلم بعينه وتُرسل له من خادم الواتساب' : '')); }
   } catch (e) {}
   // ٣) جودة رقم الجمعية
   try {
@@ -1052,7 +1059,7 @@ async function dailyQueue(env, h) {
     for (const u of us.slice(0, 5)) {
       const to = ksaPhone(u.phone); if (!to) continue;
       const txt = w.length + ' ' + (w.length === 1 ? 'طلب' : 'طلبات') + ' بانتظار رابط المتجر: ' + w.map(who).join('، ') + '. افتحها في المتجر وضع روابطها من اللوحة.';
-      if ((await metaThrottled(env, to)) || !(await waOfficial(env, to, 'صدقة لعزيز عليك — روابط المتجر', txt, OFFICIAL_SITE + '/admin', ['sq_team', 'روابط المتجر', txt, OFFICIAL_SITE + '/admin']).catch(() => false))) await smsTo(env, to, 'جمعية تحفيظ ينبع: ' + txt.slice(0, 120) + ' ' + OFFICIAL_SITE + '/admin');
+      if (((await metaThrottled(env, to)) || !(await waOfficial(env, to, 'صدقة لعزيز عليك — روابط المتجر', txt, OFFICIAL_SITE + '/admin', ['sq_team', 'روابط المتجر', txt, OFFICIAL_SITE + '/admin']).catch(() => false))) && !(await evoTo(env, to, '*روابط المتجر*\n' + txt + '\n\n' + OFFICIAL_SITE + '/admin'))) await smsTo(env, to, 'جمعية تحفيظ ينبع: ' + txt.slice(0, 120) + ' ' + OFFICIAL_SITE + '/admin');
     }
   }
 }
