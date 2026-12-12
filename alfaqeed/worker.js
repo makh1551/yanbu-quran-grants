@@ -1046,10 +1046,11 @@ async function dailyQueue(env, h) {
     // ملخص حركة الطلبات صباحًا: الجديد في ٢٤ ساعة، والمتعثّر في كل محطة، والمكتمل الذي ينتظر الإغلاق
     const fresh = all.filter((c) => Date.now() - ms(c.created) < 864e5).length;
     const fl = [];
-    for (const c of all) { if (c.status === 'closed' || c.status === 'rejected') continue; let live = 0; if (c.status === 'active' && c.link) { const st = await storeLive(c.link); live = st && st.ok ? Math.round(st.collected) : null; } const f = flowOf(c, live); if (f.stuck) fl.push([c, f.stuck]); }
-    const toClose = fl.filter(([, s]) => s.k === 'close').length, stuck = fl.filter(([, s]) => s.k !== 'close');
+    for (const c of all) { if (c.status === 'closed' || c.status === 'rejected') continue; let live = 0; if (c.status === 'active' && c.link) { const st = await storeLive(c.link); live = st && st.ok ? Math.round(st.collected) : null; } const f = flowOf(c, live); if (f.stuck) fl.push([c, f.stuck, live]); }
+    const toCloseL = fl.filter(([, s]) => s.k === 'close'), toClose = toCloseL.length, stuck = fl.filter(([, s]) => s.k !== 'close');
     if (fresh || fl.length || w.length) await groupSend(env, ['🗓️ *حركة الطلبات — صباح اليوم*', '━━━━━━━━━━',
       '*طلبات جديدة (آخر ٢٤ ساعة):* ' + fresh, '*متعثّرة:* ' + stuck.length, ...stuck.map(([c, s]) => '• ' + who(c) + ' — ' + s.l + ' منذ ' + hTxt(s.h)), '*اكتملت وتنتظر الإغلاق:* ' + toClose,
+      ...toCloseL.map(([c, s, live]) => '• ' + who(c) + (live ? ' — جُمع ' + live + ' ريال' : '') + '\n  *المطلوب من لجنة التنمية:* كتابة «ماذا نُفّذ بالمبلغ؟» (الحلقة أو المجمع المستفيد) ثم «وثّق التنفيذ وأغلق»\n  ' + OFFICIAL_SITE + '/admin#c-' + c.id),
       ...(w.length ? ['━━━━━━━━━━', '*تنتظر الاعتماد:*', ...w.map((c, i) => (i + 1) + '. ' + who(c) + ' — ' + (PROJECT_NAMES[c.project] || c.project) + '\n' + OFFICIAL_SITE + '/ok/' + c.id + '/' + c.okKey)] : []),
       '━━━━━━━━━━', 'اللوحة:', OFFICIAL_SITE + '/admin'].join('\n'), 'حركة الطلبات اليومية');
   } else {
