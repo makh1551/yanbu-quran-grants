@@ -1,5 +1,5 @@
 import {Miniflare} from 'miniflare';import {chromium} from 'playwright';import fs from 'fs';import assert from 'assert';
-const mf=new Miniflare({modules:true,script:fs.readFileSync('dist/worker.js','utf8'),compatibilityDate:'2025-01-01',d1Databases:['DB'],bindings:{ADMIN_PIN:'11223344',DEMO:'1'},port:8799});
+const mf=new Miniflare({modules:true,script:fs.readFileSync('dist/worker.js','utf8'),compatibilityDate:'2025-01-01',d1Databases:['DB'],bindings:{ADMIN_PIN:'11223344',DEMO:'1',LINK_KEY:'ab'.repeat(16)},port:8799});
 const O=(await mf.ready).origin,db=await mf.getD1Database('DB');for(const s of fs.readFileSync('dist/init.sql','utf8').split(/;\n/).filter(x=>x.trim()))await db.prepare(s).run();
 let ck='';const post=async(p,b,o=O)=>{const r=await fetch(O+p,{method:'POST',headers:{'content-type':'application/json',origin:o,cookie:ck},body:JSON.stringify(b)});return{s:r.status,j:await r.json(),c:r.headers.get('set-cookie')}},get=async p=>{const r=await fetch(O+p,{headers:{cookie:ck}});return{s:r.status,j:await r.json()}};
 let n=0;const ok=(c,t)=>{assert(c,t);console.log('✓',t);n++};
@@ -25,6 +25,7 @@ await shot('/','home.png',390,844);await shot('/p/1','reg1.png',390,844);await s
 await shot('/admin','regs.png',390,844,async g=>{await g.click('[data-tab=regs]');await g.selectOption('#fp','3')});await shot('/admin','certs.png',1100,800,async g=>{await g.click('[data-tab=certs]');await g.selectOption('#fp','3')});
 await shot('/admin','prog.png',1100,900,async g=>{await g.click('[data-tab=progs]');await g.click('[data-a=pedit]');await g.click('dialog button');await g.waitForFunction(()=>document.getElementById('say').textContent);await g.click('[data-a=pedit]')},false);
 const p1=(await get('/api/a/all')).j.programs[0];ok(p1.fields[0].en=='Nationality'&&p1.fields[1].opts.length==9,'حفظ البرنامج لا يفسد خاناته');
+{const c=await br.newContext(),g=await c.newPage();await g.goto(O+'/admin#k='+'ab'.repeat(16));await g.waitForSelector('.k');ok(!g.url().includes('k='),'الدخول المباشر بالرابط وإخفاء المفتاح من العنوان');const c2=await br.newContext(),h=await c2.newPage();await h.goto(O+'/admin#k='+'cd'.repeat(16));await h.waitForSelector('#p');ok(true,'رابط خاطئ يطلب الرمز');await c.close();await c2.close()}
 await shot('/c/'+cA,'certA.png',1200,860);await shot('/c/'+cT,'certT.png',1200,860);
 ok((await post('/api/a/reset',{})).j.ok,'إعادة بيانات الديمو');d=(await get('/api/a/all')).j;ok(d.regs.length==13&&d.programs.length==3&&d.groups.map(g=>g.n).join()=='3,3,4'&&d.certs.length==1,'بيانات الديمو مكتملة ومترابطة');ok((await(await fetch(O+'/')).text()).includes('<html data-demo '),'لافتة الديمو ظاهرة');
 for(let i=0;i<9;i++)var z=await post('/api/login',{pin:'0'});ok(z.s==429,'إيقاف التخمين');
