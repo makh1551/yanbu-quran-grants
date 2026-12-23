@@ -122,7 +122,7 @@ const thQ = THEMES[QS.get("t")] ? QS.get("t") : des === "b" ? "auto" : "none";
 const [W, H] = SIZES[kind];
 const SHORT = location.origin + "/" + date.slice(5).replace("-", "");
 let D = null, PRE = null, LV = {};
-const ONS = () => LV.mode === "onsite", ST = () => LV.startText || "", LNK = () => ONS() ? location.origin + "/hudoori" : SHORT;
+const ONS = () => LV.mode === "onsite", ST = () => LV.startText || "", PRN = () => LV.prayerText || "المغرب", LNK = () => ONS() ? location.origin + "/hudoori" : SHORT;
 const url = (o) => { const q = new URLSearchParams(location.search); for (const k in o) q.set(k, o[k]); q.delete("raw"); return "?" + q.toString(); };
 $("#rs").innerHTML = '<span class="k">المقاس:</span>' + Object.entries(SIZES).map(([k, v]) => `<a href="${url({ f: k })}" class="${k === kind ? "on" : ""}">${v[2]}</a>`).join("");
 $("#rd").innerHTML = '<span class="k">التصميم:</span>' + Object.entries(DES).map(([k, v]) => `<a href="${url({ d: k })}" class="${k === des ? "on" : ""}">${v}${k === "a" ? " ✓" : ""}</a>`).join("");
@@ -164,14 +164,14 @@ function build(l) {
   const x = dates(date), t = esc(l.title), n = "أ. " + esc(tri(l.name)), pm = l.permit ? String(l.permit).replace(/[٠-٩]/g, (d) => "٠١٢٣٤٥٦٧٨٩".indexOf(d)).replace(/[^\dA-Za-z-]/g, "") : "";
   const hFull = x.day + " " + x.hd + " " + x.hm + " " + x.hy + "هـ", gFull = "الموافق " + x.gd + " " + x.gm + " " + x.gy + "م";
   let q = ""; try { const c = qrcode(0, "M"); c.addData(LNK()); c.make(); q = c.createSvgTag({ margin: 0, scalable: true }); } catch (_) {}
-  const inv = kind === "tonight" ? '<div style="text-align:center"><span class="tonight">الليلة بعد المغرب</span></div>' : "";
+  const inv = kind === "tonight" ? '<div style="text-align:center"><span class="tonight">الليلة بعد ' + PRN() + '</span></div>' : "";
   const QRB = (lbl) => `<div class="qr"><div class="q">${q}</div><div class="t">${lbl}</div></div>`;
   let mid = "", pat = "";
   p.className = "s-" + (kind === "tonight" ? "story" : kind) + " d" + des;
   p.style.cssText = "";
   if (des === "a") {
     mid = `${inv}<div class="inv">دعوتكن لحضور محاضرة بعنوان</div><div class="tt" id="tt" data-max="22">${t}</div><div class="by">تلقيها الداعية</div><div class="sp">${n}</div>
-<div class="when"><div class="d"><div class="a">${hFull}</div><div class="g">${gFull}</div></div><div class="t">بعد المغرب<br>الساعة ${ST()}</div></div>
+<div class="when"><div class="d"><div class="a">${hFull}</div><div class="g">${gFull}</div></div><div class="t">بعد ${PRN()}<br>الساعة ${ST()}</div></div>
 <div class="bot">${QRB("امسحي للدخول")}<div class="side">${ONS() ? `<div class="chip">📍 حضوريًّا في ${esc(LV.venue)}</div>` : `<div class="chip">${ZM} بث مباشر عن بُعد عبر Zoom</div>`}<div class="chip r">خاص للنساء</div>${ONS() ? "" : '<div class="zl">القاعة: <b dir="ltr">liqaa.yanbuquran.app/zoom</b></div>'}</div></div>`;
   } else if (des === "b") {
     const th = TH[thQ === "auto" ? autoTheme(l.title) : thQ];
@@ -179,16 +179,16 @@ function build(l) {
     pat = `<div class="pat" style="background:${th.pat}"></div>`;
     mid = `${inv}<div class="inv" style="color:${th.acc}">دعوتكن لحضور محاضرة بعنوان</div><div class="tt" id="tt" data-max="25" style="color:${th.main}">${t}</div><div class="ln" style="background:${th.acc}"></div><div class="by">تلقيها الداعية</div><div class="sp">${n}</div>
 <div class="rw"><div class="cal"><div class="h" style="background:${th.main}">${x.day}</div><div class="n" style="color:${th.main}">${x.hd}</div><div class="m">${x.hm} ${x.hy}هـ</div><div class="g">${x.gd} ${x.gm} ${x.gy}م</div></div>
-<div class="inf"><div class="c">🕢<div>بعد المغرب الساعة ${ST()}<small>${ONS() ? "حضوري" : "عن بُعد"}</small></div></div><div class="c q"><div class="q">${q}</div>${ONS() ? `<div>📍 حضوري<br>${esc(LV.venue)}<small>امسحي الرمز للتفاصيل والموقع</small></div>` : `<div>${ZM}<br>بث مباشر عبر Zoom<small>امسحي الرمز، أو افتحي<br><b dir="ltr">liqaa.yanbuquran.app/zoom</b></small></div>`}</div><div class="c w" style="background:${th.main}">خاص للنساء</div></div></div>`;
+<div class="inf"><div class="c">🕢<div>بعد ${PRN()} الساعة ${ST()}<small>${ONS() ? "حضوري" : "عن بُعد"}</small></div></div><div class="c q"><div class="q">${q}</div>${ONS() ? `<div>📍 حضوري<br>${esc(LV.venue)}<small>امسحي الرمز للتفاصيل والموقع</small></div>` : `<div>${ZM}<br>بث مباشر عبر Zoom<small>امسحي الرمز، أو افتحي<br><b dir="ltr">liqaa.yanbuquran.app/zoom</b></small></div>`}</div><div class="c w" style="background:${th.main}">خاص للنساء</div></div></div>`;
     setTimeout(() => { p.querySelector(".org").style.color = th.main; const e = p.querySelector(".pm"); if (e) e.style.color = th.main; }, 0);
   } else if (des === "c") {
     pat = '<div class="fr"></div>';
     mid = `${inv}<div class="inv">دعوتكن لحضور محاضرة بعنوان</div><div class="tt" id="tt" data-max="25">${t}</div><div class="by">تلقيها الداعية</div><div class="sp">${n}</div>
-<div class="grid"><div><small>اليوم</small>${x.day} ${x.hd} ${x.hm}<i>${x.hy}هـ — ${x.gd} ${x.gm} ${x.gy}م</i></div><div><small>الوقت</small>بعد المغرب<i>الساعة ${ST()}</i></div>${ONS() ? `<div><small>المكان</small>حضوري<i>${esc(LV.venue)}</i></div>` : `<div><small>المكان</small>عن بُعد عبر Zoom<i dir="ltr">liqaa.yanbuquran.app/zoom</i></div>`}</div>
+<div class="grid"><div><small>اليوم</small>${x.day} ${x.hd} ${x.hm}<i>${x.hy}هـ — ${x.gd} ${x.gm} ${x.gy}م</i></div><div><small>الوقت</small>بعد ${PRN()}<i>الساعة ${ST()}</i></div>${ONS() ? `<div><small>المكان</small>حضوري<i>${esc(LV.venue)}</i></div>` : `<div><small>المكان</small>عن بُعد عبر Zoom<i dir="ltr">liqaa.yanbuquran.app/zoom</i></div>`}</div>
 <div class="bot">${QRB("")}<div class="t2">امسحي الرمز للدخول<br><span>خاص للنساء</span></div></div>`;
   } else {
     mid = `${inv}<div class="inv">دعوتكن لحضور محاضرة بعنوان</div><div class="tt" id="tt" data-max="26">${t}</div><div class="by">تلقيها الداعية</div><div class="sp">${n}</div>
-<div class="box"><div class="d"><div class="a">${hFull}</div><div class="g">${gFull}</div></div><div class="t">بعد المغرب<br>${ST()}</div></div>
+<div class="box"><div class="d"><div class="a">${hFull}</div><div class="g">${gFull}</div></div><div class="t">بعد ${PRN()}<br>${ST()}</div></div>
 <div class="bot">${QRB("امسحي للدخول")}<div class="side">${ONS() ? `<div class="chip">📍 حضوريًّا في ${esc(LV.venue)}</div>` : `<div class="chip">${ZM} بث مباشر عن بُعد عبر Zoom</div>`}<div class="chip r">خاص للنساء</div>${ONS() ? "" : '<div class="zl">القاعة: <b dir="ltr">liqaa.yanbuquran.app/zoom</b></div>'}</div></div>`;
   }
   if (des !== "b") { const tk = thQ === "auto" ? autoTheme(l.title) : thQ; if (tk !== "none") pat += `<div class="pat" style="background:${TH[tk].pat};${des === "d" ? "filter:invert(1) brightness(1.6);opacity:.55" : ""}"></div>`; }
@@ -201,7 +201,7 @@ function build(l) {
 }
 
 function annText() {
-  return ["✨ خاص للنساء ✨", "دعوتكن لحضور محاضرة بعنوان:", "", "*«" + D.title + "»*", "🎙 تلقيها الداعية: *أ. " + tri(D.name) + "*", "", "📅 " + D.hFull, "🕢 بعد صلاة المغرب " + ST() + " — " + (ONS() ? "حضوريًّا" : "عن بُعد عبر الزووم"), ONS() ? "📍 المكان: " + LV.venue + (LV.venueMap ? "\n" + LV.venueMap : "") : "🎥 رابط القاعة وقت المحاضرة: https://liqaa.yanbuquran.app/zoom", D.pm ? "🔖 رقم الفسح: " + D.pm : "", "", ONS() ? "📍 تفاصيل المكان والتذكير:" : "🔗 صفحة المحاضرة والتذكير:", LNK(), "", "⭐ قيّمي المحاضرة بعد انتهائها:", location.origin + "/r"].filter((x, i, a) => x !== "" || a[i - 1] !== "").join("\n");
+  return ["✨ خاص للنساء ✨", "دعوتكن لحضور محاضرة بعنوان:", "", "*«" + D.title + "»*", "🎙 تلقيها الداعية: *أ. " + tri(D.name) + "*", "", "📅 " + D.hFull, "🕢 بعد صلاة " + PRN() + " " + ST() + " — " + (ONS() ? "حضوريًّا" : "عن بُعد عبر الزووم"), ONS() ? "📍 المكان: " + LV.venue + (LV.venueMap ? "\n" + LV.venueMap : "") : "🎥 رابط القاعة وقت المحاضرة: https://liqaa.yanbuquran.app/zoom", D.pm ? "🔖 رقم الفسح: " + D.pm : "", "", ONS() ? "📍 تفاصيل المكان والتذكير:" : "🔗 صفحة المحاضرة والتذكير:", LNK(), "", "⭐ قيّمي المحاضرة بعد انتهائها:", location.origin + "/r"].filter((x, i, a) => x !== "" || a[i - 1] !== "").join("\n");
 }
 
 fetch("/api/lecture/" + date).then(async (r) => { const j = await r.json(); if (!r.ok) throw new Error(j.error || "تعذّر تحميل المحاضرة"); return j; }).then(async (l) => {

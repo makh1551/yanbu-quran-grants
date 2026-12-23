@@ -34,7 +34,7 @@ h1{font-size:80px;font-weight:800;line-height:1.25;margin-top:14px}
     const l = await (await fetch("/api/lecture/" + d)).json();
     document.getElementById("t").textContent = "«" + l.title + "»";
     document.getElementById("n").textContent = "تلقيها الداعية أ. " + l.name;
-    document.getElementById("w").textContent = l.when; document.getElementById("tm").textContent = (l.startText || "بعد المغرب") + " · " + (l.mode === "onsite" ? "حضوري" : "عن بُعد");
+    document.getElementById("w").textContent = l.when; document.getElementById("tm").textContent = "بعد " + (l.prayerText || "المغرب") + " " + (l.startText || "") + " · " + (l.mode === "onsite" ? "حضوري" : "عن بُعد");
   } catch (_) {}
   try { await document.fonts.ready; } catch (_) {}
   const t = document.getElementById("t"); let f = 80;
