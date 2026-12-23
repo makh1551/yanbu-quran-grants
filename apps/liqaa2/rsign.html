@@ -10,6 +10,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Almarai:wght@400;700;800&display=swap" rel="stylesheet">
 <style>
 @page{size:A4;margin:0}
+@media print{.pg{zoom:1!important}.bar{display:none}}
 *{box-sizing:border-box}
 body{margin:0;font-family:Almarai,system-ui,sans-serif;background:#e9e4dc;color:#1d3a50;-webkit-print-color-adjust:exact;print-color-adjust:exact}
 .bar{display:flex;gap:8px;justify-content:center;padding:12px}
@@ -52,5 +53,6 @@ h1{font-size:34pt;margin:2mm 0 0;color:#7d2f52;line-height:1.3}
 <script>
 try { const c = qrcode(0, "H"); c.addData("https://liqaa.yanbuquran.app/r"); c.make(); document.getElementById("q").innerHTML = c.createSvgTag({ margin: 0, scalable: true }); } catch (_) {}
 </script>
+<script>(function(){const fit=()=>{const z=Math.min(1,(Math.min(innerWidth,screen.width||innerWidth)-12)/794);document.querySelectorAll(".pg").forEach(p=>p.style.zoom=z)};fit();addEventListener("resize",fit)})();</script>
 </body>
 </html>
