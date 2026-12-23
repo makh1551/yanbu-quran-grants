@@ -1,1 +1,1 @@
-{"private":true,"type":"module","devDependencies":{"miniflare":"^4","playwright":"*","@fontsource/almarai":"*"}}
+{"private":true,"type":"module","devDependencies":{"miniflare":"^4","playwright":"*","@fontsource/almarai":"*","@fontsource/reem-kufi":"*","@tabler/icons":"*"}}

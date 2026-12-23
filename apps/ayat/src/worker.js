@@ -78,7 +78,7 @@ export default{async fetch(req,env){const u=new URL(req.url),p=u.pathname,m=req.
  if(m!=='GET'&&m!=='POST')return J({error:'غير متاح'},405);
  if(m==='POST'&&req.headers.get('origin')!==u.origin)return J({error:'مصدر غير مسموح'},403);
  if(p==='/logo.png')return bin(A.logo,'image/png');
- if(x=p.match(/^\/f\/(a4|a7|l4|l7)\.woff2$/))return bin(A[x[1]],'font/woff2');
+ if(x=p.match(/^\/f\/(a4|a7|l4|l7|k7|a8)\.woff2$/))return bin(A[x[1]],'font/woff2');
  if(p==='/robots.txt')return new Response('User-agent: *\nDisallow: /');
  if(p==='/'||/^\/p\/\d+$/.test(p))return page(A.pub);
  if(p==='/admin')return page(A.admin);
