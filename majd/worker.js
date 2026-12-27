@@ -1,6 +1,6 @@
 // عامل موقع «شراكة نادي المجد» — majd.yanbuquran.app
 // يقرأ الملفات من نسخة مثبّتة (commit) في المستودع، ويحفظها في ذاكرة الحافة؛ عند التحديث يُغيَّر REV إلى آخر commit ويُعاد رفع العامل.
-const REV = '0b6dd52a04e37de43b5620a635cbcddbb99eb106';
+const REV = 'd790a7cc115775fb4fa1533fd16c533ebc950184';
 const BASE = 'https://raw.githubusercontent.com/makh1551/yanbu-quran-grants/' + REV + '/majd';
 const FILES = { '/': 'index.html', '/team': 'team.html', '/style.css': 'style.css', '/logo.png': 'logo.png', '/deck.pdf': 'deck.pdf', '/letter.pdf': 'letter.pdf', '/laiha.pdf': 'laiha.pdf', '/agreement.pdf': 'agreement.pdf', '/kora': 'kora.html', '/rasmi': 'rasmi.html', '/kora-deck.pdf': 'kora-deck.pdf', '/kora-letter.pdf': 'kora-letter.pdf', '/khabar': 'khabar.html', '/khabar/cover.jpg': 'k-cover.jpg', '/khabar/post.jpg': 'k-post.jpg', '/khabar/story.jpg': 'k-story.jpg', '/khabar/majd-logo.png': 'majd-logo.png', '/khabar/ccover.jpg': 'k-ccover.jpg', '/khabar/cpost.jpg': 'k-cpost.jpg', '/khabar/cstory.jpg': 'k-cstory.jpg', '/khabar/press.jpg': 'k-press.jpg', '/khabar/press.pdf': 'k-press.pdf', '/khabar/news.docx': 'k-news.docx', '/khabar/all.zip': 'k-all.zip', '/khabar/press2.jpg': 'k-press2.jpg', '/khabar/press2.pdf': 'k-press2.pdf', '/khabar/pres.jpg': 'k-pres.jpg' };
 const TYPES = { html: 'text/html; charset=utf-8', css: 'text/css; charset=utf-8', png: 'image/png', jpg: 'image/jpeg', zip: 'application/zip', docx: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document', pdf: 'application/pdf' };
